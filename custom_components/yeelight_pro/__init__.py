@@ -37,6 +37,7 @@ from .core.analytics_coordinator import YeelightProAnalyticsCoordinator
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import AuthenticationError, ConnectionError, safe_error_summary
 from .debug_service import async_register_debug_event_service
+from .default_language import async_register_default_language
 from .deployment_urls import deployment_iot_base_url
 from .entry_setup import (
     async_post_manual_refresh as _async_post_manual_refresh,
@@ -90,6 +91,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 
     async_register_area_services(hass)
     async_register_debug_event_service(hass)
+    async_register_default_language(hass)
     async_register_refresh_service(hass, _async_post_manual_refresh)
     async_register_registry_cleanup_service(hass)
 

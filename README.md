@@ -42,6 +42,10 @@ private deployment, and LAN gateway connection modes through one config flow.
   protocol, and `nodeType` facts
 - Device registry topology for gateways, child devices, scenes, groups, rooms,
   areas, and house-level helper entities
+- Floor and multi-area placement: cloud areas become Home Assistant floors,
+  each room area is filed under the shallowest non-container area that holds it,
+  and every other area containing the room is attached as an area label (an
+  area belongs to one floor but may carry many labels)
 - House-level analytics diagnostic sensors for alarm, energy, user-action, and
   endpoint-health aggregates; optional analytics endpoint failures degrade to
   unavailable diagnostic values instead of blocking setup

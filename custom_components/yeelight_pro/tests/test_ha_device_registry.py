@@ -7,6 +7,8 @@ from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
     entity_registry as er,
+    floor_registry as fr,
+    label_registry as lr,
 )
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
@@ -223,3 +225,166 @@ async def test_sync_gateway_devices_schedules_save_to_drop_legacy_unknown_fields
     await async_sync_gateway_devices(hass, entry, coordinator)
 
     assert save_calls >= 1
+
+
+async def test_sync_gateway_devices_assigns_floor_from_cloud_areas(
+    hass: HomeAssistant,
+) -> None:
+    """云端区域应生成楼层，房间区域挂到对应楼层上."""
+    entry = _entry()
+    entry.add_to_hass(hass)
+    coordinator = DeviceRegistryCoordinator({
+        "device-1": device_payload(identifier="387958", suggested_area="客厅")
+    })
+    coordinator.areas = [
+        {"id": 17, "level": 1, "name": "一楼", "roomIds": [11, 12, 13]},
+        {"id": 18, "level": 2, "parentId": 17, "name": "会客区", "roomIds": [12, 13]},
+    ]
+    coordinator.rooms = [
+        {"id": 11, "name": "书房"},
+        {"id": 12, "name": "客厅"},
+        {"id": 13, "name": "餐厅"},
+    ]
+
+    await async_sync_gateway_devices(hass, entry, coordinator)
+
+    floor = fr.async_get(hass).async_get_floor_by_name("一楼")
+    area = ar.async_get(hass).async_get_area_by_name("客厅")
+    assert floor is not None
+    assert area is not None
+    assert area.floor_id == floor.floor_id
+
+
+async def test_sync_gateway_devices_adds_area_labels_for_nested_areas(
+    hass: HomeAssistant,
+) -> None:
+    """子区域不建 area，只作为 label 挂到房间区域上."""
+    entry = _entry()
+    entry.add_to_hass(hass)
+    coordinator = DeviceRegistryCoordinator({
+        "device-1": device_payload(identifier="387958", suggested_area="客厅")
+    })
+    coordinator.areas = [
+        {"id": 17, "level": 1, "name": "一楼", "roomIds": [11, 12, 13]},
+        {"id": 18, "level": 2, "parentId": 17, "name": "会客区", "roomIds": [12, 13]},
+    ]
+    coordinator.rooms = [
+        {"id": 11, "name": "书房"},
+        {"id": 12, "name": "客厅"},
+    ]
+
+    await async_sync_gateway_devices(hass, entry, coordinator)
+
+    area_registry = ar.async_get(hass)
+    area = area_registry.async_get_area_by_name("客厅")
+    assert area is not None
+    assert ar.async_get(hass).async_get_area_by_name("会客区") is None
+    label = lr.async_get(hass).async_get_label_by_name("会客区")
+    assert label is not None
+    assert len(area.labels) == 1
+    assert label.label_id in area.labels
+    assert ar.async_entries_for_label(area_registry, label.label_id) == [area]
+
+
+async def test_sync_gateway_devices_keeps_user_floor_on_area(
+    hass: HomeAssistant,
+) -> None:
+    """用户已手工指定的楼层不被云端区域覆盖."""
+    entry = _entry()
+    entry.add_to_hass(hass)
+    user_floor = fr.async_get(hass).async_create("自定义楼层", level=9)
+    ar.async_get(hass).async_create("客厅", floor_id=user_floor.floor_id)
+    coordinator = DeviceRegistryCoordinator({
+        "device-1": device_payload(identifier="387958", suggested_area="客厅")
+    })
+    coordinator.areas = [
+        {"id": 17, "level": 1, "name": "一楼", "roomIds": [11, 12, 13]},
+    ]
+    coordinator.rooms = [{"id": 11, "name": "客厅"}]
+
+    await async_sync_gateway_devices(hass, entry, coordinator)
+
+    area = ar.async_get(hass).async_get_area_by_name("客厅")
+    assert area is not None
+    assert area.floor_id == user_floor.floor_id
+
+
+async def test_sync_gateway_devices_without_areas_keeps_flat_rooms(
+    hass: HomeAssistant,
+) -> None:
+    """无云端区域数据时退化为原行为：只建房间区域，不建楼层."""
+    entry = _entry()
+    entry.add_to_hass(hass)
+    coordinator = DeviceRegistryCoordinator({
+        "device-1": device_payload(identifier="387958", suggested_area="客厅")
+    })
+
+    await async_sync_gateway_devices(hass, entry, coordinator)
+
+    area = ar.async_get(hass).async_get_area_by_name("客厅")
+    assert area is not None
+    assert area.floor_id is None
+    assert area.labels == set()
+    assert list(fr.async_get(hass).async_list_floors()) == []
+
+
+async def test_sync_gateway_devices_backfills_floor_on_existing_area(
+    hass: HomeAssistant,
+) -> None:
+    """存量设备的区域已存在但没楼层时，仍应补上楼与标签."""
+    entry = _entry()
+    entry.add_to_hass(hass)
+    existing_area = ar.async_get(hass).async_create("客厅")
+    device_registry = dr.async_get(hass)
+    existing = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, "387958")},
+        name="客厅主灯",
+    )
+    device_registry.async_update_device(existing.id, area_id=existing_area.id)
+    coordinator = DeviceRegistryCoordinator({
+        "device-1": device_payload(identifier="387958", suggested_area="客厅")
+    })
+    coordinator.areas = [
+        {"id": 17, "level": 1, "name": "一楼", "roomIds": [11, 12, 13]},
+        {"id": 18, "level": 2, "parentId": 17, "name": "会客区", "roomIds": [12, 13]},
+    ]
+    coordinator.rooms = [{"id": 12, "name": "客厅"}]
+
+    await async_sync_gateway_devices(hass, entry, coordinator)
+
+    floor = fr.async_get(hass).async_get_floor_by_name("一楼")
+    area = ar.async_get(hass).async_get_area_by_name("客厅")
+    device = device_registry.async_get(existing.id)
+    assert floor is not None
+    assert area is not None
+    assert area.floor_id == floor.floor_id
+    assert device is not None
+    assert device.area_id == existing_area.id
+
+
+async def test_sync_gateway_devices_does_not_create_area_for_absent_room(
+    hass: HomeAssistant,
+) -> None:
+    """设备已有用户区域时不应为云端房间名再建一个空区域."""
+    entry = _entry()
+    entry.add_to_hass(hass)
+    user_area = ar.async_get(hass).async_create("卧室")
+    device_registry = dr.async_get(hass)
+    existing = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, "387958")},
+        name="客厅主灯",
+    )
+    device_registry.async_update_device(existing.id, area_id=user_area.id)
+    coordinator = DeviceRegistryCoordinator({
+        "device-1": device_payload(identifier="387958", suggested_area="客厅")
+    })
+    coordinator.areas = [
+        {"id": 17, "level": 1, "name": "一楼", "roomIds": [11, 12, 13]},
+    ]
+    coordinator.rooms = [{"id": 12, "name": "客厅"}]
+
+    await async_sync_gateway_devices(hass, entry, coordinator)
+
+    assert ar.async_get(hass).async_get_area_by_name("客厅") is None
