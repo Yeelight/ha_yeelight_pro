@@ -9,6 +9,7 @@ from homeassistant.components.light import (
     ATTR_RGB_COLOR,
     ColorMode,
     LightEntity,
+    LightEntityFeature,
 )
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -48,6 +49,7 @@ class YeelightProNodeLight(CoordinatorEntity, LightEntity):
     """Yeelight Pro 房间/区域/整屋总控灯光实体。"""
 
     _attr_has_entity_name = True
+    _attr_supported_features = LightEntityFeature.TRANSITION
     _attr_min_color_temp_kelvin = DEFAULT_MIN_COLOR_TEMP_KELVIN
     _attr_max_color_temp_kelvin = DEFAULT_MAX_COLOR_TEMP_KELVIN
 
@@ -161,40 +163,24 @@ class YeelightProNodeLight(CoordinatorEntity, LightEntity):
             r, g, b = kwargs[ATTR_RGB_COLOR]
             params["c"] = (r << 16) | (g << 8) | b
         try:
-            duration = transition_duration_ms(kwargs)
-            if duration is None:
-                await self.coordinator.async_control_node(
-                    self._node_kind,
-                    self._node_id,
-                    params,
-                )
-            else:
-                await self.coordinator.async_control_node(
-                    self._node_kind,
-                    self._node_id,
-                    params,
-                    duration=duration,
-                )
+            await self.coordinator.async_control_node(
+                self._node_kind,
+                self._node_id,
+                params,
+                duration=transition_duration_ms(kwargs),
+            )
         except YeelightProError as err:
             raise_service_error("light.turn_on", err)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """关闭节点总控。"""
         try:
-            duration = transition_duration_ms(kwargs)
-            if duration is None:
-                await self.coordinator.async_control_node(
-                    self._node_kind,
-                    self._node_id,
-                    {"p": False},
-                )
-            else:
-                await self.coordinator.async_control_node(
-                    self._node_kind,
-                    self._node_id,
-                    {"p": False},
-                    duration=duration,
-                )
+            await self.coordinator.async_control_node(
+                self._node_kind,
+                self._node_id,
+                {"p": False},
+                duration=transition_duration_ms(kwargs),
+            )
         except YeelightProError as err:
             raise_service_error("light.turn_off", err)
 

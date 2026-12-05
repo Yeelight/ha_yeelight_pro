@@ -9,6 +9,7 @@ from homeassistant.components.light import (
     ATTR_RGB_COLOR,
     ColorMode,
     LightEntity,
+    LightEntityFeature,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -114,6 +115,8 @@ def _iter_light_entities(coordinator: YeelightProCoordinator) -> list[LightEntit
 
 class YeelightProLight(CoordinatorEntity, LightEntity):
     """Yeelight Pro 灯光实体。"""
+
+    _attr_supported_features = LightEntityFeature.TRANSITION
 
     def __init__(
         self,
@@ -294,15 +297,11 @@ class YeelightProLight(CoordinatorEntity, LightEntity):
             params[projection.rgb_key if projection is not None else "c"] = color
 
         try:
-            duration = transition_duration_ms(kwargs)
-            if duration is None:
-                await self.coordinator.async_control_device(self._device_id, params)
-            else:
-                await self.coordinator.async_control_device(
-                    self._device_id,
-                    params,
-                    duration=duration,
-                )
+            await self.coordinator.async_control_device(
+                self._device_id,
+                params,
+                duration=transition_duration_ms(kwargs),
+            )
         except YeelightProError as err:
             raise_service_error("light.turn_on", err)
 
@@ -311,18 +310,11 @@ class YeelightProLight(CoordinatorEntity, LightEntity):
         projection = self._projection
         power_key = projection.power_key if projection is not None else "p"
         try:
-            duration = transition_duration_ms(kwargs)
-            if duration is None:
-                await self.coordinator.async_control_device(
-                    self._device_id,
-                    {power_key: False},
-                )
-            else:
-                await self.coordinator.async_control_device(
-                    self._device_id,
-                    {power_key: False},
-                    duration=duration,
-                )
+            await self.coordinator.async_control_device(
+                self._device_id,
+                {power_key: False},
+                duration=transition_duration_ms(kwargs),
+            )
         except YeelightProError as err:
             raise_service_error("light.turn_off", err)
 

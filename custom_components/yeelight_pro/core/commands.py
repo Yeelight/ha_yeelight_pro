@@ -14,7 +14,7 @@ async def async_control_device(
     house_id: int,
     device_id: int,
     params: dict[str, Any],
-    duration: int,
+    duration: int | None,
 ) -> None:
     """Execute a device property command with coordinator-level error semantics."""
     try:
@@ -68,7 +68,7 @@ async def async_control_group(
     house_id: int,
     group_id: str,
     params: dict[str, Any],
-    duration: int,
+    duration: int | None,
 ) -> None:
     """Execute a group property command with coordinator-level error semantics."""
     try:
@@ -88,7 +88,7 @@ async def async_control_node(
     node_kind: str,
     resource_id: int | str,
     params: dict[str, Any],
-    duration: int,
+    duration: int | None,
 ) -> None:
     """Execute a generic topology-node property command."""
     try:

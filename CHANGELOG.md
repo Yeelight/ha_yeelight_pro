@@ -4,6 +4,17 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ## [Unreleased]
 
+### Fixed
+
+- Declare transition support on device, group, and room/area/house light
+  entities, so Home Assistant forwards `transition` instead of dropping it
+  and the light fading over 0.5 s.
+- Omit the fade duration on LAN and cloud light commands sent without a
+  transition, so devices and groups use the default fade saved in the
+  Yeelight app. An explicit `transition: 0` still switches instantly.
+  Non-light controls (switch, cover, fan, number, climate, select) keep the
+  previous 500 ms default.
+
 ## [1.0.6] - 2026-11-23
 
 ### Fixed

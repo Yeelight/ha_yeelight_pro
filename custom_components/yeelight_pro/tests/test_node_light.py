@@ -94,6 +94,7 @@ async def test_node_light_turn_on_maps_ha_brightness_to_iot_percent(
         "room",
         "room_1",
         {"p": True, "l": 50, "ct": 4100},
+        duration=None,
     )
 
 
@@ -111,6 +112,7 @@ async def test_node_light_turn_off_controls_power(mock_coordinator) -> None:
         "area",
         "area_1",
         {"p": False},
+        duration=None,
     )
 
 
@@ -165,4 +167,5 @@ async def test_node_light_supports_rgb_only_with_color_param(mock_coordinator) -
         "room",
         "room_1",
         {"p": True, "c": 0x445566},
+        duration=None,
     )

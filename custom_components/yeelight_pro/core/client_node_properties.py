@@ -34,7 +34,7 @@ class YeelightProNodePropertyMixin(YeelightProNodeRequestMixin):
         house_id: int,
         device_id: int,
         params: dict[str, Any],
-        duration: int = 500,
+        duration: int | None = 500,
     ) -> bool:
         """控制设备."""
         for index, indexed_params in _group_params_by_component_index(params).items():
@@ -77,7 +77,7 @@ class YeelightProNodePropertyMixin(YeelightProNodeRequestMixin):
         house_id: int,
         group_id: str,
         params: dict[str, Any],
-        duration: int = 500,
+        duration: int | None = 500,
     ) -> bool:
         """控制灯组属性."""
         await self._control_node_properties(
@@ -269,7 +269,7 @@ class YeelightProNodePropertyMixin(YeelightProNodeRequestMixin):
         node_kind: str,
         resource_id: int | str,
         command: str,
-        duration: int,
+        duration: int | None,
         params: dict[str, Any] | None = None,
         properties: list[str] | None = None,
         index: int | None = None,
