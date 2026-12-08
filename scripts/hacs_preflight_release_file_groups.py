@@ -119,6 +119,7 @@ RELEASE_COMPONENT_FILES = {
     "custom_components/yeelight_pro/entry_title.py",
     "custom_components/yeelight_pro/entry_migration_helpers.py",
     "custom_components/yeelight_pro/event_identity.py",
+    "custom_components/yeelight_pro/ha_device_area_sync.py",
     "custom_components/yeelight_pro/ha_device_registry.py",
     "custom_components/yeelight_pro/ha_device_registry_source.py",
     "custom_components/yeelight_pro/ha_house_registry.py",
