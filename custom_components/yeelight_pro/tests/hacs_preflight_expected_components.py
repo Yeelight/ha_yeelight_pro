@@ -103,6 +103,7 @@ EXPECTED_COMPONENT_FILES = {
     "entry_migration_helpers.py",
     "entry_setup.py",
     "event_identity.py",
+    "ha_device_area_sync.py",
     "ha_device_registry.py",
     "ha_device_registry_source.py",
     "ha_house_registry.py",
