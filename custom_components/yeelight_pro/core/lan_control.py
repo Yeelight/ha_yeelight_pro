@@ -21,17 +21,12 @@ async def async_try_lan_control_device(
     *,
     device_id: int,
     params: Mapping[str, Any],
-    duration: int = 500,
+    duration: int | None = 500,
     delay: int | None = None,
     delayoff: int | None = None,
 ) -> bool:
     """Send a device property command through an active LAN runtime if possible."""
-    node: dict[str, Any] = {
-        "id": device_id,
-        "nt": 2,
-        "duration": duration,
-        "set": dict(params),
-    }
+    node = _lan_set_node(device_id, 2, params, duration)
     if delay is not None:
         node["delay"] = delay
     if delayoff is not None:
@@ -84,6 +79,19 @@ async def async_try_lan_action_device(
     )
 
 
+def _lan_set_node(
+    node_id: int,
+    node_type: int,
+    params: Mapping[str, Any],
+    duration: int | None,
+) -> dict[str, Any]:
+    """Without duration, the device uses the fade saved in the Yeelight app."""
+    node: dict[str, Any] = {"id": node_id, "nt": node_type, "set": dict(params)}
+    if duration is not None:
+        node["duration"] = duration
+    return node
+
+
 def lan_runtime_connected(lan_runtime: Any) -> bool:
     """Return whether an injected LAN runtime can currently send commands."""
     return _lan_runtime_connected(lan_runtime)
@@ -110,7 +118,7 @@ async def async_try_lan_control_group(
     *,
     group_id: str,
     params: Mapping[str, Any],
-    duration: int = 500,
+    duration: int | None = 500,
 ) -> bool:
     """Send a group property command through an active LAN runtime if possible."""
     return await async_try_lan_control_node(
@@ -128,7 +136,7 @@ async def async_try_lan_control_node(
     node_kind: str,
     resource_id: int | str,
     params: Mapping[str, Any],
-    duration: int = 500,
+    duration: int | None = 500,
 ) -> bool:
     """Send a topology-node property command through LAN when possible."""
     node_id = _lan_uint_id(resource_id)
@@ -137,14 +145,7 @@ async def async_try_lan_control_node(
         return False
     return await _async_try_send_lan_properties(
         lan_runtime,
-        nodes=[
-            {
-                "id": node_id,
-                "nt": node_type,
-                "duration": duration,
-                "set": dict(params),
-            }
-        ],
+        nodes=[_lan_set_node(node_id, node_type, params, duration)],
         action=f"control {node_kind}",
     )
 

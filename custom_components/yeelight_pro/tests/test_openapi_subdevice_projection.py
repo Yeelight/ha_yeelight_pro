@@ -276,4 +276,5 @@ async def test_openapi_subdevice_light_entity_uses_indexed_control_keys(
     mock_coordinator.async_control_device.assert_awaited_once_with(
         9002,
         {"2-p": True, "2-l": 51},
+        duration=None,
     )

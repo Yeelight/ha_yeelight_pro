@@ -79,6 +79,7 @@ class TestYeelightProLight:
         mock_coordinator.async_control_device.assert_awaited_once_with(
             12345,
             {"p": True},
+            duration=None,
         )
 
     @pytest.mark.asyncio
@@ -99,6 +100,7 @@ class TestYeelightProLight:
         mock_coordinator.async_control_device.assert_awaited_once_with(
             12345,
             {"p": True, "ct": 6500},
+            duration=None,
         )
 
     @pytest.mark.asyncio

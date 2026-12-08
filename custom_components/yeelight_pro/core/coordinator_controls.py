@@ -66,7 +66,7 @@ class _ControlCoordinator(Protocol):
         node_kind: str,
         resource_id: int | str,
         params: dict[str, Any],
-        duration: int = 500,
+        duration: int | None = 500,
     ) -> None:
         """Control a topology node."""
 
@@ -78,9 +78,14 @@ class CoordinatorControlMixin:
         self: _ControlCoordinator,
         device_id: int | str,
         params: dict[str, Any],
-        duration: int = 500,
+        duration: int | None = 500,
     ) -> None:
-        """Control one device and optimistically update runtime state."""
+        """Control one device and optimistically update runtime state.
+
+        ``duration`` is the fade in milliseconds. ``None`` omits it so the
+        device applies the fade saved in the Yeelight app; light entities pass
+        ``None`` when Home Assistant sends no transition.
+        """
         normalized_device_id = _normalized_device_id(device_id)
         if normalized_device_id is None or not self.get_device(normalized_device_id):
             raise DeviceNotFoundError("Device not found")
@@ -192,7 +197,7 @@ class CoordinatorControlMixin:
         self: _ControlCoordinator,
         group_id: str,
         params: dict[str, Any],
-        duration: int = 500,
+        duration: int | None = 500,
     ) -> None:
         """Control a Mesh group."""
         if not await async_try_lan_control_group(
@@ -223,7 +228,7 @@ class CoordinatorControlMixin:
         node_kind: str,
         resource_id: int | str,
         params: dict[str, Any],
-        duration: int = 500,
+        duration: int | None = 500,
     ) -> None:
         """Control a room, area or house topology node."""
         if not await async_try_lan_control_node(
@@ -260,7 +265,7 @@ class CoordinatorControlMixin:
         self: _ControlCoordinator,
         room_id: int | str,
         params: dict[str, Any],
-        duration: int = 500,
+        duration: int | None = 500,
     ) -> None:
         """Control a room topology node."""
         await self.async_control_node("room", room_id, params, duration)
@@ -269,7 +274,7 @@ class CoordinatorControlMixin:
         self: _ControlCoordinator,
         area_id: int | str,
         params: dict[str, Any],
-        duration: int = 500,
+        duration: int | None = 500,
     ) -> None:
         """Control an area topology node."""
         await self.async_control_node("area", area_id, params, duration)
@@ -278,7 +283,7 @@ class CoordinatorControlMixin:
         self: _ControlCoordinator,
         house_id: int | str,
         params: dict[str, Any],
-        duration: int = 500,
+        duration: int | None = 500,
     ) -> None:
         """Control a house topology node."""
         await self.async_control_node("house", house_id, params, duration)

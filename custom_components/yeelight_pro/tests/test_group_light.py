@@ -26,6 +26,7 @@ async def test_group_light_turn_on_maps_ha_brightness_to_iot_percent(mock_coordi
     mock_coordinator.async_control_group.assert_awaited_once_with(
         "group_1",
         {"p": True, "l": 50, "ct": 4100},
+        duration=None,
     )
 
 
@@ -40,6 +41,7 @@ async def test_group_light_turn_off_uses_group_control(mock_coordinator) -> None
     mock_coordinator.async_control_group.assert_awaited_once_with(
         "group_1",
         {"p": False},
+        duration=None,
     )
 
 
@@ -107,4 +109,5 @@ async def test_group_light_supports_rgb_only_with_color_param(mock_coordinator) 
     mock_coordinator.async_control_group.assert_awaited_once_with(
         "group_1",
         {"p": True, "c": 0x445566},
+        duration=None,
     )
