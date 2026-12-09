@@ -26,11 +26,15 @@ from .lan_contract import (
     is_lan_ack_response,
 )
 from .lan_discovery import async_discover_lan_gateway
+from .lan_runtime_batching import (
+    LanPropertyBatcher,
+    begin_lan_send_and_wait,
+    finish_lan_send_and_wait,
+)
 from .lan_runtime_endpoints import (
     LAN_ENDPOINT_GATEWAY,
     LAN_ENDPOINT_WIFI_PANEL,
     endpoint_kind_from_product_id,
-    set_properties_message,
     topology_message,
 )
 
@@ -95,6 +99,7 @@ class LanGatewayRuntime:
     _pending_acks: dict[int, asyncio.Future[dict[str, Any]]] = field(
         default_factory=dict, repr=False
     )
+    _prop_batcher: LanPropertyBatcher = field(default_factory=LanPropertyBatcher, repr=False)
 
     @property
     def health(self) -> LanRuntimeHealth:
@@ -135,6 +140,7 @@ class LanGatewayRuntime:
             task.cancel()
             with suppress(asyncio.CancelledError):
                 await task
+        await self._prop_batcher.async_stop()
         # 关闭 writer
         await self._close_writer()
 
@@ -148,22 +154,14 @@ class LanGatewayRuntime:
         *,
         scenes: list[Mapping[str, Any]] | None = None,
     ) -> dict[str, Any] | None:
-        """Send LAN property control frame and wait for ACK response.
-
-        返回网关 ACK 数据（含 result 字段），超时返回 None。
-        """
-        message = set_properties_message(
-            self._builder,
-            self.endpoint_kind,
-            nodes,
-            scenes=scenes,
+        """Send LAN property control frame and wait for ACK response."""
+        return await self._prop_batcher.async_set_properties(
+            self, nodes, scenes=scenes, timeout=_LAN_ACK_TIMEOUT
         )
-        if message.get("result") == "error":
-            return message
-        return await self.async_send_and_wait(message)
 
     async def async_send(self, message: Mapping[str, Any]) -> None:
         """Write one CRLF-delimited JSON frame without waiting for response."""
+        self._prop_batcher.flush_now(self, timeout=_LAN_ACK_TIMEOUT)
         writer = self._writer
         if writer is None:
             raise HomeAssistantError("Yeelight Pro LAN gateway is not connected")
@@ -172,37 +170,14 @@ class LanGatewayRuntime:
         self._health.sent_count += 1
 
     async def async_send_and_wait(
-        self,
-        message: Mapping[str, Any],
-        timeout: float = _LAN_ACK_TIMEOUT,
+        self, message: Mapping[str, Any], timeout: float = _LAN_ACK_TIMEOUT
     ) -> dict[str, Any] | None:
-        """Write a frame and wait for the gateway ACK response.
-
-        使用消息 ID 关联请求和响应。超时返回 None 但不抛异常。
-        """
-        message_id = message.get("id")
-        if not isinstance(message_id, int):
-            # 无法关联 ACK，退化为 fire-and-forget
-            await self.async_send(message)
-            return None
-
-        future: asyncio.Future[dict[str, Any]] = asyncio.get_event_loop().create_future()
-        try:
-            await self.async_send(message)
-            self._pending_acks[message_id] = future
-            return await asyncio.wait_for(future, timeout=timeout)
-        except asyncio.TimeoutError:
-            self._health.ack_timeout_count += 1
-            _LOGGER.warning(
-                "LAN ACK timeout for message %d (%s)",
-                message_id,
-                message.get("method", "?"),
-            )
-            self._reader_task.cancel() if self._reader_task else None
-            return None
-        finally:
-            self._pending_acks.pop(message_id, None)
-
+        """Write a frame and wait for the gateway ACK response."""
+        self._prop_batcher.flush_now(self, timeout=_LAN_ACK_TIMEOUT)
+        msg_id, ack_future = begin_lan_send_and_wait(self, message)
+        return await finish_lan_send_and_wait(
+            self, message, msg_id, ack_future, timeout=timeout
+        )
     # ------------------------------------------------------------------
     # 内部：连接与关闭
     # ------------------------------------------------------------------
@@ -238,6 +213,7 @@ class LanGatewayRuntime:
                 future.set_exception(HomeAssistantError("Yeelight Pro LAN gateway is not connected"))
                 _LOGGER.debug("Flushed pending ACK %d: %s", msg_id, reason)
         self._pending_acks.clear()
+        self._prop_batcher.flush_disconnected(reason)
 
     # ------------------------------------------------------------------
     # 内部：读取循环（带超时 + ACK 匹配 + callback 隔离）

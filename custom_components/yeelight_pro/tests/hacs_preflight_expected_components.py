@@ -113,6 +113,7 @@ EXPECTED_COMPONENT_FILES = {
     "lan_methods.py",
     "lan_payload.py",
     "lan_runtime.py",
+    "lan_runtime_batching.py",
     "lan_runtime_endpoints.py",
     "light_control_helpers.py",
     "light_group.py",
