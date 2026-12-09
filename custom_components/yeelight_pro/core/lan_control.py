@@ -26,7 +26,7 @@ async def async_try_lan_control_device(
     delayoff: int | None = None,
 ) -> bool:
     """Send a device property command through an active LAN runtime if possible."""
-    node = _lan_set_node(device_id, 2, params, duration)
+    node = _lan_set_node(device_id, 2, params, duration, lan_runtime=lan_runtime)
     if delay is not None:
         node["delay"] = delay
     if delayoff is not None:
@@ -84,13 +84,45 @@ def _lan_set_node(
     node_type: int,
     params: Mapping[str, Any],
     duration: int | None,
+    *,
+    lan_runtime: Any = None,
 ) -> dict[str, Any]:
     """Without duration, the device uses the fade saved in the Yeelight app."""
     node: dict[str, Any] = {"id": node_id, "nt": node_type, "set": dict(params)}
+    _omit_redundant_power_for_brightness(
+        node["set"],
+        node_type,
+        endpoint_kind=getattr(lan_runtime, "endpoint_kind", "gateway"),
+    )
     if duration is not None:
         node["duration"] = duration
     return node
 
+
+def _omit_redundant_power_for_brightness(
+    set_params: dict[str, Any],
+    node_type: int,
+    *,
+    endpoint_kind: str = "gateway",
+) -> None:
+    """Omit redundant `p: True` on gateway device/group writes with `l > 0`.
+
+    BLE-Mesh gateways split `{"p": true, "l": ...}` into OnOff plus Lightness/CTL
+    commands, causing a mid-ramp hitch when waking from a dimmer state.
+    """
+    if (
+        endpoint_kind != "gateway"
+        or node_type not in (2, 4)
+        or set_params.get("p") is not True
+    ):
+        return
+    brightness = set_params.get("l")
+    if (
+        isinstance(brightness, (int, float))
+        and not isinstance(brightness, bool)
+        and brightness > 0
+    ):
+        set_params.pop("p", None)
 
 def lan_runtime_connected(lan_runtime: Any) -> bool:
     """Return whether an injected LAN runtime can currently send commands."""
@@ -145,7 +177,7 @@ async def async_try_lan_control_node(
         return False
     return await _async_try_send_lan_properties(
         lan_runtime,
-        nodes=[_lan_set_node(node_id, node_type, params, duration)],
+        nodes=[_lan_set_node(node_id, node_type, params, duration, lan_runtime=lan_runtime)],
         action=f"control {node_kind}",
     )
 
