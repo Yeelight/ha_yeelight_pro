@@ -129,6 +129,7 @@ RELEASE_COMPONENT_FILES = {
     "custom_components/yeelight_pro/lan_methods.py",
     "custom_components/yeelight_pro/lan_payload.py",
     "custom_components/yeelight_pro/lan_runtime.py",
+    "custom_components/yeelight_pro/lan_runtime_batching.py",
     "custom_components/yeelight_pro/lan_runtime_endpoints.py",
     "custom_components/yeelight_pro/light_control_helpers.py",
     "custom_components/yeelight_pro/light_group.py",
