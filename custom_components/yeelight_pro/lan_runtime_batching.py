@@ -44,6 +44,17 @@ def _consume_future_exception(future: asyncio.Future[Any]) -> None:
         future.exception()
 
 
+# 网关团队确认：gateway_set.prop 单帧 JSON（含 CRLF 分隔符）不能超过 64KB，
+# 超限会被网关拒收。合批只负责自己产出的帧不超限；单次调用自身超限时保持
+# 与不合批时完全一致的直发行为。
+_MAX_LAN_FRAME_BYTES = 64 * 1024
+
+
+def _encoded_frame_size(builder: Any, nodes: list[Mapping[str, Any]]) -> int:
+    """Return the encoded wire size of one gateway_set.prop frame."""
+    return len(encode_lan_frame(builder.set_properties(list(nodes))))
+
+
 def begin_lan_send_and_wait(
     runtime: _LanRuntimeTransport,
     message: Mapping[str, Any],
@@ -130,9 +141,32 @@ class LanPropertyBatcher:
         if runtime._writer is None:
             raise HomeAssistantError("Yeelight Pro LAN gateway is not connected")
 
-        incoming_keys = [(node.get("nt"), node.get("id")) for node in nodes]
+        incoming_nodes = [dict(node) for node in nodes]
+        if _encoded_frame_size(runtime._builder, incoming_nodes) > _MAX_LAN_FRAME_BYTES:
+            # 单次调用自身的帧已超 64KB：不合批，冲刷既有批次后按直发路径处理
+            self.flush_now(runtime, timeout=timeout)
+            message = set_properties_message(
+                runtime._builder, runtime.endpoint_kind, incoming_nodes
+            )
+            if message.get("result") == "error":
+                return message
+            msg_id, ack_future = begin_lan_send_and_wait(runtime, message)
+            return await finish_lan_send_and_wait(
+                runtime, message, msg_id, ack_future, timeout=timeout
+            )
+
+        incoming_keys = [(node.get("nt"), node.get("id")) for node in incoming_nodes]
         batch = self._pending
         if batch is not None and any(key in batch.seen_keys for key in incoming_keys):
+            self._dispatch(runtime, batch, timeout)
+            batch = None
+
+        if (
+            batch is not None
+            and _encoded_frame_size(runtime._builder, [*batch.nodes, *incoming_nodes])
+            > _MAX_LAN_FRAME_BYTES
+        ):
+            # 并入后将超出 64KB：先按序冲刷既有批次，本轮调用改开新批
             self._dispatch(runtime, batch, timeout)
             batch = None
 
@@ -141,14 +175,14 @@ class LanPropertyBatcher:
             future: asyncio.Future[dict[str, Any] | None] = loop.create_future()
             future.add_done_callback(_consume_future_exception)
             batch = _PendingPropertyBatch(
-                nodes=[dict(node) for node in nodes],
+                nodes=incoming_nodes,
                 seen_keys=set(incoming_keys),
                 future=future,
             )
             self._pending = batch
             batch.flush_handle = loop.call_soon(self._dispatch, runtime, batch, timeout)
         else:
-            batch.nodes.extend(dict(node) for node in nodes)
+            batch.nodes.extend(incoming_nodes)
             batch.seen_keys.update(incoming_keys)
 
         return await asyncio.shield(batch.future)

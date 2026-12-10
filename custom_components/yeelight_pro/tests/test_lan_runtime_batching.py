@@ -9,7 +9,10 @@ import pytest
 
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.yeelight_pro.lan_contract import decode_lan_frames
+from custom_components.yeelight_pro.lan_contract import (
+    decode_lan_frames,
+    encode_lan_frame,
+)
 from custom_components.yeelight_pro.lan_runtime import (
     LAN_ENDPOINT_WIFI_PANEL,
     LanGatewayRuntime,
