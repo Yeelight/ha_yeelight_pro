@@ -8,7 +8,7 @@ Pro 家庭、设备、网关、情景和运行时诊断。它通过同一个配�
 
 ## 当前状态
 
-- 当前版本：`v1.0.6`，已提供 HACS zip 资产 `yeelight_pro.zip`
+- 当前版本：`v1.0.7`，已提供 HACS zip 资产 `yeelight_pro.zip`
 - 已收录 HACS 默认仓库（HACS PR
   [#8516](https://github.com/hacs/default/pull/8516)，2026-07-31 合入）
 - 仍可在 HACS 中把本仓库添加为自定义集成仓库，提前体验未发布构建

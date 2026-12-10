@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-当前集成已发布 `v1.0.6` GitHub release，release asset 为
+当前集成已发布 `v1.0.7` GitHub release，release asset 为
 `yeelight_pro.zip`。集成已收录 HACS 默认仓库（PR
 [#8516](https://github.com/hacs/default/pull/8516) 于 2026-07-31 合入）。本地
 Home Assistant single/repeat/soak/recovery 验证入口已具备；每个候选版本提交

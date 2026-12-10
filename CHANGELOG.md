@@ -4,6 +4,17 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-10
+
+### Added
+
+- Coalesce same-tick `gateway_set.prop` writes to distinct LAN gateway nodes
+  into one frame (#6), so multi-entity light calls reach the gateway together.
+  The gateway executes the nodes of a frame in the order given and a node that
+  is offline or fails does not affect its frame mates. Batches split before a
+  frame exceeds the gateway's 64KB JSON limit, and wire order (repeated writes
+  to the same node, scene/event bypass frames) is preserved.
+
 ### Fixed
 
 - Declare transition support on device, group, and room/area/house light
@@ -14,6 +25,10 @@ All notable changes to the Yeelight Pro integration will be documented in this f
   Yeelight app. An explicit `transition: 0` still switches instantly.
   Non-light controls (switch, cover, fan, number, climate, select) keep the
   previous 500 ms default.
+- Omit the redundant `p: true` on LAN gateway writes that carry a positive
+  brightness (`nt` 2/4 only), so BLE-Mesh lights and groups waking from a
+  dimmed state ramp in one step instead of hitching through the remembered
+  OnOff state (#7).
 
 ## [1.0.6] - 2026-11-23
 
