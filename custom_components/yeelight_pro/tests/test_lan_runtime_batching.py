@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
@@ -244,5 +245,94 @@ async def test_lan_runtime_bypasses_batching_for_wifi_panel() -> None:
         frames = [decode_lan_frames(frame)[0] for frame in transport.written]
         assert len(frames) == 2
         assert all(frame["method"] == "device_set.prop" for frame in frames)
+    finally:
+        await runtime.async_stop()
+
+
+def _fat_node(node_id: int, payload_size: int) -> dict[str, Any]:
+    """One gateway node whose encoded frame is roughly `payload_size` bytes."""
+    return {"id": node_id, "nt": 2, "set": {"l": 10, "note": "x" * payload_size}}
+
+
+@pytest.mark.asyncio
+async def test_lan_runtime_splits_batch_before_frame_exceeds_64k_cap() -> None:
+    """Merging nodes that would push one frame past the 64KB cap flushes first."""
+    transport = _AutoAckLanTransport()
+
+    async def _open(host: str, port: int) -> tuple[_AutoAckLanTransport, _AutoAckLanTransport]:
+        return transport, transport
+
+    runtime = LanGatewayRuntime(host="192.168.1.20", open_connection=_open)
+    await runtime.async_start(AsyncMock())
+    try:
+        ack1, ack2 = await asyncio.gather(
+            runtime.async_set_properties([_fat_node(3001, 40000)]),
+            runtime.async_set_properties([_fat_node(3002, 40000)]),
+        )
+        assert ack1 is not None and ack1["result"] == "ok"
+        assert ack2 is not None and ack2["result"] == "ok"
+
+        frames = [decode_lan_frames(frame)[0] for frame in transport.written]
+        assert len(frames) == 2
+        assert [node["id"] for node in frames[0]["nodes"]] == [3001]
+        assert [node["id"] for node in frames[1]["nodes"]] == [3002]
+        assert all(len(encode_lan_frame(frame)) <= 64 * 1024 for frame in frames)
+        assert runtime.health.ack_count == 2
+    finally:
+        await runtime.async_stop()
+
+
+@pytest.mark.asyncio
+async def test_lan_runtime_coalesces_nodes_below_frame_size_cap() -> None:
+    """Nodes whose merged frame stays within the cap keep sharing one frame."""
+    transport = _AutoAckLanTransport()
+
+    async def _open(host: str, port: int) -> tuple[_AutoAckLanTransport, _AutoAckLanTransport]:
+        return transport, transport
+
+    runtime = LanGatewayRuntime(host="192.168.1.20", open_connection=_open)
+    await runtime.async_start(AsyncMock())
+    try:
+        ack1, ack2 = await asyncio.gather(
+            runtime.async_set_properties([_fat_node(5001, 30000)]),
+            runtime.async_set_properties([_fat_node(5002, 30000)]),
+        )
+        assert ack1 is not None and ack1["result"] == "ok"
+        assert ack2 is not None and ack2["result"] == "ok"
+
+        frames = [decode_lan_frames(frame)[0] for frame in transport.written]
+        assert len(frames) == 1
+        assert [node["id"] for node in frames[0]["nodes"]] == [5001, 5002]
+        assert len(encode_lan_frame(frames[0])) <= 64 * 1024
+        assert runtime.health.ack_count == 1
+    finally:
+        await runtime.async_stop()
+
+
+@pytest.mark.asyncio
+async def test_lan_runtime_sends_oversized_single_call_without_batching() -> None:
+    """A single call whose own frame exceeds the cap is sent directly, after flushing."""
+    transport = _AutoAckLanTransport()
+
+    async def _open(host: str, port: int) -> tuple[_AutoAckLanTransport, _AutoAckLanTransport]:
+        return transport, transport
+
+    runtime = LanGatewayRuntime(host="192.168.1.20", open_connection=_open)
+    await runtime.async_start(AsyncMock())
+    try:
+        queued, direct = await asyncio.gather(
+            runtime.async_set_properties([{"id": 4001, "nt": 2, "set": {"l": 50}}]),
+            runtime.async_set_properties(
+                [_fat_node(4002, 40000), _fat_node(4003, 40000)]
+            ),
+        )
+        assert queued is not None and queued["result"] == "ok"
+        assert direct is not None and direct["result"] == "ok"
+
+        frames = [decode_lan_frames(frame)[0] for frame in transport.written]
+        assert len(frames) == 2
+        assert [node["id"] for node in frames[0]["nodes"]] == [4001]
+        assert [node["id"] for node in frames[1]["nodes"]] == [4002, 4003]
+        assert all(frame["method"] == "gateway_set.prop" for frame in frames)
     finally:
         await runtime.async_stop()

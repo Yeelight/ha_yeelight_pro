@@ -11,7 +11,7 @@ from typing import Any, Protocol
 
 from homeassistant.exceptions import HomeAssistantError
 
-from .lan_contract import encode_lan_frame
+from .lan_contract import build_set_properties_message, encode_lan_frame
 from .lan_runtime_endpoints import LAN_ENDPOINT_GATEWAY, set_properties_message
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,9 +50,13 @@ def _consume_future_exception(future: asyncio.Future[Any]) -> None:
 _MAX_LAN_FRAME_BYTES = 64 * 1024
 
 
-def _encoded_frame_size(builder: Any, nodes: list[Mapping[str, Any]]) -> int:
-    """Return the encoded wire size of one gateway_set.prop frame."""
-    return len(encode_lan_frame(builder.set_properties(list(nodes))))
+def _encoded_frame_size(nodes: list[Mapping[str, Any]]) -> int:
+    """Return the encoded wire size of one gateway_set.prop frame.
+
+    用固定占位 id 估长（与真实帧最多差 19 字节），不经过 builder，
+    避免消费共享的消息 id 计数器。消息 id 必须为正，占位取 1。
+    """
+    return len(encode_lan_frame(build_set_properties_message(1, nodes=nodes)))
 
 
 def begin_lan_send_and_wait(
@@ -141,8 +145,8 @@ class LanPropertyBatcher:
         if runtime._writer is None:
             raise HomeAssistantError("Yeelight Pro LAN gateway is not connected")
 
-        incoming_nodes = [dict(node) for node in nodes]
-        if _encoded_frame_size(runtime._builder, incoming_nodes) > _MAX_LAN_FRAME_BYTES:
+        incoming_nodes: list[Mapping[str, Any]] = [dict(node) for node in nodes]
+        if _encoded_frame_size(incoming_nodes) > _MAX_LAN_FRAME_BYTES:
             # 单次调用自身的帧已超 64KB：不合批，冲刷既有批次后按直发路径处理
             self.flush_now(runtime, timeout=timeout)
             message = set_properties_message(
@@ -163,7 +167,7 @@ class LanPropertyBatcher:
 
         if (
             batch is not None
-            and _encoded_frame_size(runtime._builder, [*batch.nodes, *incoming_nodes])
+            and _encoded_frame_size([*batch.nodes, *incoming_nodes])
             > _MAX_LAN_FRAME_BYTES
         ):
             # 并入后将超出 64KB：先按序冲刷既有批次，本轮调用改开新批
