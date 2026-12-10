@@ -381,6 +381,12 @@ Yeelight Pro 局域网控制API用于从本地网关通过TCP连接获取到蓝�
 ||action<br>|- 指示灯具闪烁提醒（blink），json object 如右边含义， 类型type包括：<br>    1. 缓慢闪， \(smooth\)<br>    2. 慢闪， （notify）<br>    3. 快闪， （urgent）<br>- 调整窗帘电机动作（motorAdjust），类型type包括：<br>    1. 暂停（pause）<br>    2. 改变行进方向（toggle）<br>    3. 继续上次行进方向（continue）<br>    4. 在“行进/暂停/切换方向继续行进/暂停”中进行切换，一般用于单键控制窗帘（auto）<br>    5. 如果正在执行打开操作，暂停；否则执行打开操作（openOrPause）<br>    6. 如果正在执行关闭操作，暂停；否则执行关闭操作（closeOrPause）<br>- 取消空调延时操作（delayCancel），类型type包括：<br>    1. 取消延时关闭 （off）<br>|1. 指定灯具设备慢闪4次<br>```JSON<br>"blink":{<br>   "repeat":4, //重复次数<br>   "type":"notify"//慢闪<br> }<br>```<br>2. 窗帘电机设备暂停运行<br>```JSON<br>"motorAdjust":{<br>   "type":"pause" //暂停<br>}<br>比如以上含义为：窗帘电机暂定<br>```<br>3. 取消空调延时关闭<br>```Bash<br>"delayCancel":{<br>    "type":"off", //取消延时关闭<br>    "addr":1    //固定值<br>}<br>```|
 |scenes||json格式文本|需要执行的场景及渐变效果|
 
+多节点帧语义（网关行为约定，由网关团队确认）：
+
+- 网关按 nodes 数组的传入顺序依次执行各节点。
+- 当请求中所有字段均合法时，单个节点不在线或执行失败不影响同帧其他节点的执行。
+- 单帧 JSON 报文（含分隔符）不应超过 64KB；节点较多时，客户端应拆分为多帧依次发送。
+
 #### 请求单个设备信息
 
 客户端连上网关后，可以发送gateway\_get\.node命令来请求单个Mesh节点设备的信息，命令入参为Mesh设备节点id，id为0表示获取连接网关所有节点信息。
