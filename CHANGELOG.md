@@ -4,6 +4,15 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ## [Unreleased]
 
+### Fixed
+
+- Import rooms in LAN Gateway Mode, so LAN devices get their Home Assistant
+  areas and the Active room selector lists the gateway's rooms. The
+  integration now requests `gateway_get.room` after each gateway topology
+  frame and waits up to 2 s for the reply at setup, so startup raises no
+  "device topology changed" repair. WiFi panels have no room request and
+  are unchanged.
+
 ## [1.0.7] - 2026-12-10
 
 ### Added
