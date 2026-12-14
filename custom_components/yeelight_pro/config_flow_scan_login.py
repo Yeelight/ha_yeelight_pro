@@ -5,7 +5,7 @@ import asyncio
 from typing import Any, Protocol, cast
 
 from homeassistant.core import HomeAssistant
-from homeassistant.config_entries import ConfigFlowResult
+from .config_flow_compat import ConfigFlowResult
 
 from .const import (
     CONF_ACCESS_TOKEN,

@@ -8,7 +8,7 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant import config_entries
-from homeassistant.config_entries import ConfigFlowResult
+from .config_flow_compat import ConfigFlowResult
 
 from .config_flow_device_picker import (
     DevicePickerChoice,

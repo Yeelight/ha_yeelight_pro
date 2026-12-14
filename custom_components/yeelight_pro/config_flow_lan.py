@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from homeassistant.config_entries import ConfigFlowResult
+from .config_flow_compat import ConfigFlowResult
 
 from .config_flow_helpers import (
     async_validate_lan_connection,
