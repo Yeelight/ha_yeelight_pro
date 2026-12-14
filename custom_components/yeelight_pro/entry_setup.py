@@ -28,7 +28,7 @@ from .entity_lifecycle import async_reconcile_entity_registry
 from .entry_migration import normalize_entry_data
 from .ha_device_registry import async_sync_gateway_devices
 from .lan_runtime import async_start_lan_runtime
-from .lan_runtime_endpoints import endpoint_kind_from_product_id
+from .lan_runtime_endpoints import LAN_ENDPOINT_GATEWAY, endpoint_kind_from_product_id
 from .repair_issues import async_create_topology_changed_issue
 from .runtime_options import (
     async_options_updated,
@@ -39,6 +39,7 @@ from .runtime_options import (
 _LOGGER = logging.getLogger(__name__)
 _LAN_TOPOLOGY_READY_TIMEOUT = 10.0
 _LAN_INITIAL_STATE_READY_TIMEOUT = 1.0
+_LAN_ROOMS_READY_TIMEOUT = 2.0
 
 
 @contextmanager
@@ -103,6 +104,7 @@ async def async_setup_lan_entry(
             # 创建拓扑就绪事件：第一个拓扑推送到达后才继续
             topology_ready = asyncio.Event()
             state_ready = asyncio.Event()
+            rooms_ready = asyncio.Event()
             original_handler = coordinator.async_handle_lan_payload
 
             async def _lan_handler_with_topology_wait(
@@ -111,8 +113,10 @@ async def async_setup_lan_entry(
                 """拦截首个拓扑/属性推送，通知启动就绪事件."""
                 result = await original_handler(payload)
                 from .lan_methods import METHOD_DEVICE_POST_PROP, METHOD_POST_PROP
-                from .lan_payload import lan_topology_update
+                from .lan_payload import lan_room_snapshot, lan_topology_update
 
+                if not rooms_ready.is_set() and lan_room_snapshot(payload) is not None:
+                    rooms_ready.set()
                 if not topology_ready.is_set():
                     if lan_topology_update(payload) is not None:
                         topology_ready.set()
@@ -123,13 +127,12 @@ async def async_setup_lan_entry(
                     state_ready.set()
                 return result
 
+            endpoint_kind = endpoint_kind_from_product_id(
+                entry_data.get(CONF_LAN_GATEWAY_PRODUCT_ID)
+                or entry_options(entry).get(CONF_LOCAL_GATEWAY_PRODUCT_ID)
+            )
             runtime = LanGatewayRuntime(
-                host=lan_ip,
-                port=lan_port,
-                endpoint_kind=endpoint_kind_from_product_id(
-                    entry_data.get(CONF_LAN_GATEWAY_PRODUCT_ID)
-                    or entry_options(entry).get(CONF_LOCAL_GATEWAY_PRODUCT_ID)
-                ),
+                host=lan_ip, port=lan_port, endpoint_kind=endpoint_kind
             )
             await runtime.async_start(_lan_handler_with_topology_wait)
             runtime_data["lan_runtime"] = runtime
@@ -158,6 +161,20 @@ async def async_setup_lan_entry(
                         lan_ip,
                         lan_port,
                     )
+                # 只有网关会在拓扑后请求房间；WiFi 全面屏协议没有房间请求
+                if endpoint_kind == LAN_ENDPOINT_GATEWAY:
+                    try:
+                        await asyncio.wait_for(
+                            rooms_ready.wait(),
+                            timeout=_LAN_ROOMS_READY_TIMEOUT,
+                        )
+                    except asyncio.TimeoutError:
+                        _LOGGER.debug(
+                            "Yeelight Pro LAN rooms not received before platform "
+                            "setup for gateway %s:%s",
+                            lan_ip,
+                            lan_port,
+                        )
             except asyncio.TimeoutError:
                 _LOGGER.warning(
                     "Yeelight Pro LAN topology timeout for gateway %s:%s, "

@@ -43,11 +43,14 @@ def build_lan_topology_payloads(
     *,
     builder: DevicePayloadBuilder,
     apply_runtime_overrides: RuntimeOverrideApplier,
+    known_rooms: list[dict[str, Any]] | None = None,
 ) -> LanTopologyPayloads:
     """从协议定义的 LAN 拓扑节点构建规范运行时载荷。"""
     result = LanTopologyPayloads()
     node_rows = [node for node in nodes if isinstance(node, Mapping)]
-    result.rooms = _typed_auxiliary_nodes(node_rows, NODE_TYPE_ROOM)
+    result.rooms = _typed_auxiliary_nodes(node_rows, NODE_TYPE_ROOM) or list(
+        known_rooms or []
+    )
     result.areas = _typed_auxiliary_nodes(node_rows, NODE_TYPE_AREA)
     result.groups = _typed_auxiliary_nodes(node_rows, NODE_TYPE_GROUP)
     result.houses = _typed_auxiliary_nodes(node_rows, NODE_TYPE_HOUSE)

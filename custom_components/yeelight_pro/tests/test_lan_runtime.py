@@ -322,3 +322,65 @@ async def _wait_until_disconnected(runtime: LanGatewayRuntime) -> None:
     """Wait until the reader task records its disconnect state."""
     while runtime.health.connected:
         await asyncio.sleep(0)
+
+
+async def _written_methods_after_frame(frame: bytes) -> list[dict[str, Any]]:
+    """Feed one inbound frame through a live runtime and return frames it wrote."""
+    writer = FakeLanWriter()
+    handled = asyncio.Event()
+
+    async def _open_connection(
+        host: str,
+        port: int,
+    ) -> tuple[FakeLanReader, FakeLanWriter]:
+        return FakeLanReader([frame]), writer
+
+    async def _callback(data: Mapping[str, Any]) -> None:
+        handled.set()
+
+    runtime = LanGatewayRuntime(
+        host="192.168.1.20",
+        open_connection=_open_connection,
+    )
+    await runtime.async_start(_callback)
+    await asyncio.wait_for(handled.wait(), timeout=1)
+    await asyncio.sleep(0)
+    await runtime.async_stop()
+    return [decode_lan_frames(data)[0] for data in writer.written]
+
+
+@pytest.mark.asyncio
+async def test_gateway_topology_frame_triggers_full_room_request() -> None:
+    """网关拓扑帧到达后应请求全部房间（id=0），房间名单只能这样拿到。"""
+    frames = await _written_methods_after_frame(
+        b'{"id":1,"method":"gateway_post.topology","nodes":'
+        b'[{"id":1001,"nt":2,"type":3,"roomid":201}]}\r\n'
+    )
+
+    assert [(frame["method"], frame.get("params")) for frame in frames] == [
+        ("gateway_get.room", {"id": 0}),
+    ]
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "frame",
+    [
+        pytest.param(
+            b'{"id":8,"method":"gateway_post.prop","nodes":'
+            b'[{"id":1001,"nt":2,"params":{"p":true}}]}\r\n',
+            id="property-push",
+        ),
+        pytest.param(
+            b'{"id":1,"method":"getway_post.topology","nodes":'
+            b'[{"id":7919,"nt":2,"type":3}]}\r\n',
+            id="wifi-panel-topology",
+        ),
+    ],
+)
+async def test_frames_other_than_gateway_topology_do_not_request_rooms(
+    frame: bytes,
+) -> None:
+    """属性推送与 WiFi 全面屏拓扑（协议无房间请求）都不应触发房间请求。"""
+    assert await _written_methods_after_frame(frame) == []

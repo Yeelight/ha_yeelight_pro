@@ -14,6 +14,7 @@ from ..lan_payload import (
     LanSceneStateUpdate,
     lan_event_payloads,
     lan_property_updates,
+    lan_room_snapshot,
     lan_scene_updates,
     lan_topology_update,
 )
@@ -43,6 +44,7 @@ class _RuntimeCoordinator(Protocol):
     rooms: list[dict[str, Any]]
     areas: list[dict[str, Any]]
     scenes: list[dict[str, Any]]
+    _lan_topology_nodes: list[Any]
     _runtime_state: RuntimeStateStore
     _push_event_deduper: RuntimeEventDeduper
     last_push_property_summary: RuntimePropertyUpdateSummary
@@ -100,6 +102,13 @@ class CoordinatorRuntimeMixin:
         payload: Mapping[str, Any],
     ) -> list[YeelightRuntimeEvent]:
         """处理已接收的 LAN 网关推送帧，不负责 UDP/TCP 连接。"""
+        rooms = lan_room_snapshot(payload)
+        if rooms is not None:
+            if getattr(self, "client", None) is None and rooms != self.rooms:
+                _apply_lan_rooms_to_coordinator(self, rooms)
+                self.async_update_listeners()
+            return []
+
         # 拓扑推送：设备增删、分组变化、改名等
         topology = lan_topology_update(payload)
         if topology is not None:
@@ -164,11 +173,19 @@ def _apply_lan_topology_to_coordinator(
     nodes = payload.get("nodes")
     if not isinstance(nodes, list):
         return
+    coordinator._lan_topology_nodes = nodes
+    _build_devices_from_lan_topology(coordinator, nodes)
 
+
+def _build_devices_from_lan_topology(
+    coordinator: _RuntimeCoordinator,
+    nodes: list[Any],
+) -> None:
     topology_payloads = build_lan_topology_payloads(
         nodes,
         builder=coordinator._device_payload_builder,
         apply_runtime_overrides=coordinator._runtime_state.apply_to_device,
+        known_rooms=coordinator.rooms,
     )
 
     apply_identity_scope_to_device_maps(
@@ -196,6 +213,18 @@ def _apply_lan_topology_to_coordinator(
         len(topology_payloads.areas),
         len(topology_payloads.houses),
     )
+
+
+def _apply_lan_rooms_to_coordinator(
+    coordinator: _RuntimeCoordinator,
+    rooms: list[dict[str, Any]],
+) -> None:
+    coordinator.rooms = rooms  # type: ignore[misc]
+    _LOGGER.info("LAN rooms received: %d rooms", len(rooms))
+    if coordinator._lan_topology_nodes:
+        _build_devices_from_lan_topology(coordinator, coordinator._lan_topology_nodes)
+    else:
+        coordinator._update_topology_generation()
 
 
 def _apply_lan_scene_updates_to_coordinator(
