@@ -201,7 +201,7 @@
     },
     "lan_discovered_gateway": {
       "options": {
-        "_manual": "手动输入网关地址"
+        "manual": "手动输入网关地址"
       }
     }
   },

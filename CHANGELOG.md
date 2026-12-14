@@ -16,6 +16,8 @@ All notable changes to the Yeelight Pro integration will be documented in this f
   `yeelight_pro.cleanup_registry` or by hand.
 - Load the config flow again on Home Assistant 2024.1 to 2024.3, which do not
   have `ConfigFlowResult`.
+- Rename the "enter gateway address manually" option key from `_manual` to
+  `manual`, because hassfest rejects translation keys that start with `_`.
 
 ## [1.0.7] - 2026-12-10
 

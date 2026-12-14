@@ -201,7 +201,7 @@
     },
     "lan_discovered_gateway": {
       "options": {
-        "_manual": "Enter gateway address manually"
+        "manual": "Enter gateway address manually"
       }
     }
   },
