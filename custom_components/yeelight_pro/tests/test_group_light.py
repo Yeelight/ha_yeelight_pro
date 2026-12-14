@@ -84,7 +84,7 @@ def test_group_light_exposes_runtime_state_and_house_device_info(mock_coordinato
     assert entity.brightness == 128
     assert entity.color_temp_kelvin == 4100
     assert entity.supported_color_modes == {ColorMode.COLOR_TEMP}
-    assert entity.device_info["name"] == "绿地中央公园 灯组"
+    assert entity.device_info["name"] == "绿地中央公园"
 
 
 @pytest.mark.asyncio

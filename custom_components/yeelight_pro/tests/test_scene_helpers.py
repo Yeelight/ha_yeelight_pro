@@ -91,7 +91,7 @@ def test_scene_button_uses_house_device_info_when_gateways_exist() -> None:
         "identifiers": {(DOMAIN, scoped_house_identifier(scope, 42))},
         "manufacturer": "Yeelight",
         "model": "Yeelight Pro 家庭",
-        "name": f"{DEFAULT_HOUSE_NAME} 场景",
+        "name": DEFAULT_HOUSE_NAME,
     }
     assert "default_name" not in device_info
 

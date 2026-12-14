@@ -354,7 +354,7 @@ def _project_raw_switches(
         HASwitchProjection(
             component_id=component_id,
             unique_id=f"{unique_id_prefix}_{device_id}_{component_id}",
-            name=base_name,
+            name=None,
             available=available,
             is_on=bool(params.get(direct_prop, False)),
             control_key=direct_prop,

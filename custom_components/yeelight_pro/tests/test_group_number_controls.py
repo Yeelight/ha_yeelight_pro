@@ -33,7 +33,7 @@ async def test_group_brightness_number_uses_iot_property_key(mock_coordinator) -
     assert entity.device_info["identifiers"] == {
         ("yeelight_pro", scoped_house_identifier(scope, mock_coordinator.house_id)),
     }
-    assert entity.device_info["name"] == "绿地中央公园 灯组"
+    assert entity.device_info["name"] == "绿地中央公园"
 
 
 @pytest.mark.asyncio

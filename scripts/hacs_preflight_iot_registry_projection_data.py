@@ -142,7 +142,9 @@ IOT_PROJECTION_CONTRACT_TEST_TOKENS: dict[str, dict[str, str]] = {
         "test_device_switch_write_sends_int_values_for_indicator_switch": (
             "device switch raw int value write coverage"
         ),
-        "suggested_object_id": "friendly device property entity-id coverage",
+        "test_device_number_name_excludes_device_name": (
+            "device property entity name leaves the device prefix to HA"
+        ),
     },
     "test_select_dynamic_options.py": {
         "test_room_select_uses_latest_coordinator_rooms": (

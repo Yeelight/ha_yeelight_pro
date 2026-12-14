@@ -130,7 +130,7 @@ class YeelightProRoomSelect(CoordinatorEntity[YeelightProCoordinator], SelectEnt
     @property
     def device_info(self) -> DeviceInfo:
         """关联到家庭设备."""
-        return house_device_info(self.coordinator, name_suffix="拓扑")
+        return house_device_info(self.coordinator)
 
     @property
     def options(self) -> list[str]:
@@ -184,7 +184,7 @@ class YeelightProGroupSelect(CoordinatorEntity[YeelightProCoordinator], SelectEn
     @property
     def device_info(self) -> DeviceInfo:
         """关联到家庭设备."""
-        return house_device_info(self.coordinator, name_suffix="拓扑")
+        return house_device_info(self.coordinator)
 
     @property
     def options(self) -> list[str]:
@@ -233,7 +233,7 @@ class YeelightProSceneSelect(CoordinatorEntity[YeelightProCoordinator], SelectEn
     @property
     def device_info(self) -> DeviceInfo:
         """关联到家庭设备."""
-        return house_device_info(self.coordinator, name_suffix="拓扑")
+        return house_device_info(self.coordinator)
 
     @property
     def options(self) -> list[str]:

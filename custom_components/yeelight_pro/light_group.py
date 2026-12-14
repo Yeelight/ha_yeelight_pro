@@ -16,7 +16,6 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
-from .device_display import suggested_entity_object_id
 from .entity_errors import raise_service_error
 from .house_metadata import house_device_info
 from .identity import entity_unique_id
@@ -76,7 +75,7 @@ class YeelightProGroupLight(CoordinatorEntity[YeelightProCoordinator], LightEnti
     @property
     def device_info(self) -> DeviceInfo:
         """返回关联的家庭设备信息。"""
-        return house_device_info(self.coordinator, name_suffix="灯组")
+        return house_device_info(self.coordinator)
 
     @property
     def available(self) -> bool:
@@ -119,15 +118,6 @@ class YeelightProGroupLight(CoordinatorEntity[YeelightProCoordinator], LightEnti
     def color_mode(self) -> ColorMode:
         """返回当前灯组颜色模式。"""
         return _color_mode_from_params(self._group_params)
-
-    @property
-    def suggested_object_id(self) -> str | None:
-        """返回 HA 首次注册时使用的友好实体 ID 建议。"""
-        return suggested_entity_object_id(
-            self.device_info,
-            entity_name=self.name,
-            fallback_id=f"group_{self._group_id}",
-        )
 
     @property
     def _group_params(self) -> dict[str, Any]:

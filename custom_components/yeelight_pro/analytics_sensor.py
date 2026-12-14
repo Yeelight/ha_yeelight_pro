@@ -15,7 +15,6 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .core.analytics_coordinator import AnalyticsSnapshot, YeelightProAnalyticsCoordinator
-from .device_display import suggested_entity_object_id
 from .house_metadata import house_device_info
 from .identity import entity_unique_id
 
@@ -149,15 +148,6 @@ class YeelightProAnalyticsSensor(
     def device_info(self) -> DeviceInfo:
         """返回关联的家庭设备信息。"""
         return house_device_info(self.coordinator)
-
-    @property
-    def suggested_object_id(self) -> str | None:
-        """返回 HA 首次注册时使用的友好实体 ID 建议。"""
-        return suggested_entity_object_id(
-            self.device_info,
-            entity_name=self.entity_description.name,
-            fallback_id=f"house_{self.coordinator.house_id}_analytics_{self.entity_description.key}",
-        )
 
     @property
     def available(self) -> bool:

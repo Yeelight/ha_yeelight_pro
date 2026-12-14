@@ -146,7 +146,7 @@ def suggested_entity_object_id(
     entity_name: Any = None,
     fallback_id: Any = None,
 ) -> str | None:
-    """Return a friendly HA object-id seed for device-backed entities."""
+    """返回注册表对账使用的完整 "设备名 实体名" object id."""
     if not isinstance(payload, Mapping):
         return None
 

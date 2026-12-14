@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from .house_metadata import house_device_info
 from .identity import scoped_entity_unique_id
 from .utils import to_str
 
@@ -68,6 +69,19 @@ def topology_node_name(
         if value is not None and not _is_generated_node_name(value):
             return value
     return f"{node_kind_label(node_kind)} {node_id}"
+
+
+def node_light_entity_name(
+    coordinator: Any,
+    row: Mapping[str, Any],
+    node_kind: str,
+    node_id: str,
+) -> str | None:
+    """返回节点灯实体名；与家庭设备名相同时返回 None，避免 HA 重复拼接设备名。"""
+    name = topology_node_name(row, node_kind, node_id)
+    if name == house_device_info(coordinator)["name"]:
+        return None
+    return name
 
 
 def topology_node_params(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -139,6 +153,7 @@ __all__ = [
     "iter_topology_node_rows",
     "node_kind_icon",
     "node_kind_label",
+    "node_light_entity_name",
     "node_light_unique_id",
     "topology_node_id",
     "topology_node_name",
