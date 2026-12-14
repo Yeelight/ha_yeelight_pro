@@ -9,7 +9,7 @@ from typing import Any, Mapping, Protocol
 from homeassistant.core import HomeAssistant
 
 from ..event_support import YeelightRuntimeEvent
-from ..identity import apply_identity_scope_to_device_maps
+from ..identity import apply_identity_scope_to_device_maps, coordinator_identity_scope
 from ..lan_payload import (
     LanSceneStateUpdate,
     lan_event_payloads,
@@ -36,8 +36,8 @@ class _RuntimeCoordinator(Protocol):
 
     hass: HomeAssistant
     data: Any
-    devices: Mapping[int, dict[str, Any]]
-    gateways: Mapping[int, dict[str, Any]]
+    devices: dict[int, dict[str, Any]]
+    gateways: dict[int, dict[str, Any]]
     groups: list[dict[str, Any]]
     houses: list[dict[str, Any]]
     rooms: list[dict[str, Any]]
@@ -238,9 +238,36 @@ def _apply_lan_scene_updates_to_coordinator(
     return True
 
 
+def _coordinator_entry_id(coordinator: Any) -> str | None:
+    """Return the bound ConfigEntry id when available on the coordinator."""
+    entry_id = getattr(coordinator, "entry_id", None)
+    if isinstance(entry_id, str) and entry_id:
+        return entry_id
+    config_entry = getattr(coordinator, "config_entry", None)
+    config_entry_id = getattr(config_entry, "entry_id", None)
+    if isinstance(config_entry_id, str) and config_entry_id:
+        return config_entry_id
+    return None
+
+
+def _coordinator_event_scope(
+    coordinator: Any,
+    *,
+    entry_id: str | None,
+) -> str | None:
+    """Return the identity scope to attach on runtime bus events."""
+    entry_data = getattr(coordinator, "entry_data", None)
+    has_entry_data = isinstance(entry_data, Mapping) and bool(entry_data)
+    if entry_id is None and not has_entry_data:
+        return None
+    return coordinator_identity_scope(coordinator)
+
+
 def _runtime_bridge(coordinator: _RuntimeCoordinator) -> RuntimePayloadBridge:
     """构造当前 coordinator 快照对应的运行时 payload bridge."""
     runtime_data = coordinator.data if isinstance(coordinator.data, Mapping) else {}
+    entry_id = _coordinator_entry_id(coordinator)
+    identity_scope = _coordinator_event_scope(coordinator, entry_id=entry_id)
     return RuntimePayloadBridge(
         hass=coordinator.hass,
         runtime_state=coordinator._runtime_state,
@@ -256,4 +283,6 @@ def _runtime_bridge(coordinator: _RuntimeCoordinator) -> RuntimePayloadBridge:
         rebuild_canonical=(
             coordinator._device_payload_builder.attach_canonical_models_if_available
         ),
+        entry_id=entry_id,
+        identity_scope=identity_scope,
     )

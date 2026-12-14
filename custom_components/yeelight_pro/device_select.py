@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from homeassistant.components.select import SelectEntity
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
@@ -44,7 +43,7 @@ def iter_device_select_entities(
     return entities
 
 
-class YeelightProDeviceSelect(CoordinatorEntity, SelectEntity):
+class YeelightProDeviceSelect(CoordinatorEntity[YeelightProCoordinator], SelectEntity):
     """设备级可写枚举属性选择器."""
 
     _attr_has_entity_name = True
@@ -106,7 +105,7 @@ class YeelightProDeviceSelect(CoordinatorEntity, SelectEntity):
         return projection.icon if projection is not None else "mdi:form-dropdown"
 
     @property
-    def device_info(self) -> dict[str, Any]:
+    def device_info(self) -> DeviceInfo:
         projection = self._projection
         if projection is not None and projection.device_info is not None:
             return projection.device_info

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict
+from typing import Any
 
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
@@ -14,6 +14,7 @@ from homeassistant.components.light import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
@@ -113,7 +114,7 @@ def _iter_light_entities(coordinator: YeelightProCoordinator) -> list[LightEntit
     return lights
 
 
-class YeelightProLight(CoordinatorEntity, LightEntity):
+class YeelightProLight(CoordinatorEntity[YeelightProCoordinator], LightEntity):
     """Yeelight Pro 灯光实体。"""
 
     _attr_supported_features = LightEntityFeature.TRANSITION
@@ -164,7 +165,7 @@ class YeelightProLight(CoordinatorEntity, LightEntity):
         return "mdi:lightbulb"
 
     @property
-    def device_info(self) -> Dict[str, Any]:
+    def device_info(self) -> DeviceInfo:
         """返回设备信息。"""
         projection = self._projection
         if projection is not None and projection.device_info is not None:
@@ -248,7 +249,7 @@ class YeelightProLight(CoordinatorEntity, LightEntity):
             and projection.color_temp_range_kelvin is not None
             and projection.color_temp_range_kelvin.min is not None
         ):
-            return projection.color_temp_range_kelvin.min
+            return int(projection.color_temp_range_kelvin.min)
         return DEFAULT_MIN_COLOR_TEMP_KELVIN
 
     @property
@@ -260,7 +261,7 @@ class YeelightProLight(CoordinatorEntity, LightEntity):
             and projection.color_temp_range_kelvin is not None
             and projection.color_temp_range_kelvin.max is not None
         ):
-            return projection.color_temp_range_kelvin.max
+            return int(projection.color_temp_range_kelvin.max)
         return DEFAULT_MAX_COLOR_TEMP_KELVIN
 
     async def async_turn_on(self, **kwargs: Any) -> None:
@@ -344,4 +345,4 @@ class YeelightProLight(CoordinatorEntity, LightEntity):
             if color_temp_range and color_temp_range.max is not None
             else DEFAULT_MAX_COLOR_TEMP_KELVIN
         )
-        return max(minimum, min(maximum, kelvin))
+        return int(max(minimum, min(maximum, kelvin)))

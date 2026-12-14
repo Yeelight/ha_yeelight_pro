@@ -10,8 +10,10 @@ from homeassistant.core import HomeAssistant
 
 from ..const import (
     ATTR_COMPONENT_ID,
+    ATTR_ENTRY_ID,
     ATTR_EVENT_ATTRIBUTES,
     ATTR_EVENT_TYPE,
+    ATTR_IDENTITY_SCOPE,
     CONF_DEVICE_IMPORT_FILTER,
     ATTR_SOURCE_DEVICE_ID,
     DEVICE_EVENT_TYPE,
@@ -65,6 +67,8 @@ class RuntimePayloadBridge(RuntimePropertyApplyMixin):
         options: Mapping[str, Any] | None = None,
         get_device: DeviceLookup,
         rebuild_canonical: CanonicalRebuilder,
+        entry_id: str | None = None,
+        identity_scope: str | None = None,
     ) -> None:
         self._hass = hass
         self._runtime_state = runtime_state
@@ -78,6 +82,8 @@ class RuntimePayloadBridge(RuntimePropertyApplyMixin):
         self._device_import_filter_enabled = _device_import_filter_enabled(options)
         self._get_device = get_device
         self._rebuild_canonical = rebuild_canonical
+        self._entry_id = _non_empty_str(entry_id)
+        self._identity_scope = _non_empty_str(identity_scope)
         self.last_apply_summary = RuntimePropertyUpdateSummary()
 
     async def dispatch_event_payloads(
@@ -131,9 +137,18 @@ class RuntimePayloadBridge(RuntimePropertyApplyMixin):
     ) -> YeelightRuntimeEvent:
         """规范化运行时事件并发射 HA bus 事件。"""
         event = normalize_runtime_event_payload(payload)
+        bus_payload = runtime_event_to_bus_payload(event)
+        entry_id = _non_empty_str(payload.get(ATTR_ENTRY_ID)) or self._entry_id
+        identity_scope = (
+            _non_empty_str(payload.get(ATTR_IDENTITY_SCOPE)) or self._identity_scope
+        )
+        if entry_id is not None:
+            bus_payload[ATTR_ENTRY_ID] = entry_id
+        if identity_scope is not None:
+            bus_payload[ATTR_IDENTITY_SCOPE] = identity_scope
         self._hass.bus.async_fire(
             DEVICE_EVENT_TYPE,
-            runtime_event_to_bus_payload(event),
+            bus_payload,
         )
         return event
 
@@ -215,6 +230,14 @@ def _device_import_filter_enabled(options: Mapping[str, Any] | None) -> bool:
         return False
     normalized = normalize_device_import_filter(options.get(CONF_DEVICE_IMPORT_FILTER))
     return normalized.enabled
+
+
+def _non_empty_str(value: Any) -> str | None:
+    """Return stripped non-empty text or None."""
+    if not isinstance(value, str):
+        return None
+    cleaned = value.strip()
+    return cleaned or None
 
 
 __all__ = [

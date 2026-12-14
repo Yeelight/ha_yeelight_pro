@@ -8,6 +8,7 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, Sen
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .analytics_sensor import async_setup_analytics_sensors
@@ -82,7 +83,7 @@ def _iter_sensor_entities(coordinator: YeelightProCoordinator) -> list["Yeelight
     return sensors
 
 
-class YeelightProSensor(CoordinatorEntity, SensorEntity):
+class YeelightProSensor(CoordinatorEntity[YeelightProCoordinator], SensorEntity):
     """Yeelight Pro 传感器实体."""
 
     _attr_has_entity_name = True
@@ -150,7 +151,7 @@ class YeelightProSensor(CoordinatorEntity, SensorEntity):
         return False
 
     @property
-    def device_info(self) -> dict[str, Any] | None:
+    def device_info(self) -> DeviceInfo | None:
         """返回设备信息."""
         projection = self._projection
         if projection is not None:

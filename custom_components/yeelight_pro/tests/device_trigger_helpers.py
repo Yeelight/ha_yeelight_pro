@@ -9,6 +9,7 @@ from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.yeelight_pro.const import DOMAIN
+from custom_components.yeelight_pro.identity import scoped_device_identifier
 
 
 def event_device_payload(*, switch_component: bool = False) -> dict:
@@ -82,6 +83,31 @@ def register_switch_event_device(hass: HomeAssistant) -> str:
         event_device_payload(switch_component=True),
         name="Switch Input",
     )
+
+
+def register_scoped_event_device(
+    hass: HomeAssistant,
+    *,
+    entry_id: str = "entry-scoped-1",
+    scope: str = "cloud_cn_account_unknown_house_12345",
+    source_device_id: str = "228215",
+    name: str = "Scoped Scene Panel",
+    switch_component: bool = False,
+) -> str:
+    """使用真实 scoped_device_identifier 注册事件源设备。"""
+    payload = event_device_payload(switch_component=switch_component)
+    MockConfigEntry(domain=DOMAIN, entry_id=entry_id).add_to_hass(hass)
+    device_registry = dr.async_get(hass)
+    device_entry = device_registry.async_get_or_create(
+        config_entry_id=entry_id,
+        identifiers={(DOMAIN, scoped_device_identifier(scope, source_device_id))},
+        name=name,
+    )
+    coordinator = MagicMock()
+    coordinator.entry_id = entry_id
+    coordinator.get_device.return_value = payload
+    hass.data.setdefault(DOMAIN, {})[entry_id] = {"coordinator": coordinator}
+    return device_entry.id
 
 
 def _register_device(

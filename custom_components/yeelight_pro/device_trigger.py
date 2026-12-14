@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
@@ -16,12 +17,21 @@ from homeassistant.components.device_automation import (
 )
 from homeassistant.components.homeassistant.triggers import event as event_trigger
 from homeassistant.const import CONF_DEVICE_ID, CONF_DOMAIN, CONF_PLATFORM, CONF_TYPE
-from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, Context, HassJob, HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.trigger import TriggerActionType, TriggerInfo
 from homeassistant.helpers.typing import ConfigType
 
-from .const import ATTR_COMPONENT_ID, ATTR_EVENT_TYPE, ATTR_SOURCE_DEVICE_ID, DEVICE_EVENT_TYPE, DOMAIN
+from .const import (
+    ATTR_COMPONENT_ID,
+    ATTR_ENTRY_ID,
+    ATTR_EVENT_TYPE,
+    ATTR_IDENTITY_SCOPE,
+    ATTR_SOURCE_DEVICE_ID,
+    DEVICE_EVENT_TYPE,
+    DOMAIN,
+)
+from .identity import parse_device_identifier
 from .projector.event import HADeviceTriggerProjection, project_device_triggers
 
 CONF_SUBTYPE = "subtype"
@@ -105,24 +115,83 @@ async def async_attach_trigger(
             },
         }
     )
+    target_entry_ids = frozenset(device_entry.config_entries)
+    target_scope = _device_identity_scope(device_entry)
+    if not target_entry_ids and target_scope is None:
+        return await event_trigger.async_attach_trigger(
+            hass,
+            trigger_config,
+            action,
+            trigger_info,
+            platform_type="device",
+        )
+
+    action_job = HassJob(action, f"yeelight_pro device trigger {trigger_info}")
+
+    async def _filtered_action(
+        run_variables: dict[str, Any],
+        context: Context | None = None,
+    ) -> None:
+        trigger = run_variables.get("trigger") if isinstance(run_variables, Mapping) else None
+        event = trigger.get("event") if isinstance(trigger, Mapping) else None
+        event_data = getattr(event, "data", None)
+        if isinstance(event_data, Mapping) and not _event_matches_device_scope(
+            event_data,
+            entry_ids=target_entry_ids,
+            identity_scope=target_scope,
+        ):
+            return
+        result = hass.async_run_hass_job(action_job, run_variables, context)
+        if result is not None:
+            await result
+
     return await event_trigger.async_attach_trigger(
         hass,
         trigger_config,
-        action,
+        _filtered_action,
         trigger_info,
         platform_type="device",
     )
 
 
 def _source_device_id(device_entry: dr.DeviceEntry) -> str | None:
-    """从设备标识符中提取源设备 ID."""
+    """从设备标识符中提取源设备 ID（兼容 scoped 与旧无作用域格式）."""
     for domain, identifier in device_entry.identifiers:
         if domain != DOMAIN:
             continue
-        text = str(identifier)
-        if text.startswith("device:"):
-            return text.removeprefix("device:")
+        parsed = parse_device_identifier(identifier)
+        if parsed is not None:
+            return parsed[1]
     return None
+
+
+def _device_identity_scope(device_entry: dr.DeviceEntry) -> str | None:
+    """从设备标识符中提取作用域标识（若存在）."""
+    for domain, identifier in device_entry.identifiers:
+        if domain != DOMAIN:
+            continue
+        parsed = parse_device_identifier(identifier)
+        if parsed is not None and parsed[0]:
+            return parsed[0]
+    return None
+
+
+def _event_matches_device_scope(
+    event_data: Mapping[str, Any],
+    *,
+    entry_ids: frozenset[str],
+    identity_scope: str | None,
+) -> bool:
+    """按 entry_id/scope 过滤总线事件，同时兼容未携带隔离字段的历史载荷。"""
+    event_entry_id = event_data.get(ATTR_ENTRY_ID)
+    if event_entry_id not in (None, "") and entry_ids:
+        if str(event_entry_id) not in entry_ids:
+            return False
+    event_scope = event_data.get(ATTR_IDENTITY_SCOPE)
+    if event_scope not in (None, "") and identity_scope is not None:
+        if str(event_scope) != identity_scope:
+            return False
+    return True
 
 
 def _device_trigger_projections(

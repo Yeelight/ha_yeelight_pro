@@ -198,6 +198,11 @@
         "1": "Yeelight Pro 网关",
         "2": "Yeelight WiFi 全面屏"
       }
+    },
+    "lan_discovered_gateway": {
+      "options": {
+        "_manual": "手动输入网关地址"
+      }
     }
   },
   "entity": {

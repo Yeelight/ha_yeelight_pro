@@ -198,6 +198,11 @@
         "1": "Yeelight Pro gateway",
         "2": "Yeelight WiFi full-screen switch"
       }
+    },
+    "lan_discovered_gateway": {
+      "options": {
+        "_manual": "Enter gateway address manually"
+      }
     }
   },
   "entity": {

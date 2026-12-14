@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable, Protocol
+from typing import Any, Callable
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -11,6 +11,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
 )
 from homeassistant.const import EntityCategory, UnitOfEnergy
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .core.analytics_coordinator import AnalyticsSnapshot, YeelightProAnalyticsCoordinator
@@ -114,24 +115,19 @@ ANALYTICS_SENSOR_DESCRIPTIONS: tuple[AnalyticsSensorDescription, ...] = (
 )
 
 
-class AnalyticsSensorCoordinator(Protocol):
-    """analytics sensor 需要的 coordinator 最小结构。"""
-
-    data: AnalyticsSnapshot | None
-    house_id: int
-    entry_data: dict[str, Any]
-    houses: list[dict[str, Any]]
-
-
-class YeelightProAnalyticsSensor(CoordinatorEntity, SensorEntity):
+class YeelightProAnalyticsSensor(
+    CoordinatorEntity[YeelightProAnalyticsCoordinator],
+    SensorEntity,
+):
     """Yeelight Pro 房屋级数据分析诊断传感器。"""
 
+    entity_description: AnalyticsSensorDescription
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(
         self,
-        coordinator: AnalyticsSensorCoordinator,
+        coordinator: YeelightProAnalyticsCoordinator,
         description: AnalyticsSensorDescription,
     ) -> None:
         """初始化 analytics sensor。"""
@@ -143,14 +139,14 @@ class YeelightProAnalyticsSensor(CoordinatorEntity, SensorEntity):
             description.key,
         )
         self._attr_translation_key = f"analytics_{description.key}"
-        self._attr_name = description.name
+        self._attr_name = description.name if isinstance(description.name, str) else None
         self._attr_icon = description.icon
         self._attr_device_class = description.device_class
         self._attr_native_unit_of_measurement = description.native_unit_of_measurement
         self._attr_state_class = description.state_class
 
     @property
-    def device_info(self) -> dict[str, Any]:
+    def device_info(self) -> DeviceInfo:
         """返回关联的家庭设备信息。"""
         return house_device_info(self.coordinator)
 

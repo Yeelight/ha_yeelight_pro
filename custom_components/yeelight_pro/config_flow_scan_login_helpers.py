@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Coroutine
 from dataclasses import dataclass
+import time
 import hashlib
 from typing import Any, cast
 
@@ -23,6 +24,7 @@ from .const import (
     CONF_SCAN_LOGIN_DEVICE,
     CONF_SCAN_LOGIN_QRCODE,
     CONF_SCAN_LOGIN_REFRESH,
+    CONF_TOKEN_EXPIRES_AT,
     CONF_TOKEN_EXPIRES_IN,
     CONF_TOKEN_TYPE,
 )
@@ -102,12 +104,15 @@ def scan_login_entry_data(
     token: YeelightAccountToken,
     *,
     device: str,
+    now: float | None = None,
 ) -> dict[str, Any]:
     """把扫码登录 token 元数据转为 config-entry data。"""
+    current_time = time.time() if now is None else now
     data: dict[str, Any] = {
         CONF_ACCESS_TOKEN: token.access_token,
         CONF_REFRESH_TOKEN: token.refresh_token,
         CONF_TOKEN_EXPIRES_IN: token.expires_in,
+        CONF_TOKEN_EXPIRES_AT: int(current_time + token.expires_in),
         CONF_TOKEN_TYPE: token.token_type,
         CONF_SCAN_LOGIN_DEVICE: device,
     }

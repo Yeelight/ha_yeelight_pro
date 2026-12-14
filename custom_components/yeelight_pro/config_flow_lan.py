@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 
 from .config_flow_helpers import (
     async_validate_lan_connection,
@@ -51,10 +51,10 @@ class _LanConfigFlowProtocol(Protocol):
     _lan_discovered_list: list[tuple[str, int, str]]
     _lan_discovered_map: dict[str, tuple[str, int, int | None]]
 
-    def async_show_form(self, **kwargs: Any) -> FlowResult:
+    def async_show_form(self, **kwargs: Any) -> ConfigFlowResult:
         """Return a Home Assistant config-flow form."""
 
-    def async_create_entry(self, **kwargs: Any) -> FlowResult:
+    def async_create_entry(self, **kwargs: Any) -> ConfigFlowResult:
         """Return a Home Assistant config-flow entry result."""
 
     async def async_set_unique_id(self, unique_id: str) -> None:
@@ -63,7 +63,7 @@ class _LanConfigFlowProtocol(Protocol):
     def _abort_if_unique_id_configured(self) -> None:
         """Abort when the unique id already exists."""
 
-    async def _create_lan_entry(self) -> FlowResult:
+    async def _create_lan_entry(self) -> ConfigFlowResult:
         """Create the LAN config-flow entry."""
 
 
@@ -73,7 +73,7 @@ class LanConfigFlowMixin:
     async def async_step_lan_config(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Configure a local Yeelight Pro gateway."""
         flow = _lan_flow(self)
         errors: dict[str, str] = {}
@@ -125,7 +125,7 @@ class LanConfigFlowMixin:
     async def async_step_lan_manual(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Configure a local Yeelight Pro gateway by address."""
         flow = _lan_flow(self)
         errors: dict[str, str] = {}
@@ -157,7 +157,7 @@ class LanConfigFlowMixin:
             errors=errors,
         )
 
-    async def _create_lan_entry(self) -> FlowResult:
+    async def _create_lan_entry(self) -> ConfigFlowResult:
         """Create a LAN-only config entry."""
         flow = _lan_flow(self)
         unique_id = f"lan:{flow._lan_gateway_ip}:{flow._lan_gateway_port}"

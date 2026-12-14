@@ -37,7 +37,6 @@ from .core.analytics_coordinator import YeelightProAnalyticsCoordinator
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import AuthenticationError, ConnectionError, safe_error_summary
 from .debug_service import async_register_debug_event_service
-from .default_language import async_register_default_language
 from .deployment_urls import deployment_iot_base_url
 from .entry_setup import (
     async_post_manual_refresh as _async_post_manual_refresh,
@@ -59,7 +58,10 @@ from .ha_device_registry import (
     device_payload_identifiers as _device_payload_identifiers,
 )
 from .live_runtime import async_start_live_runtime
-from .oauth_refresh import async_refresh_entry_token
+from .oauth_refresh import (
+    async_refresh_entry_token,
+    release_entry_refresh_lock,
+)
 from .repair_issues import (
     async_delete_topology_changed_issues,
 )
@@ -91,7 +93,6 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 
     async_register_area_services(hass)
     async_register_debug_event_service(hass)
-    async_register_default_language(hass)
     async_register_refresh_service(hass, _async_post_manual_refresh)
     async_register_registry_cleanup_service(hass)
 
@@ -131,7 +132,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         session=session,
     )
     client.set_token_refresh_handler(
-        lambda: _async_refresh_runtime_token(hass, entry, client)
+        lambda failed_token=None: _async_refresh_runtime_token(
+            hass,
+            entry,
+            client,
+            failed_token=failed_token,
+        )
     )
     try:
         refresh_result = await async_refresh_entry_token(hass, entry, client)
@@ -164,6 +170,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             house_id=house_id,
             options=_entry_options(entry),
             entry_data=entry_data,
+            entry_id=entry.entry_id,
         )
 
         # 首次数据更新
@@ -230,9 +237,17 @@ async def _async_refresh_runtime_token(
     hass: HomeAssistant,
     entry: ConfigEntry,
     client: YeelightProClient,
+    *,
+    failed_token: str | None = None,
 ) -> None:
     """Refresh an expired runtime token or preserve auth failure semantics."""
-    await async_refresh_entry_token(hass, entry, client, force=True)
+    await async_refresh_entry_token(
+        hass,
+        entry,
+        client,
+        force=True,
+        failed_token=failed_token,
+    )
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -245,6 +260,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         data = hass.data.get(DOMAIN, {}).get(entry.entry_id)
         await _async_stop_loaded_runtime(data)
         hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+        release_entry_refresh_lock(hass, entry.entry_id)
 
     return unload_ok
 
@@ -252,6 +268,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Remove local artifacts for a config entry."""
     async_delete_topology_changed_issues(hass, entry)
+    release_entry_refresh_lock(hass, entry.entry_id)
     return True
 
 

@@ -18,6 +18,7 @@ CONF_PRIVATE_PUSH_DOMAIN = "private_push_domain"
 CONF_ACCESS_TOKEN = "access_token"
 CONF_REFRESH_TOKEN = "refresh_token"
 CONF_TOKEN_EXPIRES_IN = "token_expires_in"
+CONF_TOKEN_EXPIRES_AT = "token_expires_at"
 CONF_TOKEN_TYPE = "token_type"
 CONF_HOUSE_ID = "house_id"
 CONF_HOUSE_NAME = "house_name"
@@ -142,6 +143,8 @@ def get_enabled_platforms(options: Mapping | None = None) -> list[str]:
 
 # 事件类型
 DEVICE_EVENT_TYPE = f"{DOMAIN}_device_event"
+ATTR_ENTRY_ID = "entry_id"
+ATTR_IDENTITY_SCOPE = "scope"
 ATTR_SOURCE_DEVICE_ID = "source_device_id"
 ATTR_COMPONENT_ID = "component_id"
 ATTR_EVENT_TYPE = "event_type"

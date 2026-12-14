@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -42,13 +43,13 @@ class YeelightProEntity(CoordinatorEntity[YeelightProCoordinator], Entity):
         return self.coordinator.get_device(self._device_id)
 
     @property
-    def device_info(self) -> dict[str, Any]:
+    def device_info(self) -> DeviceInfo:
         """返回设备信息."""
         data = self.device_data
         if not data:
-            return {}
+            return DeviceInfo()
 
-        return {
+        return DeviceInfo({
             "identifiers": {
                 (
                     DOMAIN,
@@ -62,7 +63,7 @@ class YeelightProEntity(CoordinatorEntity[YeelightProCoordinator], Entity):
             "manufacturer": "Yeelight",
             "model": data.get("product_schema", {}).get("name", "Unknown"),
             "sw_version": data.get("sw_version"),
-        }
+        })
 
     @property
     def available(self) -> bool:

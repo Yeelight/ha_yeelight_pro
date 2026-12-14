@@ -29,6 +29,7 @@ from .entry_migration import normalize_entry_data
 from .ha_device_registry import async_sync_gateway_devices
 from .lan_runtime import async_start_lan_runtime
 from .lan_runtime_endpoints import endpoint_kind_from_product_id
+from .oauth_refresh import release_entry_refresh_lock
 from .repair_issues import async_create_topology_changed_issue
 from .runtime_options import (
     async_options_updated,
@@ -72,6 +73,7 @@ async def async_setup_lan_entry(
             house_id=0,
             options=entry_options(entry),
             entry_data=entry_data,
+            entry_id=entry.entry_id,
         )
         await coordinator.async_config_entry_first_refresh()
     coordinator.data = {}
@@ -311,6 +313,7 @@ async def async_cleanup_failed_setup(
                 safe_error_summary(err),
             )
     hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+    release_entry_refresh_lock(hass, entry.entry_id)
 
 
 async def async_start_optional_lan_runtime(

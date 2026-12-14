@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from homeassistant.helpers.device_registry import DeviceInfo
+
 from dataclasses import dataclass
 import logging
 from typing import Any, Mapping
@@ -77,7 +79,7 @@ class HALightProjection:
     max_mireds: int | None
     brightness_range: NumericRange | None
     color_temp_range_kelvin: NumericRange | None
-    device_info: dict[str, Any] | None
+    device_info: DeviceInfo | None
     icon: str | None = None
     power_key: str = "p"
     brightness_key: str = "l"

@@ -13,6 +13,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
@@ -103,7 +104,7 @@ def _extract_scene_options(items: list[dict[str, Any]]) -> tuple[list[str], dict
     return options, name_to_id
 
 
-class YeelightProRoomSelect(CoordinatorEntity, SelectEntity):
+class YeelightProRoomSelect(CoordinatorEntity[YeelightProCoordinator], SelectEntity):
     """Yeelight Pro 房间选择器."""
 
     _attr_has_entity_name = True
@@ -127,7 +128,7 @@ class YeelightProRoomSelect(CoordinatorEntity, SelectEntity):
             self._selected = options[0]
 
     @property
-    def device_info(self) -> dict[str, Any]:
+    def device_info(self) -> DeviceInfo:
         """关联到家庭设备."""
         return house_device_info(self.coordinator, name_suffix="拓扑")
 
@@ -157,7 +158,7 @@ class YeelightProRoomSelect(CoordinatorEntity, SelectEntity):
         _LOGGER.debug("已选择房间: %s (ID: %s)", option, name_to_id[option])
 
 
-class YeelightProGroupSelect(CoordinatorEntity, SelectEntity):
+class YeelightProGroupSelect(CoordinatorEntity[YeelightProCoordinator], SelectEntity):
     """Yeelight Pro 灯组选择器."""
 
     _attr_has_entity_name = True
@@ -181,7 +182,7 @@ class YeelightProGroupSelect(CoordinatorEntity, SelectEntity):
             self._selected = options[0]
 
     @property
-    def device_info(self) -> dict[str, Any]:
+    def device_info(self) -> DeviceInfo:
         """关联到家庭设备."""
         return house_device_info(self.coordinator, name_suffix="拓扑")
 
@@ -211,7 +212,7 @@ class YeelightProGroupSelect(CoordinatorEntity, SelectEntity):
         _LOGGER.debug("已选择灯组: %s (ID: %s)", option, name_to_id[option])
 
 
-class YeelightProSceneSelect(CoordinatorEntity, SelectEntity):
+class YeelightProSceneSelect(CoordinatorEntity[YeelightProCoordinator], SelectEntity):
     """Yeelight Pro 场景选择器."""
 
     _attr_has_entity_name = True
@@ -230,7 +231,7 @@ class YeelightProSceneSelect(CoordinatorEntity, SelectEntity):
         self._last_executed: str | None = None
 
     @property
-    def device_info(self) -> dict[str, Any]:
+    def device_info(self) -> DeviceInfo:
         """关联到家庭设备."""
         return house_device_info(self.coordinator, name_suffix="拓扑")
 

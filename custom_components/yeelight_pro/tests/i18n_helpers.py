@@ -29,7 +29,7 @@ def write_installed_i18n(
         "\n".join(service_yaml_lines()),
         encoding="utf-8",
     )
-    _write_json(install_root / "strings.json", strings or chinese_translation_payload())
+    _write_json(install_root / "strings.json", strings or translation_payload())
     _write_json(
         install_root / "translations" / "en.json",
         english or translation_payload(),

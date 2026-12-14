@@ -96,6 +96,22 @@ def test_lan_manual_schema_uses_localized_gateway_product_selector() -> None:
     ]
 
 
+def test_lan_discovered_schema_uses_localized_manual_option() -> None:
+    """LAN 自动发现表单的手动输入选项必须走 translation_key，不得硬编码中文."""
+    from custom_components.yeelight_pro.config_flow_helpers import lan_discovered_schema
+    from custom_components.yeelight_pro.const import CONF_LAN_GATEWAY_IP
+
+    schema = lan_discovered_schema([("192.168.1.10", 65443, "Gateway (192.168.1.10)")])
+    fields = {field.schema: value for field, value in schema.schema.items()}
+    gateway_selector = fields[CONF_LAN_GATEWAY_IP]
+    assert gateway_selector.config["translation_key"] == "lan_discovered_gateway"
+    options = gateway_selector.config["options"]
+    manual_option = next(item for item in options if item["value"] == "_manual")
+    assert "手动" not in manual_option["label"]
+    assert schema({CONF_LAN_GATEWAY_IP: "_manual"}) == {CONF_LAN_GATEWAY_IP: "_manual"}
+    assert schema({CONF_LAN_GATEWAY_IP: "192.168.1.10"}) == {CONF_LAN_GATEWAY_IP: "192.168.1.10"}
+
+
 class TestConfigFlow:
     """配置流程测试."""
 

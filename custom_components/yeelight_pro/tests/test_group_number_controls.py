@@ -96,3 +96,48 @@ async def test_group_number_entities_refresh_from_group_push(hass: HomeAssistant
         )
     finally:
         remove_listener()
+
+
+def test_iter_number_entities_recognizes_group_id_aliases_and_tracks_name_and_availability(
+    hass: HomeAssistant,
+) -> None:
+    """number 平台应识别 groupId/group_id，且群组 number 动态读取名称并正确覆写 available."""
+    from custom_components.yeelight_pro.number import _iter_number_entities
+
+    coordinator = YeelightProCoordinator(hass=hass, client=None, house_id=12345)
+    coordinator.data = {}
+    coordinator.groups = [
+        {"groupId": "grp-camel", "name": "客厅灯组", "online": True, "params": {"l": 30, "ct": 3500}},
+        {"group_id": "grp-snake", "groupName": "卧室灯组", "online": False, "params": {"l": 50, "ct": 4000}},
+    ]
+
+    entities = _iter_number_entities(coordinator)
+    by_uid = {entity.unique_id: entity for entity in entities}
+    assert len(entities) == 4
+
+    camel_b = next(e for e in entities if isinstance(e, YeelightProGroupBrightness) and e._group_id == 'grp-camel')
+    camel_ct = next(e for e in entities if isinstance(e, YeelightProGroupColorTemp) and e._group_id == 'grp-camel')
+    snake_b = next(e for e in entities if isinstance(e, YeelightProGroupBrightness) and e._group_id == 'grp-snake')
+    assert len(by_uid) == 4
+
+    assert camel_b.name == "客厅灯组 亮度"
+    assert camel_ct.name == "客厅灯组 色温"
+    assert camel_b.available is True
+    assert camel_ct.available is True
+    assert snake_b.name == "卧室灯组 亮度"
+    assert snake_b.available is False
+    assert snake_b.native_value == 50.0
+
+    # 动态改名 + 离线/失联状态同步
+    coordinator.groups[0]["name"] = "大客厅主灯组"
+    assert camel_b.name == "大客厅主灯组 亮度"
+    assert camel_ct.name == "大客厅主灯组 色温"
+
+    coordinator.last_update_success = False
+    assert camel_b.available is False
+    assert camel_ct.available is False
+
+    coordinator.last_update_success = True
+    coordinator.groups = []
+    assert camel_b.available is False
+    assert camel_ct.available is False

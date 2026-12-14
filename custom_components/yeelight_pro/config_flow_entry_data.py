@@ -19,6 +19,7 @@ from .const import (
     CONF_PRIVATE_PUSH_DOMAIN,
     CONF_REFRESH_TOKEN,
     CONF_SCAN_LOGIN_DEVICE,
+    CONF_TOKEN_EXPIRES_AT,
     CONF_TOKEN_EXPIRES_IN,
     CONF_TOKEN_TYPE,
     CONNECTION_MODE_CLOUD,
@@ -55,6 +56,11 @@ def build_cloud_entry_data(flow: Any) -> dict[str, Any]:
         CONF_ACCOUNT_USER_ID: flow._account_user_id,
         CONF_ACCOUNT_USERNAME: flow._account_username,
         CONF_SCAN_LOGIN_DEVICE: flow._scan_login_device,
+        **(
+            {CONF_TOKEN_EXPIRES_AT: flow._token_expires_at}
+            if getattr(flow, "_token_expires_at", None) is not None
+            else {}
+        ),
     }
 
 

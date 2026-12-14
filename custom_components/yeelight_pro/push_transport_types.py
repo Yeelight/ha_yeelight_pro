@@ -145,7 +145,7 @@ class PushWebSocket(Protocol):
     async def send_json(self, data: dict[str, Any]) -> None:
         """Send a JSON frame."""
 
-    async def close(self) -> None:
+    async def close(self) -> Any:
         """Close the websocket."""
 
     def __aiter__(self) -> Any:
@@ -161,13 +161,12 @@ class PushWebSocket(Protocol):
 class PushWebSocketSession(Protocol):
     """Small subset of aiohttp ClientSession used by the transport."""
 
-    async def ws_connect(
+    def ws_connect(
         self,
         url: str,
         *,
-        timeout: float | None = None,
-        **kwargs: Any,
-    ) -> PushWebSocket:
+        timeout: Any = ...,
+    ) -> Awaitable[PushWebSocket]:
         """Open a websocket connection."""
 
 

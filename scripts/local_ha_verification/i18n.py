@@ -43,7 +43,7 @@ SCAN_LOGIN_PROGRESS_PLACEHOLDERS = frozenset(
     {"status", "remaining_seconds", "poll_count"}
 )
 SCAN_LOGIN_TEXT_MARKERS = {
-    "strings.json": ("易来 APP 1.5.0", "刷新"),
+    "strings.json": ("Yeelight APP 1.5.0", "refresh"),
     "translations/zh-Hans.json": ("易来 APP 1.5.0", "刷新"),
     "translations/en.json": ("Yeelight APP 1.5.0", "refresh"),
 }

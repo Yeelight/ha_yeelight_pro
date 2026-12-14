@@ -6,6 +6,8 @@ from collections.abc import Mapping
 import re
 from typing import Any
 
+from homeassistant.helpers.device_registry import DeviceInfo
+
 from .const import CONF_HOUSE_NAME, DEFAULT_HOUSE_NAME, DOMAIN
 from .identity import coordinator_identity_scope, scoped_house_identifier
 
@@ -24,19 +26,19 @@ def house_name_from_data(entry_data: Mapping[str, Any] | None) -> str:
     return DEFAULT_HOUSE_NAME
 
 
-def house_device_info(coordinator: Any, *, name_suffix: str | None = None) -> dict[str, Any]:
+def house_device_info(coordinator: Any, *, name_suffix: str | None = None) -> DeviceInfo:
     """返回家庭级辅助实体共享的 HA device_info。"""
     house_id = _text(getattr(coordinator, "house_id", None)) or "0"
     base_name = _coordinator_house_name(coordinator) or house_name_from_data(
         getattr(coordinator, "entry_data", None)
     )
     scope = coordinator_identity_scope(coordinator)
-    return {
-        "identifiers": {(DOMAIN, scoped_house_identifier(scope, house_id))},
-        "manufacturer": "Yeelight",
-        "model": "Yeelight Pro 家庭",
-        "name": f"{base_name} {name_suffix}" if name_suffix else base_name,
-    }
+    return DeviceInfo(
+        identifiers={(DOMAIN, scoped_house_identifier(scope, house_id))},
+        manufacturer="Yeelight",
+        model="Yeelight Pro 家庭",
+        name=f"{base_name} {name_suffix}" if name_suffix else base_name,
+    )
 
 
 def house_name_from_choice(choices: Mapping[Any, str], house_id: Any) -> str:

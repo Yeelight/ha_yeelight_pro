@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Mapping
+from typing import Any, Mapping
 
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
@@ -11,6 +11,7 @@ from homeassistant.components.light import (
     LightEntity,
     LightEntityFeature,
 )
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .core.coordinator import YeelightProCoordinator
@@ -45,7 +46,7 @@ except ImportError:  # pragma: no cover - 兼容旧版 HA
     from homeassistant.components.light import ATTR_COLOR_TEMP as ATTR_COLOR_TEMP_KELVIN
 
 
-class YeelightProNodeLight(CoordinatorEntity, LightEntity):
+class YeelightProNodeLight(CoordinatorEntity[YeelightProCoordinator], LightEntity):
     """Yeelight Pro 房间/区域/整屋总控灯光实体。"""
 
     _attr_has_entity_name = True
@@ -87,7 +88,7 @@ class YeelightProNodeLight(CoordinatorEntity, LightEntity):
         return topology_node_name(node, self._node_kind, self._node_id)
 
     @property
-    def device_info(self) -> Dict[str, Any]:
+    def device_info(self) -> DeviceInfo:
         """返回关联的家庭设备信息。"""
         return house_device_info(
             self.coordinator,

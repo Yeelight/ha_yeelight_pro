@@ -45,7 +45,7 @@ _LOGGER = logging.getLogger(__name__)
 class YeelightProCoordinator(
     CoordinatorRuntimeMixin,
     CoordinatorControlMixin,
-    DataUpdateCoordinator,
+    DataUpdateCoordinator[Dict[int, Any]],
 ):
     """Yeelight Pro 数据协调器."""
 
@@ -56,10 +56,12 @@ class YeelightProCoordinator(
         house_id: int = 0,
         options: Mapping[str, Any] | None = None,
         entry_data: Mapping[str, Any] | None = None,
+        entry_id: str | None = None,
     ):
         """初始化协调器."""
         self.options = dict(options or {})
         self.entry_data = dict(entry_data or {})
+        self._entry_id = entry_id
         super().__init__(
             hass,
             _LOGGER,
@@ -89,6 +91,17 @@ class YeelightProCoordinator(
         self.property_hydration_diagnostics: dict[str, int] = {}
         self._force_product_schema_refresh = False
         self._lan_runtime: Any | None = None
+
+    @property
+    def entry_id(self) -> str | None:
+        """返回当前协调器绑定的 ConfigEntry ID（若存在）."""
+        if isinstance(self._entry_id, str) and self._entry_id:
+            return self._entry_id
+        config_entry = getattr(self, "config_entry", None)
+        config_entry_id = getattr(config_entry, "entry_id", None)
+        if isinstance(config_entry_id, str) and config_entry_id:
+            return config_entry_id
+        return None
 
     @property
     def scan_interval(self) -> int:

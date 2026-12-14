@@ -32,6 +32,7 @@ from .const import (
     CONF_REFRESH_TOKEN,
     CONF_SCAN_INTERVAL,
     CONF_SCAN_LOGIN_DEVICE,
+    CONF_TOKEN_EXPIRES_AT,
     CONF_TOKEN_EXPIRES_IN,
     CONF_TOKEN_TYPE,
     CONF_TOPOLOGY_CHANGE_REPAIRS,
@@ -189,6 +190,11 @@ def normalize_entry_data(value: Mapping[str, Any]) -> dict[str, Any]:
         ),
         CONF_TOKEN_EXPIRES_IN: _optional_int(
             _first_value(source, CONF_TOKEN_EXPIRES_IN, "expiresIn", "expires_in")
+        ),
+        **(
+            {CONF_TOKEN_EXPIRES_AT: expires_at}
+            if (expires_at := _optional_int(_first_value(source, CONF_TOKEN_EXPIRES_AT, "expiresAt", "expires_at"))) is not None
+            else {}
         ),
         CONF_TOKEN_TYPE: _string(
             _first_value(source, CONF_TOKEN_TYPE, "tokenType", "token_type")

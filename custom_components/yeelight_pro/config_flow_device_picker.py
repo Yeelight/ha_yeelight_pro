@@ -59,7 +59,10 @@ def cloud_devices_schema(
         ): selector.SelectSelector(
             selector.SelectSelectorConfig(
                 options=[
-                    {"value": choice.device_id, "label": choice.label}
+                    selector.SelectOptionDict(
+                        value=choice.device_id,
+                        label=choice.label,
+                    )
                     for choice in choices
                 ],
                 multiple=True,

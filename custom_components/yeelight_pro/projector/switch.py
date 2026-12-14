@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from homeassistant.helpers.device_registry import DeviceInfo
+
 from dataclasses import dataclass
 import logging
 from typing import Any, Mapping
@@ -54,7 +56,7 @@ class HASwitchProjection:
     available: bool
     is_on: bool | None
     control_key: str
-    device_info: dict[str, Any] | None
+    device_info: DeviceInfo | None
     icon: str | None = None
     entity_category: str | None = None
 

@@ -58,9 +58,14 @@ async def async_start_live_runtime(
             coordinator,
         ),
         base_url=push_base_url,
+        owns_session=True,
     )
     manager = PushManager(coordinator, transport)
-    await manager.async_start()
+    try:
+        await manager.async_start()
+    except Exception:
+        await transport.async_stop()
+        raise
     return manager
 
 

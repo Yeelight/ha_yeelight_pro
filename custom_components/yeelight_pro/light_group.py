@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any
 
 from homeassistant.components.light import (
     ATTR_BRIGHTNESS,
@@ -11,6 +11,7 @@ from homeassistant.components.light import (
     LightEntity,
     LightEntityFeature,
 )
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .core.coordinator import YeelightProCoordinator
@@ -32,7 +33,7 @@ except ImportError:  # pragma: no cover - 兼容旧版 HA
     from homeassistant.components.light import ATTR_COLOR_TEMP as ATTR_COLOR_TEMP_KELVIN
 
 
-class YeelightProGroupLight(CoordinatorEntity, LightEntity):
+class YeelightProGroupLight(CoordinatorEntity[YeelightProCoordinator], LightEntity):
     """Yeelight Pro 灯组灯光实体。"""
 
     _attr_has_entity_name = True
@@ -73,7 +74,7 @@ class YeelightProGroupLight(CoordinatorEntity, LightEntity):
         return str(group.get("name") or group.get("groupName") or f"灯组 {self._group_id}")
 
     @property
-    def device_info(self) -> Dict[str, Any]:
+    def device_info(self) -> DeviceInfo:
         """返回关联的家庭设备信息。"""
         return house_device_info(self.coordinator, name_suffix="灯组")
 

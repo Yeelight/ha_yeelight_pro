@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+
 from ..core.device_classification import is_generic_model_label
 from ..canonical.models import DeviceInfoModel, HADeviceInstanceModel
 from ..device_display import device_model_name
 
 
-def project_device_info(instance: HADeviceInstanceModel) -> dict[str, Any] | None:
+def project_device_info(instance: HADeviceInstanceModel) -> DeviceInfo | None:
     """将 canonical 设备信息投影为 Home Assistant `DeviceInfo` 格式."""
     return project_device_info_model(instance.device_info)
 
@@ -17,7 +19,7 @@ def project_device_info(instance: HADeviceInstanceModel) -> dict[str, Any] | Non
 def project_payload_device_info(
     device_payload: Mapping[str, Any],
     instance: HADeviceInstanceModel | None = None,
-) -> dict[str, Any] | None:
+) -> DeviceInfo | None:
     """从 canonical 实例或顶层 fallback 载荷投影 HA device_info."""
     if instance is not None:
         projected = project_device_info(instance)
@@ -30,12 +32,12 @@ def project_payload_device_info(
     return _project_mapping_device_info(payload)
 
 
-def project_device_info_model(device_info: DeviceInfoModel | None) -> dict[str, Any] | None:
+def project_device_info_model(device_info: DeviceInfoModel | None) -> DeviceInfo | None:
     """将 canonical 设备信息模型投影为 Home Assistant 结构."""
     if device_info is None:
         return None
 
-    projected: dict[str, Any] = {}
+    projected: DeviceInfo = {}
 
     if device_info.identifiers:
         projected["identifiers"] = {
@@ -55,35 +57,32 @@ def project_device_info_model(device_info: DeviceInfoModel | None) -> dict[str, 
             str(device_info.via_device[1]),
         )
 
-    for key in (
-        "manufacturer",
-        "model",
-        "model_id",
-        "name",
-        "serial_number",
-        "sw_version",
-        "hw_version",
-        "configuration_url",
-        "entry_type",
-        "suggested_area",
-    ):
-        value = getattr(device_info, key)
-        if value is not None:
-            projected[key] = value
+    _assign_device_info_scalars(
+        projected,
+        manufacturer=device_info.manufacturer,
+        model=device_info.model,
+        model_id=device_info.model_id,
+        name=device_info.name,
+        serial_number=device_info.serial_number,
+        sw_version=device_info.sw_version,
+        hw_version=device_info.hw_version,
+        configuration_url=device_info.configuration_url,
+        entry_type=device_info.entry_type,
+        suggested_area=device_info.suggested_area,
+    )
 
-    source = projected | {
-        "name": device_info.name,
-        "model": device_info.model,
-        "model_id": device_info.model_id,
-    }
+    source: dict[str, Any] = dict(projected)
+    source["name"] = device_info.name
+    source["model"] = device_info.model
+    source["model_id"] = device_info.model_id
     _normalize_projected_model(projected, source)
 
     return projected or None
 
 
-def _project_mapping_device_info(device_info: Mapping[str, Any]) -> dict[str, Any] | None:
+def _project_mapping_device_info(device_info: Mapping[str, Any]) -> DeviceInfo | None:
     """将 JSON 风格 device_info fallback 规范化为 HA DeviceInfo 结构."""
-    projected: dict[str, Any] = {}
+    projected: DeviceInfo = {}
 
     if identifiers := _project_pair_set(device_info.get("identifiers")):
         projected["identifiers"] = identifiers
@@ -92,25 +91,66 @@ def _project_mapping_device_info(device_info: Mapping[str, Any]) -> dict[str, An
     if via_device := _project_pair(device_info.get("via_device")):
         projected["via_device"] = via_device
 
-    for key in (
-        "manufacturer",
-        "model",
-        "model_id",
-        "name",
-        "serial_number",
-        "sw_version",
-        "hw_version",
-        "configuration_url",
-        "entry_type",
-        "suggested_area",
-    ):
-        value = device_info.get(key)
-        if value is not None:
-            projected[key] = value
+    _assign_device_info_scalars(
+        projected,
+        manufacturer=device_info.get("manufacturer"),
+        model=device_info.get("model"),
+        model_id=device_info.get("model_id"),
+        name=device_info.get("name"),
+        serial_number=device_info.get("serial_number"),
+        sw_version=device_info.get("sw_version"),
+        hw_version=device_info.get("hw_version"),
+        configuration_url=device_info.get("configuration_url"),
+        entry_type=device_info.get("entry_type"),
+        suggested_area=device_info.get("suggested_area"),
+    )
 
     _normalize_projected_model(projected, device_info)
 
     return projected or None
+
+
+def _assign_device_info_scalars(
+    projected: DeviceInfo,
+    *,
+    manufacturer: Any,
+    model: Any,
+    model_id: Any,
+    name: Any,
+    serial_number: Any,
+    sw_version: Any,
+    hw_version: Any,
+    configuration_url: Any,
+    entry_type: Any,
+    suggested_area: Any,
+) -> None:
+    """按 DeviceInfo TypedDict 精确字段赋值。"""
+    if manufacturer is not None:
+        projected["manufacturer"] = manufacturer
+    if model is not None:
+        projected["model"] = model
+    if model_id is not None:
+        projected["model_id"] = model_id
+    if name is not None:
+        projected["name"] = name
+    if serial_number is not None:
+        projected["serial_number"] = serial_number
+    if sw_version is not None:
+        projected["sw_version"] = sw_version
+    if hw_version is not None:
+        projected["hw_version"] = hw_version
+    if configuration_url is not None:
+        projected["configuration_url"] = configuration_url
+    if entry_type is not None:
+        if isinstance(entry_type, DeviceEntryType):
+            projected["entry_type"] = entry_type
+        elif isinstance(entry_type, str):
+            try:
+                projected["entry_type"] = DeviceEntryType(entry_type)
+            except ValueError:
+                pass
+    if suggested_area is not None:
+        projected["suggested_area"] = suggested_area
 
 
 def _project_pair_set(value: Any) -> set[tuple[str, str]]:
@@ -131,7 +171,7 @@ def _project_pair(value: Any) -> tuple[str, str] | None:
 
 
 def _normalize_projected_model(
-    projected: dict[str, Any],
+    projected: DeviceInfo,
     source: Mapping[str, Any],
 ) -> None:
     """Replace broad fallback model labels before they reach device registry."""

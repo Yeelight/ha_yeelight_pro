@@ -52,6 +52,7 @@ class YeelightPushWebSocketTransport(
         reconnect_policy: PushReconnectPolicy | None = None,
         auto_reconnect: bool = True,
         connect_timeout_seconds: float = DEFAULT_REQUEST_TIMEOUT,
+        owns_session: bool = False,
     ) -> None:
         """Initialize a transport without opening a network connection."""
         self._session = session
@@ -65,6 +66,7 @@ class YeelightPushWebSocketTransport(
         self._reconnect_policy = reconnect_policy or PushReconnectPolicy()
         self._auto_reconnect = auto_reconnect
         self._connect_timeout_seconds = connect_timeout_seconds
+        self._owns_session = owns_session
         self._websocket: PushWebSocket | None = None
         self._reader_task: asyncio.Task[None] | None = None
         self._heartbeat_task: asyncio.Task[None] | None = None
@@ -219,6 +221,10 @@ class YeelightPushWebSocketTransport(
             self._health.websocket_open = False
             self._health.disconnected_count += 1
             self._health.last_disconnect_reason = "stop_requested"
+        if self._owns_session and not getattr(self._session, "closed", False):
+            close_session = getattr(self._session, "close", None)
+            if callable(close_session):
+                await close_session()
 
 __all__ = [
     "PushControlFrameError",

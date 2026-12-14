@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from homeassistant.helpers.device_registry import DeviceInfo
+
 from dataclasses import dataclass
 import logging
 from typing import Any, Mapping
@@ -49,7 +51,7 @@ class HACoverProjection:
     is_opening: bool
     is_closing: bool
     device_class: CoverDeviceClass | None
-    device_info: dict[str, Any] | None
+    device_info: DeviceInfo | None
     icon: str | None = None
     target_position_key: str = "tp"
     target_tilt_position_key: str | None = None
@@ -156,7 +158,7 @@ def _build_cover_projection(
     name: str | None,
     available: bool,
     state: Mapping[str, Any],
-    device_info: dict[str, Any] | None,
+    device_info: DeviceInfo | None,
     current_position_key: str,
     target_position_key: str,
     current_tilt_key: str,

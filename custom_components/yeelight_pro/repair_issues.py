@@ -51,16 +51,17 @@ def async_create_topology_changed_issue(
         current_issue_id=current_issue_id,
     ):
         ir.async_delete_issue(hass, DOMAIN, issue_id)
+    issue_data: dict[str, Any] = {
+        "previous_generation": previous_generation,
+        "current_generation": current_generation,
+        "diff_summary": diff_summary,
+        **counts,
+    }
     ir.async_create_issue(
         hass,
         DOMAIN,
         current_issue_id,
-        data={
-            "previous_generation": previous_generation,
-            "current_generation": current_generation,
-            "diff_summary": diff_summary,
-            **counts,
-        },
+        data=issue_data,
         is_fixable=False,
         is_persistent=True,
         severity=ir.IssueSeverity.WARNING,

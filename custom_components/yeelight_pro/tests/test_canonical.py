@@ -22,11 +22,11 @@ class TestValueRangeModel:
         assert model.step == 1
 
     def test_from_dict_normalizes_numeric_values(self):
-        """测试范围值会收敛为 int 或 None."""
+        """测试范围值保留 int/float 数值精度并忽略空字符串."""
         data = {"min": "2700", "max": 6500.9, "step": ""}
         model = ValueRangeModel.from_dict(data)
         assert model.min == 2700
-        assert model.max == 6500
+        assert model.max == 6500.9
         assert model.step is None
 
     def test_from_dict_with_invalid_range_values(self):

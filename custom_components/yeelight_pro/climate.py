@@ -76,7 +76,7 @@ def _iter_climate_entities(coordinator: YeelightProCoordinator) -> list["Yeeligh
     return climates
 
 
-class YeelightProClimate(CoordinatorEntity, ClimateEntity):
+class YeelightProClimate(CoordinatorEntity[YeelightProCoordinator], ClimateEntity):
     """Yeelight Pro 空调实体。"""
 
     def __init__(

@@ -71,7 +71,7 @@ def options_schema(options: Mapping[str, Any], entry: object | None = None) -> v
 
     connection_mode = _entry_connection_mode(entry)
 
-    fields = {
+    fields: dict[vol.Marker, Any] = {
         vol.Required(
             CONF_SCAN_INTERVAL,
             default=normalized.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),

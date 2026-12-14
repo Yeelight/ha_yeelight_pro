@@ -6,6 +6,7 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from .const import DOMAIN
+from .identity import parse_device_identifier
 
 
 def source_device_ids(
@@ -21,12 +22,9 @@ def source_device_ids(
     for domain, identifier in identifiers:
         if domain != DOMAIN:
             continue
-        text = str(identifier)
-        marker = ":device:"
-        if marker in text:
-            source_ids.add(text.rsplit(marker, 1)[-1])
-        elif text.startswith("device:"):
-            source_ids.add(text.removeprefix("device:"))
+        parsed = parse_device_identifier(identifier)
+        if parsed is not None:
+            source_ids.add(parsed[1])
     return {value for value in source_ids if value}
 
 

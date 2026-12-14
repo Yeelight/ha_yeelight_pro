@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol, cast
 
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import HomeAssistant
 
 from .config_flow_account import account_identity
@@ -28,6 +28,7 @@ from .const import (
     CONF_PRIVATE_DOMAIN,
     CONF_REFRESH_TOKEN,
     CONF_SCAN_LOGIN_DEVICE,
+    CONF_TOKEN_EXPIRES_AT,
     CONF_TOKEN_EXPIRES_IN,
     CONF_TOKEN_TYPE,
     CONNECTION_MODE_CLOUD,
@@ -55,30 +56,31 @@ class _ReauthFlowProtocol(Protocol):
     _scan_login_device: str
     _scan_login_state: ScanLoginFlowState
     _token_expires_in: int | None
+    _token_expires_at: int | None
     _token_type: str
 
     async def async_step_cloud_scan_login(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Show or poll cloud scan-login."""
 
     async def async_step_reauth_confirm(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Show manual token reauth."""
 
-    def async_show_form(self, **kwargs: Any) -> FlowResult:
+    def async_show_form(self, **kwargs: Any) -> ConfigFlowResult:
         """Return a Home Assistant config-flow form."""
 
-    def async_show_progress_done(self, **kwargs: Any) -> FlowResult:
+    def async_show_progress_done(self, **kwargs: Any) -> ConfigFlowResult:
         """Return a Home Assistant config-flow progress-done result."""
 
-    def async_abort(self, **kwargs: Any) -> FlowResult:
+    def async_abort(self, **kwargs: Any) -> ConfigFlowResult:
         """Return a Home Assistant config-flow abort result."""
 
-    def async_update_reload_and_abort(self, *args: Any, **kwargs: Any) -> FlowResult:
+    def async_update_reload_and_abort(self, *args: Any, **kwargs: Any) -> ConfigFlowResult:
         """Update the config entry and abort the flow."""
 
     def _get_reauth_entry(self) -> Any:
@@ -91,7 +93,7 @@ class ReauthConfigFlowMixin:
     async def async_step_reauth(
         self,
         entry_data: dict[str, Any],
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Start reauth, using scan-login for cloud entries."""
         flow = _reauth_flow(self)
         flow._reauth_entry_data = normalize_entry_data(entry_data)
@@ -122,7 +124,7 @@ class ReauthConfigFlowMixin:
     async def async_step_reauth_confirm(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Private deployment reauth keeps the manual Access Token form."""
         flow = _reauth_flow(self)
         errors: dict[str, str] = {}
@@ -159,7 +161,7 @@ class ReauthConfigFlowMixin:
             },
         )
 
-    async def _async_finish_scan_login(self) -> FlowResult:
+    async def _async_finish_scan_login(self) -> ConfigFlowResult:
         """Finish scan-login for initial setup or cloud reauth."""
         flow = _reauth_flow(self)
         if not flow._reauth_in_progress:
@@ -177,13 +179,17 @@ class ReauthConfigFlowMixin:
             return flow.async_show_progress_done(next_step_id="cloud_scan_login")
 
         entry = flow._get_reauth_entry()
+        base_data = dict(entry.data)
+        base_data.pop(CONF_TOKEN_EXPIRES_AT, None)
+        token_expires_at = getattr(flow, "_token_expires_at", None)
         new_data = normalize_entry_data({
-            **entry.data,
+            **base_data,
             CONF_CLOUD_DOMAIN: flow._domain,
             CONF_CLOUD_REGION: flow._cloud_region,
             CONF_ACCESS_TOKEN: flow._access_token,
             CONF_REFRESH_TOKEN: flow._refresh_token,
             CONF_TOKEN_EXPIRES_IN: flow._token_expires_in,
+            **({CONF_TOKEN_EXPIRES_AT: token_expires_at} if token_expires_at is not None else {}),
             CONF_TOKEN_TYPE: flow._token_type,
             CONF_OPEN_API_CLIENT_ID: flow._open_api_client_id,
             CONF_OPEN_API_CLIENT_SECRET: (

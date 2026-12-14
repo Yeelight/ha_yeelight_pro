@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from homeassistant.helpers.device_registry import DeviceInfo
+
 from dataclasses import dataclass
 import logging
 from typing import Any, Mapping
@@ -12,7 +14,7 @@ from ..canonical.models import (
     PropertyModel,
 )
 from ..identity import payload_entity_unique_id_prefix
-from ..utils import to_float
+from ..utils import apply_property_scale, to_float
 from ..utils import to_bool
 from .common import NumericRange, component_property_value, load_instance
 from .device import project_payload_device_info
@@ -61,9 +63,12 @@ class HANumberControlProjection:
     native_range: NumericRange
     unit: str | None
     control_key: str
-    device_info: dict[str, Any] | None
+    device_info: DeviceInfo | None
     icon: str | None = None
     entity_category: str | None = None
+    zoom: int = 1
+    scale: int = 1
+    value_format: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,7 +83,7 @@ class HASelectControlProjection:
     value: Any
     options: tuple[HASelectOption, ...]
     control_key: str
-    device_info: dict[str, Any] | None
+    device_info: DeviceInfo | None
     icon: str | None = None
     entity_category: str | None = None
 
@@ -96,7 +101,7 @@ class HASwitchControlProjection:
     on_value: Any
     off_value: Any
     control_key: str
-    device_info: dict[str, Any] | None
+    device_info: DeviceInfo | None
     icon: str | None = None
     entity_category: str | None = None
 
@@ -199,11 +204,17 @@ def _project_number(
         name=control_name(component, prop, device_payload=device_payload),
         available=control_available(device_payload, instance, component),
         value=to_float(
-            component_property_value(
-                _params(device_payload),
-                instance,
-                component,
-                prop.prop_id,
+            component.state.get(prop.prop_id)
+            if prop.prop_id in component.state
+            else apply_property_scale(
+                component_property_value(
+                    _params(device_payload),
+                    instance,
+                    component,
+                    prop.prop_id,
+                ),
+                zoom=prop.zoom,
+                scale=prop.scale,
             )
         ),
         native_range=numeric_range,
@@ -212,6 +223,9 @@ def _project_number(
         device_info=project_payload_device_info(device_payload, instance),
         icon=number_icon(prop),
         entity_category=entity_category_for_property(prop.prop_id),
+        zoom=prop.zoom,
+        scale=prop.scale,
+        value_format=prop.format,
     )
 
 

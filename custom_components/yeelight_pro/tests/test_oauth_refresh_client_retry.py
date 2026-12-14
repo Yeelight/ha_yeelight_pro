@@ -94,3 +94,113 @@ async def test_client_does_not_retry_token_refresh_twice() -> None:
 
     refresh_handler.assert_awaited_once()
     assert len(session.calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_client_concurrent_401_passes_failed_token_and_refreshes_once(
+    hass: Any,
+) -> None:
+    """两个并发请求使用同一旧 token 撞 401 时，client+oauth_refresh 仅刷新一次并双双成功。"""
+    import asyncio
+    from unittest.mock import MagicMock
+    from homeassistant.config_entries import ConfigEntry
+    from custom_components.yeelight_pro import _async_refresh_runtime_token
+    from custom_components.yeelight_pro.const import (
+        CONF_ACCESS_TOKEN,
+        CONF_ACCOUNT_USER_ID,
+        CONF_ACCOUNT_USERNAME,
+        CONF_CLOUD_REGION,
+        CONF_CONNECTION_MODE,
+        CONF_OPEN_API_CLIENT_ID,
+        CONF_OPEN_API_CLIENT_SECRET,
+        CONF_REFRESH_TOKEN,
+        CONF_TOKEN_EXPIRES_IN,
+        CONNECTION_MODE_CLOUD,
+        DOMAIN,
+    )
+    from custom_components.yeelight_pro.entry_migration import normalize_entry_data
+
+    hass.data.setdefault(DOMAIN, {})
+    entry = MagicMock(spec=ConfigEntry)
+    entry.entry_id = "entry-concurrent-401"
+    entry.data = normalize_entry_data({
+        CONF_CONNECTION_MODE: CONNECTION_MODE_CLOUD,
+        CONF_ACCESS_TOKEN: "access-old",
+        CONF_REFRESH_TOKEN: "refresh-old",
+        CONF_TOKEN_EXPIRES_IN: 7200,
+        CONF_CLOUD_REGION: "cn",
+        CONF_OPEN_API_CLIENT_ID: "client-old",
+        CONF_OPEN_API_CLIENT_SECRET: "secret-old",
+        CONF_ACCOUNT_USER_ID: 122349,
+        CONF_ACCOUNT_USERNAME: "user-1",
+        "house_id": 1,
+    })
+
+    def _update_entry(target: ConfigEntry, *, data: dict[str, Any], **_kw: Any) -> None:
+        target.data = data
+
+    hass.config_entries.async_update_entry = MagicMock(side_effect=_update_entry)
+    both_first_requests_sent = asyncio.Event()
+    first_req_count = 0
+    refresh_posts = 0
+
+    class _ConcurrentSession:
+        def __init__(self) -> None:
+            self.request_headers: list[str] = []
+
+        def request(self, method: str, url: str, **kwargs: Any) -> Any:
+            auth = kwargs["headers"]["Authorization"]
+            self.request_headers.append(auth)
+
+            class _BarrierResp(_FakeResponse):
+                async def __aenter__(self) -> "_BarrierResp":
+                    nonlocal first_req_count
+                    if auth == "Bearer access-old":
+                        first_req_count += 1
+                        if first_req_count == 2:
+                            both_first_requests_sent.set()
+                        await both_first_requests_sent.wait()
+                    return self
+
+            if auth == "Bearer access-old":
+                return _BarrierResp(200, {"code": "401", "msg": "invalid_token"})
+            return _FakeResponse(200, {"code": "0", "data": {"ok": True}})
+
+        def post(self, url: str, **kwargs: Any) -> _FakeResponse:
+            nonlocal refresh_posts
+            refresh_posts += 1
+            return _FakeResponse(
+                200,
+                {
+                    "accessToken": "access-new",
+                    "tokenType": "bearer",
+                    "refreshToken": "refresh-new",
+                    "expiresIn": 7200,
+                    "scope": "read write",
+                    "id": 122349,
+                    "region": "CN",
+                    "device": "ha-device",
+                    "clientId": "client-new",
+                    "clientSecret": "secret-new",
+                    "username": "user-1",
+                    "jti": "jti-new",
+                },
+            )
+
+    session = _ConcurrentSession()
+    client = _client(session)
+    client.set_token_refresh_handler(
+        lambda failed_token=None: _async_refresh_runtime_token(
+            hass, entry, client, failed_token=failed_token
+        )
+    )
+
+    res1, res2 = await asyncio.gather(
+        client._request("GET", "/v1/open/node/house/1/r/info"),
+        client._request("GET", "/v1/open/node/house/1/r/info"),
+    )
+
+    assert res1 == {"code": "0", "data": {"ok": True}}
+    assert res2 == {"code": "0", "data": {"ok": True}}
+    assert refresh_posts == 1
+    assert client.access_token == "access-new"

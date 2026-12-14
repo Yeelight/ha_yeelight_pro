@@ -7,7 +7,7 @@ from typing import Any, Mapping
 
 from ..utils import normalize_scale, normalize_zoom
 from ..utils import normalize_unit
-from ..utils import to_int
+from ..utils import to_number
 
 
 def _list(value: Any) -> list[Any]:
@@ -39,17 +39,17 @@ def _value_list(value: Any) -> list[ValueItemModel]:
 class ValueRangeModel:
     """Numeric range metadata."""
 
-    min: int | None = None
-    max: int | None = None
-    step: int | None = None
+    min: int | float | None = None
+    max: int | float | None = None
+    step: int | float | None = None
 
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any] | None) -> ValueRangeModel | None:
         if not payload:
             return None
-        minimum = to_int(payload.get("min"))
-        maximum = to_int(payload.get("max"))
-        step = to_int(payload.get("step"))
+        minimum = to_number(payload.get("min"))
+        maximum = to_number(payload.get("max"))
+        step = to_number(payload.get("step"))
         if minimum is None and maximum is None and step is None:
             return None
         return cls(

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 
 from .config_flow_helpers import (
     flow_error_from_exception,
@@ -30,13 +30,13 @@ class _PrivateConfigFlowProtocol(Protocol):
     _domain: str | None
     _private_push_domain: str
 
-    def async_show_form(self, **kwargs: Any) -> FlowResult:
+    def async_show_form(self, **kwargs: Any) -> ConfigFlowResult:
         """Return a Home Assistant config-flow form."""
 
     async def async_step_cloud_auth_method(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Continue into the shared cloud/private auth method flow."""
 
 
@@ -46,7 +46,7 @@ class PrivateConfigFlowMixin:
     async def async_step_private_config(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Configure private deployment API and optional push endpoints."""
         flow = _private_flow(self)
         errors: dict[str, str] = {}

@@ -8,7 +8,14 @@ from typing import Any
 from ..canonical.models import PropertyModel, ValueItemModel, ValueRangeModel
 from ..capabilities.models import IoTPropertySpec
 from ..capabilities.registry import property_spec
-from ..utils import normalize_scale, normalize_unit, normalize_zoom, to_int
+from ..utils import (
+    apply_property_scale,
+    normalize_scale,
+    normalize_unit,
+    normalize_zoom,
+    to_int,
+    to_number,
+)
 
 PropertyBuilder = Callable[[str, str], PropertyModel | None]
 StringNormalizer = Callable[[Any], str | None]
@@ -49,7 +56,13 @@ def openapi_property_model(
     prop_format = string_value(prop.get("format", prop.get("fomat")))
     unit = normalize_unit(prop.get("unit"))
     access = openapi_property_access(prop, string_value)
-    value_range = openapi_value_range(prop.get("valueRange"))
+    zoom = normalize_zoom(prop.get("zoom"))
+    scale = normalize_scale(prop.get("scale"))
+    value_range = openapi_value_range(
+        prop.get("valueRange"),
+        zoom=zoom,
+        scale=scale,
+    )
     value_list = openapi_value_list(prop.get("valueList"), string_value)
 
     if not any((desc, prop_format, unit, access, value_range, value_list)):
@@ -78,8 +91,8 @@ def openapi_property_model(
         or (template.format if template is not None else None)
         or _format_from_spec(spec),
         unit=unit or (template.unit if template is not None else None) or _unit(spec),
-        zoom=normalize_zoom(prop.get("zoom")),
-        scale=normalize_scale(prop.get("scale")),
+        zoom=zoom,
+        scale=scale,
         access=access
         or (template.access if template is not None else None)
         or _access_from_spec(spec),
@@ -155,14 +168,38 @@ def openapi_property_access(
     return access_text
 
 
-def openapi_value_range(value: Any) -> ValueRangeModel | None:
+def _scaled_range_bound(
+    raw: Any,
+    *,
+    zoom: Any = 1,
+    scale: Any = 1,
+) -> int | float | None:
+    """Parse a valueRange bound preserving float precision and apply scale."""
+    numeric = to_number(raw)
+    if numeric is None:
+        return None
+    scaled = apply_property_scale(numeric, zoom=zoom, scale=scale)
+    return scaled if isinstance(scaled, (int, float)) and not isinstance(scaled, bool) else numeric
+
+
+def openapi_value_range(
+    value: Any,
+    *,
+    zoom: Any = 1,
+    scale: Any = 1,
+) -> ValueRangeModel | None:
     """Convert an OpenAPI valueRange object to canonical metadata."""
     if not isinstance(value, Mapping):
         return None
+    minimum = _scaled_range_bound(value.get("min"), zoom=zoom, scale=scale)
+    maximum = _scaled_range_bound(value.get("max"), zoom=zoom, scale=scale)
+    step = _scaled_range_bound(value.get("step"), zoom=zoom, scale=scale)
+    if minimum is None and maximum is None and step is None:
+        return None
     return ValueRangeModel(
-        min=to_int(value.get("min")),
-        max=to_int(value.get("max")),
-        step=to_int(value.get("step")),
+        min=minimum,
+        max=maximum,
+        step=step,
     )
 
 
@@ -226,9 +263,9 @@ def _value_range_from_spec(spec: IoTPropertySpec | None) -> ValueRangeModel | No
         return None
     minimum, maximum, step = spec.value_range
     return ValueRangeModel(
-        min=to_int(minimum),
-        max=to_int(maximum),
-        step=to_int(step),
+        min=to_number(minimum),
+        max=to_number(maximum),
+        step=to_number(step),
     )
 
 

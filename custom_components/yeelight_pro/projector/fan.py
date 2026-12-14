@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from homeassistant.helpers.device_registry import DeviceInfo
+
 from dataclasses import dataclass
 from typing import Any, Mapping
 
@@ -65,7 +67,7 @@ class HAFanProjection:
     direction_key: str | None
     speed_range: NumericRange | None
     direction_values: dict[str, Any]
-    device_info: dict[str, Any] | None
+    device_info: DeviceInfo | None
     icon: str | None = None
 
 

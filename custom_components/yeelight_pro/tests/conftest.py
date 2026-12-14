@@ -18,6 +18,19 @@ from custom_components.yeelight_pro.const import DOMAIN
 pytest_plugins = ("custom_components.yeelight_pro.tests.config_flow_helpers",)
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _prestart_pycares_shutdown_thread() -> None:
+    """提前启动 pycares 5.x 进程级守护回收线程，避免首个触发 ClientSession 的测试误报残留线程."""
+    try:
+        import pycares
+    except ImportError:
+        return
+    manager = getattr(pycares, "_shutdown_manager", None)
+    start = getattr(manager, "start", None)
+    if callable(start):
+        start()
+
+
 @pytest.fixture
 def mock_hass():
     """创建模拟的 Home Assistant 实例."""

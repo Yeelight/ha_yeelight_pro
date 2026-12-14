@@ -30,8 +30,11 @@ _LOGGER = logging.getLogger(__name__)
 class DeviceRegistryCoordinator(Protocol):
     """Device registry helpers need only the topology-facing coordinator shape."""
 
-    data: Mapping[Any, Mapping[str, Any]]
-    house_id: int | None
+    @property
+    def data(self) -> Mapping[Any, Mapping[str, Any]]: ...
+
+    @property
+    def house_id(self) -> int | None: ...
 
     areas: Any
     rooms: Any

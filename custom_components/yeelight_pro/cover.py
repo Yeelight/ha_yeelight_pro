@@ -7,6 +7,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
@@ -71,7 +72,7 @@ def _iter_cover_entities(coordinator: YeelightProCoordinator) -> list["YeelightP
     return covers
 
 
-class YeelightProCover(CoordinatorEntity, CoverEntity):
+class YeelightProCover(CoordinatorEntity[YeelightProCoordinator], CoverEntity):
     """Representation of a Yeelight Pro Cover."""
 
     def __init__(
@@ -137,7 +138,7 @@ class YeelightProCover(CoordinatorEntity, CoverEntity):
         return False
 
     @property
-    def device_info(self) -> dict[str, Any] | None:
+    def device_info(self) -> DeviceInfo | None:
         """Return device information."""
         projection = self._projection
         if projection is not None:

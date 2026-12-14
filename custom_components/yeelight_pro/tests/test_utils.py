@@ -7,6 +7,7 @@ from custom_components.yeelight_pro.light_control_helpers import (
 )
 from custom_components.yeelight_pro.utils import (
     apply_property_scale,
+    unapply_property_scale,
     normalize_scale,
     to_bool,
     to_int,
@@ -184,6 +185,14 @@ class TestApplyPropertyScale:
         """测试布尔和非数值属性不缩放."""
         assert apply_property_scale(True, zoom=1, scale=10) is True
         assert apply_property_scale("on", zoom=1, scale=10) == "on"
+
+    def test_unapply_property_scale_roundtrip_avoids_float_drift(self):
+        """unapply_property_scale 与 apply_property_scale 互为逆运算且无浮点漂移."""
+        assert unapply_property_scale(0.29, zoom=1, scale=100, raw_format="uint16") == 29
+        assert unapply_property_scale(1.15, zoom=1, scale=100, raw_format="int") == 115
+        assert unapply_property_scale(120, zoom=-1, scale=10, raw_format="int") == 12
+        assert unapply_property_scale(12.5, zoom=0, scale=10) == 12.5
+        assert unapply_property_scale(12.5, zoom=1, scale=1) == 12.5
 
 
 class TestTransitionDuration:

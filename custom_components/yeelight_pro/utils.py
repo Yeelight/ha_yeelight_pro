@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from numbers import Real
 from typing import Any
 
@@ -143,6 +144,16 @@ def normalize_zoom(value: Any) -> int:
     return 1
 
 
+_INTEGER_PROPERTY_FORMATS = frozenset(
+    {"int", "integer", "int8", "int16", "int32", "int64", "uint8", "uint16", "uint32", "uint64"}
+)
+
+
+def to_number(value: Any) -> int | float | None:
+    """解析数值并保留 int/float 精度，不盲目截断小数."""
+    return _numeric_value(value)
+
+
 def apply_property_scale(value: Any, *, zoom: Any = 1, scale: Any = 1) -> Any:
     """按物模型 zoom/scale 元数据把原始 data 转成实际值."""
     if isinstance(value, bool):
@@ -157,9 +168,58 @@ def apply_property_scale(value: Any, *, zoom: Any = 1, scale: Any = 1) -> Any:
     if numeric is None:
         return value
 
+    try:
+        decimal_value = Decimal(str(numeric))
+    except InvalidOperation:
+        if normalized_zoom == -1:
+            return numeric * normalized_scale
+        return numeric / normalized_scale
+
     if normalized_zoom == -1:
-        return numeric * normalized_scale
-    return numeric / normalized_scale
+        scaled = decimal_value * Decimal(normalized_scale)
+        if isinstance(numeric, int) and scaled == scaled.to_integral_value():
+            return int(scaled)
+        return float(scaled)
+    scaled = decimal_value / Decimal(normalized_scale)
+    return float(scaled)
+
+
+def unapply_property_scale(
+    value: Any,
+    *,
+    zoom: Any = 1,
+    scale: Any = 1,
+    raw_format: str | None = None,
+) -> Any:
+    """按物模型 zoom/scale 元数据把 HA 数值逆向换算回设备原始写值（避免浮点漂移）."""
+    if isinstance(value, bool):
+        return value
+
+    normalized_zoom = normalize_zoom(zoom)
+    normalized_scale = normalize_scale(scale)
+    if normalized_zoom == 0 or normalized_scale == 1:
+        return value
+
+    numeric = _numeric_value(value)
+    if numeric is None:
+        return value
+
+    try:
+        decimal_value = Decimal(str(numeric))
+    except InvalidOperation:
+        return value
+
+    if normalized_zoom == -1:
+        raw = decimal_value / Decimal(normalized_scale)
+    else:
+        raw = decimal_value * Decimal(normalized_scale)
+
+    format_key = raw_format.strip().lower() if isinstance(raw_format, str) else ""
+    if format_key in _INTEGER_PROPERTY_FORMATS or (not format_key and normalized_scale > 1):
+        return int(raw.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    if raw == raw.to_integral_value():
+        return int(raw)
+    return float(raw)
 
 
 def _numeric_value(value: Any) -> int | float | None:

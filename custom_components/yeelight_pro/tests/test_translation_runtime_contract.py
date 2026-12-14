@@ -142,30 +142,30 @@ def test_scan_login_translations_keep_qr_countdown_and_refresh_guidance() -> Non
     """扫码登录文本必须保留 APP 版本、倒计时、轮询和手动刷新提示."""
     strings, english, chinese = _translation_payloads()
 
-    for payload in (strings, chinese):
-        description = payload["config"]["step"]["cloud_scan_login"]["description"]
-        progress = payload["config"]["progress"]["cloud_scan_login_wait"]
-        assert "易来 APP 1.5.0" in description
-        assert "{qrcode}" in description
-        assert "{status}" in description
-        assert "{remaining_seconds}" in description
-        assert "{poll_count}" in description
-        assert "刷新" in description
-        assert "{remaining_seconds}" in progress
-        assert "{poll_count}" in progress
+    zh_description = chinese["config"]["step"]["cloud_scan_login"]["description"]
+    zh_progress = chinese["config"]["progress"]["cloud_scan_login_wait"]
+    assert "易来 APP 1.5.0" in zh_description
+    assert "{qrcode}" in zh_description
+    assert "{status}" in zh_description
+    assert "{remaining_seconds}" in zh_description
+    assert "{poll_count}" in zh_description
+    assert "刷新" in zh_description
+    assert "{remaining_seconds}" in zh_progress
+    assert "{poll_count}" in zh_progress
 
-    english_description = english["config"]["step"]["cloud_scan_login"][
-        "description"
-    ]
-    english_progress = english["config"]["progress"]["cloud_scan_login_wait"]
-    assert "Yeelight APP 1.5.0" in english_description
-    assert "{qrcode}" in english_description
-    assert "{status}" in english_description
-    assert "{remaining_seconds}" in english_description
-    assert "{poll_count}" in english_description
-    assert "refresh" in english_description.casefold()
-    assert "{remaining_seconds}" in english_progress
-    assert "{poll_count}" in english_progress
+    for payload in (strings, english):
+        english_description = payload["config"]["step"]["cloud_scan_login"][
+            "description"
+        ]
+        english_progress = payload["config"]["progress"]["cloud_scan_login_wait"]
+        assert "Yeelight APP 1.5.0" in english_description
+        assert "{qrcode}" in english_description
+        assert "{status}" in english_description
+        assert "{remaining_seconds}" in english_description
+        assert "{poll_count}" in english_description
+        assert "refresh" in english_description.casefold()
+        assert "{remaining_seconds}" in english_progress
+        assert "{poll_count}" in english_progress
 
 
 def test_topology_repair_placeholders_match_translations(
@@ -215,6 +215,28 @@ def test_topology_repair_placeholders_match_translations(
 
     assert set(created["translation_placeholders"]) == expected_placeholders
     assert "areas" in created["translation_placeholders"]
+
+
+def test_strings_json_and_services_yaml_use_english_source() -> None:
+    """strings.json 与 services.yaml 必须使用英文源文本，且与中英文翻译键完全同步."""
+    base = Path(__file__).parents[1]
+    strings_text = (base / "strings.json").read_text(encoding="utf-8")
+    services_text = (base / "services.yaml").read_text(encoding="utf-8")
+    en_payload = json.loads((base / "translations" / "en.json").read_text(encoding="utf-8"))
+    zh_payload = json.loads((base / "translations" / "zh-Hans.json").read_text(encoding="utf-8"))
+    strings_payload = json.loads(strings_text)
+
+    cjk_pattern = re.compile(r"[\u4e00-\u9fff]")
+    assert not cjk_pattern.search(strings_text)
+    assert not cjk_pattern.search(services_text)
+    assert strings_payload == en_payload
+    assert (
+        strings_payload["selector"]["lan_discovered_gateway"]["options"]["_manual"]
+        == en_payload["selector"]["lan_discovered_gateway"]["options"]["_manual"]
+    )
+    assert cjk_pattern.search(
+        zh_payload["selector"]["lan_discovered_gateway"]["options"]["_manual"]
+    )
 
 
 def _translation_payloads() -> list[dict[str, Any]]:

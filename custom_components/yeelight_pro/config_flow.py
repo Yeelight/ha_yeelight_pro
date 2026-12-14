@@ -5,7 +5,7 @@ from typing import Any
 
 from homeassistant import config_entries
 from homeassistant.core import callback
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 
 from .const import (
     CONF_ACCESS_TOKEN,
@@ -88,6 +88,7 @@ class YeelightProConfigFlow(
         self._access_token = None
         self._refresh_token = ""
         self._token_expires_in: int | None = None
+        self._token_expires_at: int | None = None
         self._token_type = ""
         self._house_id = None
         self._house_name = ""
@@ -117,7 +118,7 @@ class YeelightProConfigFlow(
     async def async_step_user(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """用户初始步骤：选择连接模式."""
         if user_input is not None:
             self._connection_mode = user_input[CONF_CONNECTION_MODE]
@@ -136,7 +137,7 @@ class YeelightProConfigFlow(
     async def async_step_cloud_region(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """云端区域选择步骤."""
         if user_input is not None:
             self._cloud_region = user_input[CONF_CLOUD_REGION]
@@ -151,7 +152,7 @@ class YeelightProConfigFlow(
     async def async_step_cloud_auth_method(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """云端认证方式选择步骤."""
         if user_input is not None:
             self._cloud_auth_method = user_input[CONF_CLOUD_AUTH_METHOD]
@@ -167,7 +168,7 @@ class YeelightProConfigFlow(
     async def async_step_cloud_auth(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """云端认证步骤."""
         errors = {}
 
@@ -191,7 +192,7 @@ class YeelightProConfigFlow(
     async def async_step_cloud_houses(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """云端家庭选择步骤."""
         errors: dict[str, str] = {}
 
@@ -236,7 +237,7 @@ class YeelightProConfigFlow(
     async def async_step_cloud_devices(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """云端真实设备选择步骤."""
         errors: dict[str, str] = {}
 
@@ -291,7 +292,7 @@ class YeelightProConfigFlow(
             house_id=house_id,
         )
 
-    async def _create_entry(self) -> FlowResult:
+    async def _create_entry(self) -> ConfigFlowResult:
         """创建配置条目."""
         # 生成唯一 ID
         unique_id = (

@@ -8,7 +8,7 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant import config_entries
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 
 from .config_flow_device_picker import (
     DevicePickerChoice,
@@ -68,7 +68,7 @@ class YeelightProOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """进入 Yeelight Pro 选项流程."""
         if not options_support_device_filter(self._config_entry):
             return await self.async_step_general(user_input)
@@ -81,7 +81,7 @@ class YeelightProOptionsFlow(config_entries.OptionsFlow):
     async def async_step_general(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """编辑 Yeelight Pro 通用运行时选项."""
         if user_input is not None:
             try:
@@ -121,35 +121,35 @@ class YeelightProOptionsFlow(config_entries.OptionsFlow):
     async def async_step_filter_categories(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """品类选择页."""
         return await self._handle_filter_dimension("categories", user_input)
 
     async def async_step_filter_rooms(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """房间选择页."""
         return await self._handle_filter_dimension("rooms", user_input)
 
     async def async_step_filter_gateways(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """网关选择页."""
         return await self._handle_filter_dimension("gateways", user_input)
 
     async def async_step_filter_devices(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """设备选择页."""
         return await self._handle_filter_dimension("devices", user_input)
 
     async def async_step_cloud_devices(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Use the current cloud house device list to update import filtering."""
         errors: dict[str, str] = {}
 
@@ -192,7 +192,7 @@ class YeelightProOptionsFlow(config_entries.OptionsFlow):
         self,
         dimension: str,
         user_input: dict[str, Any] | None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """处理单个过滤维度，并线性进入下一页."""
         await self._ensure_filter_loaded()
         choices = filter_dimension_choices(self._coordinator_devices(), dimension)
@@ -215,7 +215,7 @@ class YeelightProOptionsFlow(config_entries.OptionsFlow):
             ),
         )
 
-    async def _async_next_filter_step(self, dimension: str) -> FlowResult:
+    async def _async_next_filter_step(self, dimension: str) -> ConfigFlowResult:
         """进入下一个过滤维度；最后一页后保存过滤配置."""
         try:
             index = DIMENSION_NAMES.index(dimension)
@@ -228,7 +228,7 @@ class YeelightProOptionsFlow(config_entries.OptionsFlow):
             )
         return await self._finish_filter_wizard()
 
-    async def _finish_filter_wizard(self) -> FlowResult:
+    async def _finish_filter_wizard(self) -> ConfigFlowResult:
         """完成过滤向导，将选择结果写入 pending_options."""
         self._pending_options = merge_device_import_filter(
             normalize_entry_options(entry_options(self._config_entry)),
@@ -242,7 +242,7 @@ class YeelightProOptionsFlow(config_entries.OptionsFlow):
     async def async_step_confirm_runtime(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """确认无需 reload 的 options 变更."""
         return await self._async_step_confirm_options(
             step_id="confirm_runtime",
@@ -252,7 +252,7 @@ class YeelightProOptionsFlow(config_entries.OptionsFlow):
     async def async_step_confirm_reload(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """确认需要 reload 的 options 变更."""
         return await self._async_step_confirm_options(
             step_id="confirm_reload",
@@ -264,7 +264,7 @@ class YeelightProOptionsFlow(config_entries.OptionsFlow):
         *,
         step_id: str,
         user_input: dict[str, Any] | None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """显示确认页，确认后保存待提交 options."""
         if self._pending_options is None:
             return await self.async_step_init()

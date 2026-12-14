@@ -187,6 +187,26 @@ def scoped_device_identifier(scope: str, device_id: Any) -> str:
     return f"{_safe_part(scope)}:device:{_safe_part(device_id)}"
 
 
+def parse_device_identifier(identifier: Any) -> tuple[str | None, str] | None:
+    """Parse a Yeelight Pro HA device identifier into (scope, source_device_id).
+
+    Supports both scoped ("{scope}:device:{id}") and legacy ("device:{id}") forms.
+    """
+    text = to_str(identifier)
+    if not text:
+        return None
+    marker = ":device:"
+    if marker in text:
+        scope, source_id = text.rsplit(marker, 1)
+        if scope and source_id:
+            return scope, source_id
+        return None
+    if text.startswith("device:"):
+        source_id = text.removeprefix("device:")
+        return (None, source_id) if source_id else None
+    return None
+
+
 def scoped_house_identifier(scope: str, house_id: Any) -> str:
     """Return the scoped HA device identifier value for a house helper device."""
     return f"{_safe_part(scope)}:house:{_safe_part(house_id) or '0'}"
@@ -257,6 +277,7 @@ __all__ = [
     "entity_unique_id_prefix",
     "entry_identity_alias_scopes",
     "entry_identity_scope",
+    "parse_device_identifier",
     "payload_entity_unique_id_prefix",
     "scoped_device_identifier",
     "scoped_entity_unique_id",

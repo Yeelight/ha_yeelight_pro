@@ -12,14 +12,20 @@ EntityKey = tuple[str, str]
 class EntityCandidateCoordinator(Protocol):
     """候选生成需要的 coordinator 最小结构."""
 
-    data: Mapping[Any, Mapping[str, Any]]
+    @property
+    def data(self) -> Mapping[Any, Mapping[str, Any]]: ...
+
     scenes: list[dict[str, Any]]
     groups: list[dict[str, Any]]
     rooms: list[dict[str, Any]]
     areas: list[dict[str, Any]]
     houses: list[dict[str, Any]]
-    house_id: int | None
-    hide_unknown_entities: bool
+
+    @property
+    def house_id(self) -> int | None: ...
+
+    @property
+    def hide_unknown_entities(self) -> bool: ...
 
 
 @dataclass(frozen=True, slots=True)

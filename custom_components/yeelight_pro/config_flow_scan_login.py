@@ -5,7 +5,7 @@ import asyncio
 from typing import Any, Protocol, cast
 
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import FlowResult
+from homeassistant.config_entries import ConfigFlowResult
 
 from .const import (
     CONF_ACCESS_TOKEN,
@@ -15,6 +15,7 @@ from .const import (
     CONF_OPEN_API_CLIENT_SECRET,
     CONF_REFRESH_TOKEN,
     CONF_SCAN_LOGIN_REFRESH,
+    CONF_TOKEN_EXPIRES_AT,
     CONF_TOKEN_EXPIRES_IN,
     CONF_TOKEN_TYPE,
     CONNECTION_MODE_PRIVATE,
@@ -57,18 +58,19 @@ class _ScanLoginFlowProtocol(Protocol):
     _scan_login_poll_task_ref: asyncio.Future[YeelightScanLoginQrCode] | None
     _scan_login_state: ScanLoginFlowState
     _token_expires_in: int | None
+    _token_expires_at: int | None
     _token_type: str
 
-    def async_show_form(self, **kwargs: Any) -> FlowResult:
+    def async_show_form(self, **kwargs: Any) -> ConfigFlowResult:
         """Return a Home Assistant config-flow form."""
 
-    def async_show_progress(self, **kwargs: Any) -> FlowResult:
+    def async_show_progress(self, **kwargs: Any) -> ConfigFlowResult:
         """Return a Home Assistant config-flow progress result."""
 
-    def async_show_progress_done(self, **kwargs: Any) -> FlowResult:
+    def async_show_progress_done(self, **kwargs: Any) -> ConfigFlowResult:
         """Return a Home Assistant config-flow progress-done result."""
 
-    async def _async_finish_scan_login(self) -> FlowResult:
+    async def _async_finish_scan_login(self) -> ConfigFlowResult:
         """Finish scan-login after token metadata is stored."""
         ...
 
@@ -81,7 +83,7 @@ class ScanLoginConfigFlowMixin:
     async def async_step_cloud_scan_login(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Show QR code and route submitted forms into continuous polling."""
         flow = self._scan_login_flow()
         errors: dict[str, str] = {}
@@ -117,7 +119,7 @@ class ScanLoginConfigFlowMixin:
     async def async_step_cloud_scan_login_wait(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Continuously poll the QR code until the APP grants or it expires."""
         flow = self._scan_login_flow()
         task = self._scan_login_poll_task()
@@ -256,6 +258,7 @@ class ScanLoginConfigFlowMixin:
         flow._access_token = data[CONF_ACCESS_TOKEN]
         flow._refresh_token = data.get(CONF_REFRESH_TOKEN, "")
         flow._token_expires_in = data.get(CONF_TOKEN_EXPIRES_IN)
+        flow._token_expires_at = data.get(CONF_TOKEN_EXPIRES_AT)
         flow._token_type = data.get(CONF_TOKEN_TYPE, "")
         flow._open_api_client_id = data.get(CONF_OPEN_API_CLIENT_ID, "")
         flow._open_api_client_secret = data.get(CONF_OPEN_API_CLIENT_SECRET, "")

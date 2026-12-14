@@ -69,7 +69,7 @@ def _iter_fan_entities(coordinator: YeelightProCoordinator) -> list["YeelightPro
     return fans
 
 
-class YeelightProFan(CoordinatorEntity, FanEntity):
+class YeelightProFan(CoordinatorEntity[YeelightProCoordinator], FanEntity):
     """Yeelight Pro 新风实体。"""
 
     def __init__(
@@ -337,4 +337,4 @@ class YeelightProFan(CoordinatorEntity, FanEntity):
         """返回未指定百分比时的默认开启转速。"""
         if speed_range is None:
             return 100
-        return speed_range.min if speed_range.min is not None else 1
+        return int(speed_range.min) if speed_range.min is not None else 1

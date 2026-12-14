@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import inspect
 from typing import Any, Awaitable, Callable
 
 from aiohttp import ClientSession, ClientTimeout
@@ -42,11 +43,11 @@ class YeelightProClient(YeelightProNodeApiMixin):
         self.session = session
         self.timeout = ClientTimeout(total=timeout)
         self._connected = False
-        self._token_refresh_handler: Callable[[], Awaitable[None]] | None = None
+        self._token_refresh_handler: Callable[..., Awaitable[None]] | None = None
 
     def set_token_refresh_handler(
         self,
-        handler: Callable[[], Awaitable[None]] | None,
+        handler: Callable[..., Awaitable[None]] | None,
     ) -> None:
         """Attach a one-shot token refresh hook used after 401 responses."""
         self._token_refresh_handler = handler
@@ -76,6 +77,7 @@ class YeelightProClient(YeelightProNodeApiMixin):
         **kwargs,
     ) -> dict[str, Any]:
         """发送 HTTP 请求。"""
+        failed_token = self.access_token
         try:
             return await self._request_once(
                 method,
@@ -89,7 +91,7 @@ class YeelightProClient(YeelightProNodeApiMixin):
             handler = self._token_refresh_handler
             if handler is None:
                 raise
-            await handler()
+            await _invoke_token_refresh_handler(handler, failed_token)
             return await self._request_once(
                 method,
                 path,
@@ -190,3 +192,27 @@ class YeelightProClient(YeelightProNodeApiMixin):
     async def disconnect(self) -> None:
         """断开连接."""
         self._connected = False
+
+
+async def _invoke_token_refresh_handler(
+    handler: Callable[..., Awaitable[None]],
+    failed_token: str,
+) -> None:
+    """Call refresh handler with failed_token when accepted, preserving 0-arg compatibility."""
+    try:
+        params = list(inspect.signature(handler).parameters.values())
+    except (TypeError, ValueError):
+        await handler()
+        return
+    accepts_positional = any(
+        param.kind
+        in (
+            inspect.Parameter.POSITIONAL_ONLY,
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+        )
+        for param in params
+    )
+    if accepts_positional:
+        await handler(failed_token)
+    else:
+        await handler()

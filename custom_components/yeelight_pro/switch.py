@@ -9,6 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
@@ -69,7 +70,7 @@ def _iter_switch_entities(coordinator: YeelightProCoordinator) -> list["Yeelight
     return switches
 
 
-class YeelightProSwitch(CoordinatorEntity, SwitchEntity):
+class YeelightProSwitch(CoordinatorEntity[YeelightProCoordinator], SwitchEntity):
     """Yeelight Pro 开关实体."""
 
     _attr_has_entity_name = True
@@ -116,7 +117,7 @@ class YeelightProSwitch(CoordinatorEntity, SwitchEntity):
         return "mdi:light-switch"
 
     @property
-    def device_info(self) -> dict[str, Any]:
+    def device_info(self) -> DeviceInfo:
         """返回设备信息."""
         projection = self._projection
         if projection is not None and projection.device_info is not None:

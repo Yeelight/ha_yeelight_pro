@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from homeassistant.helpers.device_registry import DeviceInfo
+
 from typing import Any, Mapping
 
 from homeassistant.components.climate import ClimateEntityFeature
@@ -32,7 +34,7 @@ def build_climate_projection(
     fan_mode_key: str | None,
     current_temperature_key: str | None,
     schema_component: Any | None,
-    device_info: dict[str, Any] | None,
+    device_info: DeviceInfo | None,
 ) -> Any:
     """根据运行时状态构造 Home Assistant climate projection."""
     supported_features = ClimateEntityFeature(0)

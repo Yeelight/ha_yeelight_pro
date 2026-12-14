@@ -94,3 +94,26 @@ def test_scene_button_uses_house_device_info_when_gateways_exist() -> None:
         "name": f"{DEFAULT_HOUSE_NAME} 场景",
     }
     assert "default_name" not in device_info
+
+
+def test_scene_button_dynamic_name_and_availability() -> None:
+    """场景按钮应动态读取最新名称，并随 coordinator 与场景存在性/在线态更新 available."""
+    coordinator = MagicMock()
+    coordinator.entry_data = {}
+    coordinator.house_id = 0
+    coordinator.last_update_success = True
+    coordinator.scenes = [{"sceneId": "scene_9", "sceneName": "会客"}]
+
+    button = YeelightProSceneButton(coordinator, coordinator.scenes[0])
+    assert button.name == "会客"
+    assert button.available is True
+
+    coordinator.scenes[0]["sceneName"] = "晚安模式"
+    assert button.name == "晚安模式"
+
+    coordinator.last_update_success = False
+    assert button.available is False
+
+    coordinator.last_update_success = True
+    coordinator.scenes = []
+    assert button.available is False

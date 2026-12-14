@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from homeassistant.helpers.device_registry import DeviceInfo
+
 from dataclasses import dataclass
 import logging
 from typing import Any, Mapping
@@ -41,7 +43,7 @@ class HAEventProjection:
     name: str | None
     available: bool
     event_types: list[str]
-    device_info: dict[str, Any] | None
+    device_info: DeviceInfo | None
     device_class: EventDeviceClass | None = None
     icon: str | None = None
 

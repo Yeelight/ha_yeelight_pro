@@ -67,7 +67,7 @@ BINARY_SENSOR_DEVICE_CLASS_MAP = {
 }
 
 
-class YeelightProBinarySensor(CoordinatorEntity, BinarySensorEntity):
+class YeelightProBinarySensor(CoordinatorEntity[YeelightProCoordinator], BinarySensorEntity):
     """Representation of a Yeelight Pro Binary Sensor."""
 
     def __init__(

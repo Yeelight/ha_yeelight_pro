@@ -323,3 +323,4 @@ async def test_async_refresh_entry_token_rejects_account_mismatch(
 
     hass.config_entries.async_update_entry.assert_not_called()
     assert client.access_token == "access-old"
+

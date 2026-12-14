@@ -18,6 +18,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.typing import UNDEFINED, UndefinedType
 from homeassistant.helpers import (
     area_registry as ar,
     floor_registry as fr,
@@ -108,13 +109,20 @@ def _ensure_floor_ids(hass: HomeAssistant, plan: FloorPlan) -> dict[str, str]:
                 _LOGGER.warning("无法创建楼层 %s", spec.name)
                 continue
         else:
-            changes: dict[str, object] = {}
-            if spec.aliases and not entry.aliases >= spec.aliases:
-                changes["aliases"] = set(entry.aliases) | set(spec.aliases)
-            if entry.level != spec.level:
-                changes["level"] = spec.level
-            if changes:
-                entry = registry.async_update(entry.floor_id, **changes)
+            new_aliases: set[str] | UndefinedType = (
+                set(entry.aliases) | set(spec.aliases)
+                if spec.aliases and not entry.aliases >= spec.aliases
+                else UNDEFINED
+            )
+            new_level: int | UndefinedType = (
+                spec.level if entry.level != spec.level else UNDEFINED
+            )
+            if new_aliases is not UNDEFINED or new_level is not UNDEFINED:
+                entry = registry.async_update(
+                    entry.floor_id,
+                    aliases=new_aliases,
+                    level=new_level,
+                )
         floor_ids[spec.name] = entry.floor_id
     return floor_ids
 
@@ -180,13 +188,18 @@ def sync_area_floor_and_labels(
     与设备 ``area_id`` 不被 ``suggested_area`` 覆盖是同一条原则。
     标签是云端归属关系的投影，只做增量并集，从不删除用户已加的标签。
     """
-    changes: dict[str, object] = {}
-    if floor_id is not None and area.floor_id is None:
-        changes["floor_id"] = floor_id
+    new_floor_id: str | None | UndefinedType = (
+        floor_id if floor_id is not None and area.floor_id is None else UNDEFINED
+    )
     missing_labels = label_ids - set(area.labels)
-    if missing_labels:
-        changes["labels"] = set(area.labels) | missing_labels
-    if not changes:
+    new_labels: set[str] | UndefinedType = (
+        set(area.labels) | missing_labels if missing_labels else UNDEFINED
+    )
+    if new_floor_id is UNDEFINED and new_labels is UNDEFINED:
         return area
-    updated = area_registry.async_update(area.id, **changes)
+    updated = area_registry.async_update(
+        area.id,
+        floor_id=new_floor_id,
+        labels=new_labels,
+    )
     return updated or area

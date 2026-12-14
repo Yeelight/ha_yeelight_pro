@@ -119,8 +119,8 @@ def check_json(root: Path) -> list[str]:
         )
     if manifest.get("domain") != "yeelight_pro":
         errors.append("manifest.json domain must be yeelight_pro")
-    if manifest.get("iot_class") != "cloud_polling":
-        errors.append("manifest.json iot_class must match the current polling model")
+    if manifest.get("iot_class") != "cloud_push":
+        errors.append("manifest.json iot_class must match the current cloud_push model")
     manifest_version = manifest.get("version")
     if not isinstance(manifest_version, str) or not SEMANTIC_VERSION_RE.fullmatch(
         manifest_version

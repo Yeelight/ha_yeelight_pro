@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from homeassistant.helpers.device_registry import DeviceInfo
+
 from dataclasses import dataclass
 import logging
 from typing import Any, Mapping
@@ -62,7 +64,7 @@ class HASensorProjection:
     device_class: str | None
     native_unit_of_measurement: str | None
     state_class: str | None
-    device_info: dict[str, Any] | None
+    device_info: DeviceInfo | None
     icon: str | None = None
     entity_category: str | None = None
 

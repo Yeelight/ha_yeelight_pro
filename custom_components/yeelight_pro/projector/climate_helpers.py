@@ -180,9 +180,9 @@ def _schema_fan_values(schema_component: ComponentModel | None) -> list[int]:
 
     if prop.value_range is None:
         return []
-    minimum = prop.value_range.min
-    maximum = prop.value_range.max
-    step = prop.value_range.step or 1
+    minimum = to_int(prop.value_range.min)
+    maximum = to_int(prop.value_range.max)
+    step = to_int(prop.value_range.step) or 1
     if minimum is None or maximum is None or step <= 0 or maximum < minimum:
         return []
     return list(range(minimum, maximum + 1, step))

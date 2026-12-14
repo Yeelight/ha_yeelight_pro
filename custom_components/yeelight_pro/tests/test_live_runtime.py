@@ -352,3 +352,27 @@ async def test_live_runtime_routes_only_websocket_prop_and_event_to_coordinator(
     assert fired[0][ATTR_EVENT_TYPE] == "click"
 
     await manager.async_stop()
+
+
+@pytest.mark.asyncio
+async def test_live_runtime_closes_owned_client_session_on_stop(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """live_runtime 创建的独立 ClientSession 必须在 async_stop 时关闭."""
+    entry = _make_live_entry()
+    websocket = OpenFakeWebSocket()
+    session = FakeSession(websocket)
+    session.closed = False
+    session.close = AsyncMock(side_effect=lambda: setattr(session, 'closed', True))
+    monkeypatch.setattr(
+        "custom_components.yeelight_pro.live_runtime.async_create_clientsession",
+        lambda _hass: session,
+    )
+
+    manager = await async_start_live_runtime(hass, entry, AsyncMock())
+    assert manager is not None
+    await manager.async_stop()
+
+    session.close.assert_awaited_once()
+    assert session.closed is True

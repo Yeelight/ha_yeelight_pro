@@ -26,9 +26,9 @@ _LOGGER = logging.getLogger(__name__)
 class NumericRange:
     """归一化的数值范围元数据。"""
 
-    min: int | None = None
-    max: int | None = None
-    step: int | None = None
+    min: int | float | None = None
+    max: int | float | None = None
+    step: int | float | None = None
 
 
 def load_instance(device_payload: Mapping[str, Any]) -> HADeviceInstanceModel | None:

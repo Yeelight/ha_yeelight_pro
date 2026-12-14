@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+from homeassistant.helpers.device_registry import DeviceInfo
+
 from dataclasses import dataclass
 import logging
 from typing import Any, Mapping
@@ -57,7 +59,7 @@ class HAClimateProjection:
     fan_mode: str | None
     fan_modes: list[str]
     fan_mode_values: dict[str, int]
-    device_info: dict[str, Any] | None
+    device_info: DeviceInfo | None
     icon: str | None = None
 
 

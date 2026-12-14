@@ -288,13 +288,24 @@ def lan_discovered_schema(
 
     discovered_gateways: [(ip, port, display_label), ...]
     """
-    # 构建选项列表：已发现网关 + "手动输入"
-    options = [ip for ip, _port, _label in discovered_gateways]
-    options.append("_manual")
+    options: list[selector.SelectOptionDict] = [
+        selector.SelectOptionDict(value=ip, label=label)
+        for ip, _port, label in discovered_gateways
+    ]
+    options.append(
+        selector.SelectOptionDict(
+            value="_manual",
+            label="Enter gateway address manually",
+        )
+    )
     return vol.Schema({
-        vol.Required(CONF_LAN_GATEWAY_IP): vol.In({
-            ip: label for ip, _port, label in discovered_gateways
-        } | {"_manual": "手动输入网关地址"}),
+        vol.Required(CONF_LAN_GATEWAY_IP): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=options,
+                mode=selector.SelectSelectorMode.DROPDOWN,
+                translation_key="lan_discovered_gateway",
+            )
+        ),
     })
 
 
