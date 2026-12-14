@@ -199,6 +199,45 @@ async def test_coordinator_infers_wifi_panel_device_event_component(
 
 
 @pytest.mark.asyncio
+async def test_lan_key_event_routes_to_catalog_button_of_lan_built_panel(
+    hass: HomeAssistant,
+) -> None:
+    """LAN 拓扑构建的目录面板，key=3 事件应落到 scene_panel_3。"""
+    coordinator = YeelightProCoordinator(
+        hass=hass,
+        client=None,
+        house_id=12345,
+    )
+    await coordinator.async_handle_lan_payload(
+        {
+            "id": 13813,
+            "method": "gateway_post.topology",
+            "nodes": [
+                {"id": 331917, "nt": 2, "type": 128, "n": "卧室面板", "ch_num": 6, "pid": 8391427},
+            ],
+        }
+    )
+    fired: list[dict] = []
+    hass.bus.async_listen(DEVICE_EVENT_TYPE, lambda event: fired.append(event.data))
+
+    events = await coordinator.async_handle_lan_payload(
+        {
+            "id": 13814,
+            "method": "gateway_post.event",
+            "nodes": [
+                {"id": 331917, "nt": 2, "value": "panel.click", "params": {"key": 3, "count": 1}},
+            ],
+        }
+    )
+    await hass.async_block_till_done()
+
+    assert [event.component_id for event in events] == ["scene_panel_3"]
+    assert [event.event_type for event in events] == ["click"]
+    assert fired[0][ATTR_COMPONENT_ID] == "scene_panel_3"
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.asyncio
 async def test_coordinator_applies_lan_topology_auxiliary_nodes(
     hass: HomeAssistant,
 ) -> None:

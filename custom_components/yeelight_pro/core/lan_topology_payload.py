@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping
 
 from ..capabilities.platform_contract import platform_candidates_for_payload
+from ..capabilities.registry import product_model_from_catalog
 from ..utils import to_bool, to_int, to_str
 from .device_payload import (
     DevicePayloadBuilder,
@@ -123,11 +124,33 @@ def _device_payload_from_node(node: Mapping[str, Any]) -> dict[str, Any]:
             payload[target] = node[source]
     if subdevices := _subdevices_for_node(node, spec, category):
         payload["subDeviceList"] = subdevices
-    if events := _events_for_spec(spec):
-        payload["events"] = events
-    if event_subdevice := _event_subdevice_for_node(node, spec, category):
-        payload.setdefault("subDeviceList", []).append(event_subdevice)
+    events = _events_for_spec(spec)
+    if not _catalog_provides_events(node.get("pid"), events, category):
+        if events:
+            payload["events"] = events
+        if event_subdevice := _event_subdevice_for_node(node, spec, category):
+            payload.setdefault("subDeviceList", []).append(event_subdevice)
     return payload
+
+
+def _catalog_provides_events(
+    pid: Any,
+    events: list[dict[str, Any]],
+    category: str,
+) -> bool:
+    spec_events = {event["name"] for event in events}
+    if not spec_events:
+        return False
+    model = product_model_from_catalog(pid)
+    if model is None:
+        return False
+    catalog_events = {
+        event.semantic or event.name
+        for component in model.components
+        if component.category == category
+        for event in component.events
+    }
+    return spec_events <= catalog_events
 
 
 def _params_for_node(
