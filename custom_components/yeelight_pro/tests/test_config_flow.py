@@ -106,9 +106,9 @@ def test_lan_discovered_schema_uses_localized_manual_option() -> None:
     gateway_selector = fields[CONF_LAN_GATEWAY_IP]
     assert gateway_selector.config["translation_key"] == "lan_discovered_gateway"
     options = gateway_selector.config["options"]
-    manual_option = next(item for item in options if item["value"] == "_manual")
+    manual_option = next(item for item in options if item["value"] == "manual")
     assert "手动" not in manual_option["label"]
-    assert schema({CONF_LAN_GATEWAY_IP: "_manual"}) == {CONF_LAN_GATEWAY_IP: "_manual"}
+    assert schema({CONF_LAN_GATEWAY_IP: "manual"}) == {CONF_LAN_GATEWAY_IP: "manual"}
     assert schema({CONF_LAN_GATEWAY_IP: "192.168.1.10"}) == {CONF_LAN_GATEWAY_IP: "192.168.1.10"}
 
 

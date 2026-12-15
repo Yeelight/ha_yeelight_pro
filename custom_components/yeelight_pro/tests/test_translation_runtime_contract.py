@@ -231,12 +231,21 @@ def test_strings_json_and_services_yaml_use_english_source() -> None:
     assert not cjk_pattern.search(services_text)
     assert strings_payload == en_payload
     assert (
-        strings_payload["selector"]["lan_discovered_gateway"]["options"]["_manual"]
-        == en_payload["selector"]["lan_discovered_gateway"]["options"]["_manual"]
+        strings_payload["selector"]["lan_discovered_gateway"]["options"]["manual"]
+        == en_payload["selector"]["lan_discovered_gateway"]["options"]["manual"]
     )
     assert cjk_pattern.search(
-        zh_payload["selector"]["lan_discovered_gateway"]["options"]["_manual"]
+        zh_payload["selector"]["lan_discovered_gateway"]["options"]["manual"]
     )
+
+
+def test_selector_option_keys_pass_hassfest_key_rule() -> None:
+    """hassfest 拒绝以 - 或 _ 开头/结尾的 selector option 翻译键."""
+    valid_key = re.compile(r"^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$")
+    for payload in _translation_payloads():
+        for selector_name, selector_payload in payload.get("selector", {}).items():
+            for option_key in selector_payload.get("options", {}):
+                assert valid_key.match(option_key), (selector_name, option_key)
 
 
 def _translation_payloads() -> list[dict[str, Any]]:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
-from homeassistant.config_entries import ConfigFlowResult
+from .config_flow_compat import ConfigFlowResult
 
 from .config_flow_helpers import (
     async_validate_lan_connection,
@@ -80,7 +80,7 @@ class LanConfigFlowMixin:
 
         if user_input is not None:
             selected = str(user_input[CONF_LAN_GATEWAY_IP]).strip()
-            if selected == "_manual":
+            if selected == "manual":
                 return await self.async_step_lan_manual()
             gateway = flow._lan_discovered_map.get(selected)
             if gateway is not None:

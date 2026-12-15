@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Protocol, cast
 
-from homeassistant.config_entries import ConfigFlowResult
+from .config_flow_compat import ConfigFlowResult
 from homeassistant.core import HomeAssistant
 
 from .config_flow_account import account_identity

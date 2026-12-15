@@ -5,7 +5,7 @@ from typing import Any
 
 from homeassistant import config_entries
 from homeassistant.core import callback
-from homeassistant.config_entries import ConfigFlowResult
+from .config_flow_compat import ConfigFlowResult
 
 from .const import (
     CONF_ACCESS_TOKEN,
