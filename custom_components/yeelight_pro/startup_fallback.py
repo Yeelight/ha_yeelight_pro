@@ -11,6 +11,7 @@ probe reloads it once the cloud answers again.
 from __future__ import annotations
 
 import asyncio
+import functools
 import logging
 from typing import Any
 
@@ -95,7 +96,14 @@ def async_schedule_cloud_recovery(
         async_wait_for_cloud_recovery(hass, entry, client),
         eager_start=False,
     )
-    entry.async_on_unload(lambda: task.cancel())
+    # async_on_unload 的回调类型是 Callable[[], Coroutine | None]，
+    # 不能直接传 task.cancel（返回 bool）。
+    entry.async_on_unload(functools.partial(_cancel_recovery_task, task))
+
+
+def _cancel_recovery_task(task: asyncio.Task[None]) -> None:
+    """Cancel the recovery probe when the entry unloads."""
+    task.cancel()
 
 
 __all__ = [
