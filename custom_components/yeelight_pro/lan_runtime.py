@@ -26,6 +26,7 @@ from .lan_contract import (
     is_lan_ack_response,
 )
 from .lan_discovery import async_discover_lan_gateway
+from .lan_methods import METHOD_POST_TOPOLOGY
 from .lan_runtime_batching import (
     LanPropertyBatcher,
     begin_lan_send_and_wait,
@@ -253,6 +254,7 @@ class LanGatewayRuntime:
                             "LAN callback error (frame ignored): %s",
                             type(err).__name__,
                         )
+                    await self._request_rooms_after_topology(payload)
         except asyncio.CancelledError:
             raise
         except Exception as err:
@@ -263,6 +265,15 @@ class LanGatewayRuntime:
             self._flush_pending_acks("read loop exited")
             if self._health.running:
                 self._schedule_reconnect()
+
+    async def _request_rooms_after_topology(self, payload: Mapping[str, Any]) -> None:
+        """WiFi 全面屏的拓扑方法是 getway_post.topology，且协议没有房间请求，因此不会命中。"""
+        if payload.get("method") != METHOD_POST_TOPOLOGY:
+            return
+        try:
+            await self.async_send(self._builder.get_room(0))
+        except (HomeAssistantError, OSError) as err:
+            _LOGGER.debug("LAN room request failed: %s", type(err).__name__)
 
     def _try_resolve_ack(self, payload: Mapping[str, Any]) -> None:
         """Match incoming ACK response to a pending future."""
