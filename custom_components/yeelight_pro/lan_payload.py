@@ -181,6 +181,29 @@ def lan_topology_update(message: Mapping[str, Any]) -> LanTopologyUpdate | None:
     )
 
 
+def lan_room_snapshot(message: Mapping[str, Any]) -> list[dict[str, Any]] | None:
+    """解析 ``gateway_get.room`` 的回应帧 ``{"id": n, "rooms": [...]}``。
+
+    回应帧没有 method 字段，只能按 ``rooms`` 列表识别。空列表表示网关上
+    没有房间；返回 None 表示不是房间回应或行全部无效，调用方应保留已知房间。
+    """
+    rows = message.get("rooms")
+    if message.get("method") or not isinstance(rows, list):
+        return None
+    rooms: list[dict[str, Any]] = []
+    for row in rows:
+        if not isinstance(row, Mapping):
+            continue
+        room_id = to_int(row.get("id"))
+        if room_id is None:
+            continue
+        name = str(row.get("n") or row.get("name") or "").strip()
+        rooms.append({"id": room_id, "name": name or str(room_id)})
+    if rows and not rooms:
+        return None
+    return rooms
+
+
 @dataclass(frozen=True, slots=True)
 class LanSceneStateUpdate:
     """场景状态更新。"""
@@ -302,6 +325,7 @@ __all__ = [
     "YeelightLanPropertyUpdate",
     "lan_event_payloads",
     "lan_property_updates",
+    "lan_room_snapshot",
     "lan_scene_updates",
     "lan_topology_update",
 ]

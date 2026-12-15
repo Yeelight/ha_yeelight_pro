@@ -7,7 +7,11 @@ from unittest.mock import MagicMock
 import pytest
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+)
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.yeelight_pro.const import (
@@ -193,4 +197,154 @@ async def test_coordinator_merges_lan_scene_state_push(
     ]
     listener.assert_called_once()
     remove_listener()
+    await coordinator.async_shutdown()
+
+
+def _lan_only_coordinator(hass: HomeAssistant) -> YeelightProCoordinator:
+    return YeelightProCoordinator(
+        hass=hass,
+        client=None,
+        house_id=0,
+        entry_data={
+            CONF_CONNECTION_MODE: CONNECTION_MODE_LAN,
+            CONF_LAN_GATEWAY_IP: "127.0.0.1",
+            CONF_LAN_GATEWAY_PORT: 65443,
+        },
+    )
+
+
+_TOPOLOGY_WITH_ROOMID_ONLY = {
+    "id": 1,
+    "method": "gateway_post.topology",
+    "nodes": [
+        {"id": 1001, "nt": 2, "type": 3, "n": "客厅灯", "roomid": 201},
+        {"id": 1002, "nt": 2, "type": 3, "n": "卧室灯", "roomid": 202},
+    ],
+}
+_ROOM_REPLY = {
+    "id": 2,
+    "rooms": [
+        {"id": 201, "n": "客厅", "nodes": [1001], "groups": []},
+        {"id": 202, "n": "卧室", "nodes": [1002], "groups": []},
+    ],
+}
+
+
+def _device_area_name(
+    hass: HomeAssistant,
+    coordinator: YeelightProCoordinator,
+    device_id: int,
+) -> str | None:
+    scope = entry_identity_scope(coordinator.entry_data, 0)
+    device = dr.async_get(hass).async_get_device(
+        identifiers={(DOMAIN, scoped_device_identifier(scope, device_id))}
+    )
+    assert device is not None
+    if device.area_id is None:
+        return None
+    area = ar.async_get(hass).async_get_area(device.area_id)
+    return area.name if area is not None else None
+
+
+@pytest.mark.asyncio
+async def test_lan_room_reply_assigns_areas_to_already_registered_devices(
+    hass: HomeAssistant,
+) -> None:
+    """拓扑先到、设备已无区域入库后，房间回应仍应把设备归入对应区域。"""
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="entry-lan-rooms")
+    entry.add_to_hass(hass)
+    coordinator = _lan_only_coordinator(hass)
+    listener = MagicMock()
+    remove_listener = coordinator.async_add_listener(listener)
+
+    await coordinator.async_handle_lan_payload(_TOPOLOGY_WITH_ROOMID_ONLY)
+    await async_sync_gateway_devices(hass, entry, coordinator)
+    assert _device_area_name(hass, coordinator, 1001) is None
+
+    generation_before = coordinator.topology_generation
+    listener.reset_mock()
+    events = await coordinator.async_handle_lan_payload(_ROOM_REPLY)
+    await async_sync_gateway_devices(hass, entry, coordinator)
+
+    assert events == []
+    assert coordinator.rooms == [
+        {"id": 201, "name": "客厅"},
+        {"id": 202, "name": "卧室"},
+    ]
+    assert coordinator.topology_generation != generation_before
+    listener.assert_called_once()
+    assert _device_area_name(hass, coordinator, 1001) == "客厅"
+    assert _device_area_name(hass, coordinator, 1002) == "卧室"
+    remove_listener()
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.asyncio
+async def test_lan_topology_push_keeps_rooms_from_earlier_room_reply(
+    hass: HomeAssistant,
+) -> None:
+    """房间回应先到时，后续不含房间节点的拓扑推送不能清空房间并应带上区域。"""
+    entry = MockConfigEntry(domain=DOMAIN, entry_id="entry-lan-rooms-first")
+    entry.add_to_hass(hass)
+    coordinator = _lan_only_coordinator(hass)
+
+    await coordinator.async_handle_lan_payload(_ROOM_REPLY)
+    await coordinator.async_handle_lan_payload(_TOPOLOGY_WITH_ROOMID_ONLY)
+    await async_sync_gateway_devices(hass, entry, coordinator)
+
+    assert [room["id"] for room in coordinator.rooms] == [201, 202]
+    assert _device_area_name(hass, coordinator, 1001) == "客厅"
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.asyncio
+async def test_lan_room_reply_without_usable_rooms_keeps_existing_rooms(
+    hass: HomeAssistant,
+) -> None:
+    """坏的房间回应（非列表、缺 id）不应抹掉已知房间。"""
+    coordinator = _lan_only_coordinator(hass)
+    await coordinator.async_handle_lan_payload(_ROOM_REPLY)
+
+    await coordinator.async_handle_lan_payload({"id": 3, "rooms": "bad"})
+    await coordinator.async_handle_lan_payload({"id": 4, "rooms": [{"n": "无 id"}]})
+
+    assert [room["id"] for room in coordinator.rooms] == [201, 202]
+    await coordinator.async_shutdown()
+
+
+
+@pytest.mark.asyncio
+async def test_repeated_identical_lan_room_reply_does_not_notify_listeners(
+    hass: HomeAssistant,
+) -> None:
+    """每次拓扑帧都会重新请求房间；房间未变时不应重建设备或唤醒所有实体。"""
+    coordinator = _lan_only_coordinator(hass)
+    await coordinator.async_handle_lan_payload(_TOPOLOGY_WITH_ROOMID_ONLY)
+    await coordinator.async_handle_lan_payload(_ROOM_REPLY)
+    listener = MagicMock()
+    remove_listener = coordinator.async_add_listener(listener)
+    generation = coordinator.topology_generation
+
+    await coordinator.async_handle_lan_payload(dict(_ROOM_REPLY, id=3))
+
+    listener.assert_not_called()
+    assert coordinator.topology_generation == generation
+    remove_listener()
+    await coordinator.async_shutdown()
+
+@pytest.mark.asyncio
+async def test_cloud_coordinator_ignores_lan_room_reply(
+    hass: HomeAssistant,
+) -> None:
+    """云端模式以云端房间为准，本地网关的房间回应不应覆盖它。"""
+    coordinator = YeelightProCoordinator(
+        hass=hass,
+        client=MagicMock(),
+        house_id=12345,
+    )
+    coordinator.rooms = [{"id": 201, "name": "云端客厅", "floor": "一楼"}]
+
+    await coordinator.async_handle_lan_payload(_ROOM_REPLY)
+
+    assert coordinator.rooms == [{"id": 201, "name": "云端客厅", "floor": "一楼"}]
     await coordinator.async_shutdown()

@@ -77,6 +77,7 @@ class YeelightProCoordinator(
         self.groups: list[dict[str, Any]] = []
         self.houses: list[dict[str, Any]] = []
         self.scenes: list[dict[str, Any]] = []
+        self._lan_topology_nodes: list[Any] = []
         self.analytics_enabled = False
         self.analytics_data: Any | None = None
         self._runtime_state = RuntimeStateStore()

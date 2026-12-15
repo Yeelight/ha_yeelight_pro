@@ -14,6 +14,12 @@ All notable changes to the Yeelight Pro integration will be documented in this f
   in the catalog keep their LAN event entity. Entities already registered by
   earlier versions stay as unavailable until removed with
   `yeelight_pro.cleanup_registry` or by hand.
+- Import rooms in LAN Gateway Mode, so LAN devices get their Home Assistant
+  areas and the Active room selector lists the gateway's rooms. The
+  integration now requests `gateway_get.room` after each gateway topology
+  frame and waits up to 2 s for the reply at setup, so startup raises no
+  "device topology changed" repair. WiFi panels have no room request and
+  are unchanged.
 - Load the config flow again on Home Assistant 2024.1 to 2024.3, which do not
   have `ConfigFlowResult`.
 - Rename the "enter gateway address manually" option key from `_manual` to
