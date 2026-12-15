@@ -256,7 +256,8 @@ def test_entity_candidates_include_registry_metadata_for_major_platforms() -> No
     assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "room", "room_1", "light"))].icon == "mdi:floor-plan"
     assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "area", "area_1", "light"))].name == "一楼"
     assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "area", "area_1", "light"))].icon == "mdi:select-group"
-    assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "house", "house_1", "light"))].name == "星河暖居"
+    # 整屋总控灯与家庭设备同名, original_name 为 None, 由 HA 只显示一次家庭名
+    assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "house", "house_1", "light"))].name is None
     assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "house", "house_1", "light"))].icon == "mdi:home-lightbulb"
     assert candidates[("number", _uid(_SCOPE_HOUSE_12345, "group", "group_1", "brightness"))].name == "客厅灯组 亮度"
     assert candidates[("select", _uid(_SCOPE_HOUSE_12345, "select", "room"))].name is None

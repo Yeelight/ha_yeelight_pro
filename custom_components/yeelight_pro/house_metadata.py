@@ -26,7 +26,7 @@ def house_name_from_data(entry_data: Mapping[str, Any] | None) -> str:
     return DEFAULT_HOUSE_NAME
 
 
-def house_device_info(coordinator: Any, *, name_suffix: str | None = None) -> DeviceInfo:
+def house_device_info(coordinator: Any) -> DeviceInfo:
     """返回家庭级辅助实体共享的 HA device_info。"""
     house_id = _text(getattr(coordinator, "house_id", None)) or "0"
     base_name = _coordinator_house_name(coordinator) or house_name_from_data(
@@ -37,7 +37,7 @@ def house_device_info(coordinator: Any, *, name_suffix: str | None = None) -> De
         identifiers={(DOMAIN, scoped_house_identifier(scope, house_id))},
         manufacturer="Yeelight",
         model="Yeelight Pro 家庭",
-        name=f"{base_name} {name_suffix}" if name_suffix else base_name,
+        name=base_name,
     )
 
 

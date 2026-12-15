@@ -20,7 +20,6 @@ from homeassistant.util.percentage import percentage_to_ranged_value
 from .const import DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
-from .device_display import suggested_entity_object_id
 from .dynamic_entities import async_track_dynamic_entities
 from .entity_device_id import source_device_id
 from .entity_errors import raise_service_error
@@ -109,19 +108,9 @@ class YeelightProFan(CoordinatorEntity[YeelightProCoordinator], FanEntity):
         projection = self._projection
         if projection is not None:
             return projection.name
-        device_data = self.coordinator.get_device(self._device_id)
-        if device_data:
-            return device_data.get("name", f"Fan {self._device_id}")
+        if self.coordinator.get_device(self._device_id):
+            return None
         return f"Fan {self._device_id}"
-
-    @property
-    def suggested_object_id(self) -> str | None:
-        """返回 HA 首次注册时使用的友好实体 ID 建议。"""
-        return suggested_entity_object_id(
-            self.coordinator.get_device(self._device_id),
-            entity_name=self.name,
-            fallback_id=self._device_id,
-        )
 
     @property
     def available(self) -> bool:

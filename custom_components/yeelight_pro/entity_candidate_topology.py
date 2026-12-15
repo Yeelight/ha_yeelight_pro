@@ -14,9 +14,9 @@ from .node_metadata import (
     NODE_LIGHT_KINDS,
     iter_topology_node_rows,
     node_kind_icon,
+    node_light_entity_name,
     node_light_unique_id,
     topology_node_id,
-    topology_node_name,
 )
 from .scene_helpers import scene_row_id
 
@@ -105,7 +105,7 @@ def _iter_node_light_candidates(
                 node_light_unique_id(scope, node_kind, node_id),
                 node_kind,
                 component_id=str(node_id),
-                name=topology_node_name(row, node_kind, node_id),
+                name=node_light_entity_name(coordinator, row, node_kind, node_id),
                 icon=node_kind_icon(node_kind),
             )
 
