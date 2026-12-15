@@ -16,6 +16,7 @@ from custom_components.yeelight_pro.event_support import normalize_runtime_event
 from custom_components.yeelight_pro.lan_payload import (
     lan_event_payloads,
     lan_property_updates,
+    lan_room_snapshot,
     lan_scene_updates,
 )
 
@@ -264,3 +265,32 @@ def test_lan_property_updates_reject_invalid_node_params(node) -> None:
     """半坏 prop 节点必须显式报错，避免状态更新静默丢失。"""
     with pytest.raises(HomeAssistantError):
         lan_property_updates({"method": "gateway_post.prop", "nodes": [node]})
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        pytest.param({"id": 2, "rooms": []}, [], id="gateway-has-no-rooms"),
+        pytest.param(
+            {"id": 2, "rooms": [{"id": 201, "n": "客厅"}, {"n": "无 id"}, "bad"]},
+            [{"id": 201, "name": "客厅"}],
+            id="invalid-rows-dropped",
+        ),
+        pytest.param(
+            {"id": 2, "rooms": [{"id": "202", "name": "卧室"}, {"id": 203, "n": "  "}]},
+            [{"id": 202, "name": "卧室"}, {"id": 203, "name": "203"}],
+            id="name-key-and-blank-name-fallback",
+        ),
+        pytest.param({"id": 2, "rooms": [{"n": "无 id"}]}, None, id="all-rows-invalid"),
+        pytest.param({"id": 2, "rooms": "bad"}, None, id="rooms-not-a-list"),
+        pytest.param(
+            {"id": 2, "method": "gateway_post.prop", "rooms": [{"id": 201}]},
+            None,
+            id="push-frame-is-not-a-room-reply",
+        ),
+        pytest.param({"id": 2, "result": "ok"}, None, id="plain-ack"),
+    ],
+)
+def test_lan_room_snapshot_parses_gateway_room_reply(message, expected) -> None:
+    """房间回应：空列表表示网关无房间；全部无效或非回应帧返回 None 以保留已知房间。"""
+    assert lan_room_snapshot(message) == expected
