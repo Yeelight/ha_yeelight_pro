@@ -4,6 +4,8 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-15
+
 ### Fixed
 
 - Stop LAN Gateway Mode from adding an event entity that no button can
@@ -35,6 +37,14 @@ All notable changes to the Yeelight Pro integration will be documented in this f
   have `ConfigFlowResult`.
 - Rename the "enter gateway address manually" option key from `_manual` to
   `manual`, because hassfest rejects translation keys that start with `_`.
+
+- Start from LAN gateway topology when the cloud is unreachable at setup
+  and `local_gateway_control` is enabled (#8). Token refresh, health check
+  and the first coordinator refresh no longer block startup on a WAN
+  outage; the coordinator runs LAN-only, live updates are skipped and a
+  background probe reloads the entry once the cloud answers again.
+  Authentication failures still raise `ConfigEntryAuthFailed`, and entries
+  without LAN control keep the `ConfigEntryNotReady` retry behaviour.
 
 ### Upgrade notes
 
