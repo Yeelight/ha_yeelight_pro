@@ -2,6 +2,7 @@
 
 支持 Yeelight Pro 云端和私有部署两种模式。
 """
+
 from __future__ import annotations
 
 import logging
@@ -9,10 +10,7 @@ from typing import Any, Mapping
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import (
-    ConfigEntryAuthFailed,
-    ConfigEntryNotReady,
-)
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import (
     device_registry as dr,
 )
@@ -68,6 +66,12 @@ from .repair_issues import (
 from .refresh_service import async_register_refresh_service
 from .registry_cleanup_service import async_register_registry_cleanup_service
 from .runtime_options import entry_options as _entry_options
+from .startup_fallback import (
+    async_schedule_cloud_recovery,
+    cloud_unavailable_to_not_ready,
+    lan_fallback_configured,
+    mark_coordinator_lan_only,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -148,19 +152,30 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except AuthenticationError:
         raise ConfigEntryAuthFailed("Yeelight Pro authentication failed") from None
     except ConnectionError as err:
-        raise ConfigEntryNotReady(
-            f"Connection failed: {safe_error_summary(err)}"
-        ) from None
+        # 凭据刷新阶段连不上云：若用户显式开启了局域网网关控制，
+        # 缓存 token 仍然有效，允许降级到 LAN 启动，由后台探测恢复云端。
+        if not lan_fallback_configured(entry):
+            raise cloud_unavailable_to_not_ready(entry, err) from None
+        cloud_degraded = True
+    else:
+        cloud_degraded = False
 
     # 验证服务可达性（仅检查连通性，token 在 config_flow 已验证）
-    try:
-        await client.check_health()
-    except AuthenticationError:
-        raise ConfigEntryAuthFailed("Yeelight Pro authentication failed") from None
-    except ConnectionError as err:
-        raise ConfigEntryNotReady(
-            f"Connection failed: {safe_error_summary(err)}"
-        ) from None
+    if not cloud_degraded:
+        try:
+            await client.check_health()
+        except AuthenticationError:
+            raise ConfigEntryAuthFailed("Yeelight Pro authentication failed") from None
+        except ConnectionError as err:
+            if not lan_fallback_configured(entry):
+                raise cloud_unavailable_to_not_ready(entry, err) from None
+            cloud_degraded = True
+
+    if cloud_degraded:
+        _LOGGER.warning(
+            "Yeelight Pro cloud unreachable at startup; starting from LAN gateway "
+            "topology and retrying the cloud in the background"
+        )
 
     with _config_entry_context(hass, entry):
         # 创建协调器
@@ -173,9 +188,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             entry_id=entry.entry_id,
         )
 
-        # 首次数据更新
-        await coordinator.async_config_entry_first_refresh()
-
+        # 首次数据更新；降级时跳过云端全量刷新，改由 LAN 拓扑推送填充设备
+        if cloud_degraded:
+            mark_coordinator_lan_only(coordinator)
+            coordinator.data = {}
+            coordinator.async_set_updated_data({})
+        else:
+            await coordinator.async_config_entry_first_refresh()
     await _async_run_registry_maintenance(hass, entry, coordinator)
 
     with _config_entry_context(hass, entry):
@@ -209,11 +228,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN][entry.entry_id] = runtime_data
 
     try:
-        push_manager = await async_start_live_runtime(hass, entry, coordinator)
-        if push_manager is not None:
-            runtime_data["push_manager"] = push_manager
+        push_manager = None
+        if not cloud_degraded:
+            push_manager = await async_start_live_runtime(hass, entry, coordinator)
+            if push_manager is not None:
+                runtime_data["push_manager"] = push_manager
+        if cloud_degraded:
+            runtime_data["cloud_degraded"] = True
+            async_schedule_cloud_recovery(hass, entry, client)
         await _async_start_optional_lan_runtime(entry, coordinator, runtime_data)
-
         # 拓扑变更监听
         _setup_topology_listener(hass, entry, coordinator)
 
