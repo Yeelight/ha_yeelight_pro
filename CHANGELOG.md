@@ -14,10 +14,32 @@ All notable changes to the Yeelight Pro integration will be documented in this f
   in the catalog keep their LAN event entity. Entities already registered by
   earlier versions stay as unavailable until removed with
   `yeelight_pro.cleanup_registry` or by hand.
+- Stop repeating the device name in new entity IDs, such as
+  `light.lounge_cove_lounge_cove` or
+  `light.maple_house_deng_zu_maple_house_deng_zu_dining_track_lights`.
+  Entities no longer suggest their own object id; Home Assistant adds the
+  device name once (and, on recent HA versions, the area name in front of
+  it, so `light.foyer_foyer_cove_strip` is expected for a "Foyer Cove
+  Strip" device in a "Foyer" area).
+- Give the shared house device one stable name. Mesh groups, scenes,
+  topology selects and room/area/house masters used different suffixes
+  (`灯组`, `场景`, `拓扑`, `…总控`) on the same device, so its name changed
+  with whichever platform loaded last.
 - Load the config flow again on Home Assistant 2024.1 to 2024.3, which do not
   have `ConfigFlowResult`.
 - Rename the "enter gateway address manually" option key from `_manual` to
   `manual`, because hassfest rejects translation keys that start with `_`.
+
+### Upgrade notes
+
+- Existing entity IDs are not renamed. Automations, scripts, dashboards and
+  HomeKit Bridge filters refer to entity IDs, and the integration cannot tell
+  an untouched ID from one you renamed. Only entities registered after the
+  upgrade get the shorter IDs. To clean up an old doubled ID, change it in
+  the entity's settings (recent Home Assistant versions can regenerate the
+  automatic entity ID there) and update anything that refers to it.
+- The house device now shows the house name without a suffix, so the
+  friendly names of house-level entities drop `灯组`/`场景`/`拓扑`/`总控`.
 
 ## [1.0.7] - 2026-12-10
 

@@ -42,8 +42,8 @@ def _official_two_key_property_control_payload() -> dict:
     return payload
 
 
-def test_device_number_suggests_friendly_object_id(mock_coordinator) -> None:
-    """设备级 number 配置实体也应使用设备名和属性名生成 entity_id."""
+def test_device_number_name_excludes_device_name(mock_coordinator) -> None:
+    """number 实体名只含通道和属性名, 设备名由 HA 前缀一次."""
     payload = _official_two_key_property_control_payload()
     mock_coordinator.get_device.return_value = payload
 
@@ -53,7 +53,7 @@ def test_device_number_suggests_friendly_object_id(mock_coordinator) -> None:
         component_id="switch_1_rg_number",
     )
 
-    assert number.suggested_object_id == "厨房双键开关 左键 旋转档位"
+    assert number.name == "左键 旋转档位"
 
 
 def test_device_number_uses_safe_range_when_projection_is_missing(
@@ -73,8 +73,8 @@ def test_device_number_uses_safe_range_when_projection_is_missing(
     assert number.native_max_value == 100
 
 
-def test_device_select_suggests_friendly_object_id(mock_coordinator) -> None:
-    """设备级 select 配置实体也应使用设备名和属性名生成 entity_id."""
+def test_device_select_name_excludes_device_name(mock_coordinator) -> None:
+    """select 实体名只含通道和属性名, 设备名由 HA 前缀一次."""
     payload = _official_two_key_property_control_payload()
     mock_coordinator.get_device.return_value = payload
 
@@ -84,7 +84,7 @@ def test_device_select_suggests_friendly_object_id(mock_coordinator) -> None:
         component_id="switch_1_rd_select",
     )
 
-    assert select.suggested_object_id == "厨房双键开关 左键 电机方向"
+    assert select.name == "左键 电机方向"
 
 
 @pytest.mark.asyncio

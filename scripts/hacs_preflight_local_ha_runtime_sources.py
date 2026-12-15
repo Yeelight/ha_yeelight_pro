@@ -149,7 +149,7 @@ LOCAL_HA_RUNTIME_SOURCE_TOKENS = {
     "custom_components/yeelight_pro/device_select.py": {
         "YeelightProDeviceSelect": "device select entity split helper",
         "iter_device_select_entities": "device select dynamic entity factory",
-        "suggested_entity_object_id": "device select friendly entity-id guard",
+        "_attr_has_entity_name = True": "device select lets HA prefix the device name once",
         "project_select_controls": "schema-backed writable enum projection source",
     },
     "custom_components/yeelight_pro/entity_device_id.py": {

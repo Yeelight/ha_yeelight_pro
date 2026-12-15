@@ -252,3 +252,53 @@ async def test_reconcile_keeps_metadata_cleanup_when_entity_id_migration_is_reje
         )
     ]
     assert registry.entries[0].original_name == "回路 1"
+
+
+@pytest.mark.asyncio
+async def test_reconcile_keeps_v1_0_7_doubled_entity_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """v1.0.7 已注册的重复设备名 entity_id 不自动改名, 避免破坏自动化引用."""
+    doubled = "switch.chu_fang_shuang_jian_kai_guan_chu_fang_shuang_jian_kai_guan_zuo_jian"
+    registry = FakeEntityRegistry(
+        [
+            registry_entry(
+                unique_id="yeelight_pro_311884747_switch_1",
+                entity_id=doubled,
+                domain="switch",
+                original_name="左键",
+                original_icon="mdi:light-switch",
+                has_entity_name=True,
+            )
+        ]
+    )
+    coordinator = lifecycle_coordinator(
+        data={
+            311884747: {
+                "device_id": "311884747",
+                "id": 311884747,
+                "name": "厨房双键开关",
+                "pid": 854018,
+                "category": "relay_switch",
+                "type": "switch",
+                "online": True,
+                "params": {"1-p": True, "2-p": False},
+                "device_info": {
+                    "identifiers": [["yeelight_pro", "311884747"]],
+                    "name": "厨房双键开关",
+                    "manufacturer": "Yeelight",
+                    "model": "双键开关",
+                },
+            }
+        }
+    )
+    patch_entity_registry(monkeypatch, registry)
+
+    await async_reconcile_entity_registry(
+        SimpleNamespace(),
+        SimpleNamespace(entry_id="entry_1"),
+        coordinator,
+    )
+
+    assert all("new_entity_id" not in kwargs for _, kwargs in registry.updated_entities)
+    assert registry.entries[0].entity_id == doubled

@@ -62,7 +62,7 @@ def test_analytics_sensors_expose_house_level_diagnostics() -> None:
         "alarm_total",
     )
     assert sensors["alarm_total"].unique_id == expected_uid
-    assert sensors["alarm_total"].suggested_object_id == "星河暖居 报警总数"
+    assert sensors["alarm_total"].name == "报警总数"
     assert sensors["endpoint_success_count"].native_value == 0
     assert sensors["endpoint_success_count"].extra_state_attributes["endpoint_count"] == 0
     assert sensors["alarm_total"].native_value == 4274

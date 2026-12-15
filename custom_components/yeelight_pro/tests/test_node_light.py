@@ -11,11 +11,12 @@ from custom_components.yeelight_pro.node_light import YeelightProNodeLight
 
 
 @pytest.mark.parametrize(
-    ("node_kind", "collection", "node_id"),
+    ("node_kind", "collection", "node_id", "expected_name"),
     [
-        ("room", "rooms", "room_1"),
-        ("area", "areas", "area_1"),
-        ("house", "houses", "house_1"),
+        ("room", "rooms", "room_1", "客厅"),
+        ("area", "areas", "area_1", "客厅"),
+        # 整屋节点与家庭设备同名, 实体名为 None, 由 HA 只显示一次家庭名
+        ("house", "houses", "house_1", None),
     ],
 )
 def test_node_light_reads_cached_topology_state(
@@ -23,6 +24,7 @@ def test_node_light_reads_cached_topology_state(
     node_kind: str,
     collection: str,
     node_id: str,
+    expected_name: str | None,
 ) -> None:
     """节点 light 应从对应拓扑缓存读取名称、状态和属性."""
     setattr(
@@ -41,7 +43,7 @@ def test_node_light_reads_cached_topology_state(
 
     scope = entry_identity_scope(mock_coordinator.entry_data, mock_coordinator.house_id)
     assert entity.unique_id == scoped_entity_unique_id(scope, node_kind, node_id, "light")
-    assert entity.name == "客厅"
+    assert entity.name == expected_name
     assert entity.available is True
     assert entity.is_on is True
     assert entity.brightness == 204

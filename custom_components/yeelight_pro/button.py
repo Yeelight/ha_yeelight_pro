@@ -107,7 +107,7 @@ class YeelightProSceneButton(CoordinatorEntity[YeelightProCoordinator], ButtonEn
     @property
     def device_info(self) -> DeviceInfo | None:
         """返回关联的家庭设备信息."""
-        return house_device_info(self._coordinator, name_suffix="场景")
+        return house_device_info(self._coordinator)
 
     async def async_press(self) -> None:
         """执行场景."""
