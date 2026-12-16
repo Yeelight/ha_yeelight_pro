@@ -78,6 +78,7 @@ def async_track_dynamic_entities(
             elif _should_skip_registered_entity(
                 getattr(coordinator, "hass", None),
                 registry_entry,
+                entity,
             ):
                 skip_counts["registered_entity_active_or_disabled"] += 1
                 continue
@@ -209,6 +210,7 @@ def _registry_entry_owned_by_other_entry(
 def _should_skip_registered_entity(
     hass: HomeAssistant | None,
     registry_entry: er.RegistryEntry | None,
+    entity: Entity | None = None,
 ) -> bool:
     """Return true when HA registry/runtime already owns this entity."""
     if registry_entry is None:
@@ -217,6 +219,9 @@ def _should_skip_registered_entity(
         return True
     disabled_by = getattr(registry_entry, "disabled_by", None)
     if _registry_entry_disabled_by_integration(registry_entry):
+        if getattr(entity, "entity_registry_enabled_default", True) is False:
+            # 默认禁用的实体由 HA 以 integration 禁用状态注册，不是待恢复的失效实体。
+            return True
         _restore_integration_disabled_entry(hass, registry_entry)
     elif disabled_by is not None:
         return True

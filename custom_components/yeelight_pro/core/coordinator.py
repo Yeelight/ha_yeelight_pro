@@ -62,13 +62,13 @@ class YeelightProCoordinator(
         self.options = dict(options or {})
         self.entry_data = dict(entry_data or {})
         self._entry_id = entry_id
+        self.client = client
         super().__init__(
             hass,
             _LOGGER,
             name=DOMAIN,
-            update_interval=timedelta(seconds=self.scan_interval),
+            update_interval=self._polling_interval(),
         )
-        self.client = client
         self.house_id = house_id
         self.devices: Dict[int, Dict[str, Any]] = {}
         self.gateways: Dict[int, Dict[str, Any]] = {}
@@ -109,10 +109,16 @@ class YeelightProCoordinator(
         """返回当前轮询间隔配置."""
         return int(self.options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
 
+    def _polling_interval(self) -> timedelta | None:
+        """返回云端轮询间隔；LAN-only 由网关推送驱动，定时刷新只会空转唤醒全部实体."""
+        if self.client is None:
+            return None
+        return timedelta(seconds=self.scan_interval)
+
     def apply_options(self, options: Mapping[str, Any]) -> None:
         """Apply runtime-safe options without reloading the config entry."""
         self.options = dict(options)
-        self.update_interval = timedelta(seconds=self.scan_interval)
+        self.update_interval = self._polling_interval()
 
     @callback
     def async_add_listener(

@@ -20,7 +20,7 @@ from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .dynamic_entities import async_track_dynamic_entities
 from .entity_device_id import source_device_id
-from .entity_category import ha_entity_category
+from .entity_category import device_entity_enabled_by_default, ha_entity_category
 from .entity_errors import raise_service_error
 from .house_metadata import house_device_info
 from .identity import device_entity_unique_id, entity_unique_id
@@ -157,6 +157,11 @@ class YeelightProDeviceNumber(CoordinatorEntity[YeelightProCoordinator], NumberE
         if projection is not None and projection.device_info is not None:
             return projection.device_info
         return DeviceInfo()
+
+    @property
+    def entity_registry_enabled_default(self) -> bool:
+        """配置项和诊断项默认禁用，用户可在实体设置中启用."""
+        return device_entity_enabled_by_default("number", self._projection)
 
     @property
     def entity_category(self):

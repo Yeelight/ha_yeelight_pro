@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import logging
 from typing import Any
 
@@ -21,9 +22,12 @@ _LOGGER = logging.getLogger(__name__)
 def restore_active_integration_entries(
     hass: HomeAssistant,
     registry_entries: list[er.RegistryEntry],
-    active_entity_keys: set[EntityKey],
+    active_entity_candidates: Mapping[EntityKey, EntityCandidate],
 ) -> int:
-    """Re-enable integration-disabled entries whose candidates are active again."""
+    """Re-enable integration-disabled entries whose candidates are active again.
+
+    默认禁用的候选在 HA 中同样记为 "disabled by integration"，不在恢复范围内。
+    """
     if not registry_entries:
         return 0
     entity_registry = er.async_get(hass)
@@ -33,8 +37,10 @@ def restore_active_integration_entries(
         if registry_domain is None:
             continue
         registry_key = (registry_domain, registry_entry.unique_id)
+        candidate = active_entity_candidates.get(registry_key)
         if (
-            registry_key not in active_entity_keys
+            candidate is None
+            or not candidate.enabled_by_default
             or not registry_entry_disabled_by_integration(registry_entry)
         ):
             continue

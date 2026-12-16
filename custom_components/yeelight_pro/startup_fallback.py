@@ -48,8 +48,13 @@ def mark_coordinator_lan_only(coordinator: Any) -> None:
     coordinator returns its LAN-populated devices instead of hitting the API
     every scan interval and logging a coordinator error each time. The cloud
     client stays reachable through ``runtime_data`` for the recovery probe.
+
+    The polling timer stops too: gateway pushes drive the state and the
+    recovery probe reloads the entry, so a timer tick would only make every
+    entity recalculate its unchanged state.
     """
     coordinator.client = None
+    coordinator.update_interval = None
     coordinator.last_update_success = True
     coordinator.last_exception = None
 

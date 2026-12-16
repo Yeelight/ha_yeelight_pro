@@ -4,6 +4,53 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ## [Unreleased]
 
+### Changed
+
+- Register the advanced configuration and diagnostic entities of each device
+  as disabled. On a home with many lights these were most of the entities,
+  and each one adds work whenever its device changes. This applies to
+  `number`, `select`, `sensor` and `binary_sensor` entities of a device that
+  have the configuration or diagnostic category, for example default fade
+  duration, minimum and maximum level, power-on state, online status and
+  battery charging. Battery level, power and energy sensors stay enabled.
+  The house-level "Active room", "Active group" and "Active scene" selects
+  and the mesh group brightness and colour temperature numbers are
+  unchanged. To use a disabled entity, enable it in its settings.
+
+### Fixed
+
+- Stop LAN Gateway Mode from recalculating the state of every entity when
+  nothing changed. This made Home Assistant slow on homes with many
+  devices, because each pass blocks the event loop:
+  - The polling timer no longer runs in LAN Gateway Mode. The gateway
+    pushes all changes and there is no cloud to poll, but every polling
+    interval still woke all entities. The polling interval option has no
+    effect in this mode. The same applies while an entry runs from the LAN
+    gateway because the cloud was unreachable at startup. Cloud and private
+    deployment entries poll as before.
+  - The gateway's full state sync, sent every 10 minutes, now wakes only
+    the entities of nodes whose state changed. The same applies to cloud
+    push messages that repeat the current state.
+  - A topology frame that repeats the current topology, which the gateway
+    sends after each reconnect, is skipped. Before, it rebuilt all devices
+    and reset mesh group state until the next state sync.
+- Keep the state of mesh groups, rooms, areas, the house and scenes when
+  LAN Gateway Mode rebuilds its devices. The room reply that arrives after
+  the first state sync at startup cleared this state, so mesh group lights
+  showed "off" until their next change or the next full state sync. A
+  repeated room reply is now also ignored after a room has received state.
+
+### Upgrade notes
+
+- Entities that are already registered keep their enabled or disabled
+  state. Only entities registered after the upgrade, such as those of a
+  newly added device, start disabled. To reduce the load on an existing
+  installation, disable the configuration and diagnostic entities you do
+  not use in Settings > Devices & services > Entities.
+- The integration no longer re-enables an entity of these kinds that it
+  disabled itself, for example through the registry cleanup service. Enable
+  it again in its settings.
+
 ## [1.0.8] - 2026-12-15
 
 ### Fixed

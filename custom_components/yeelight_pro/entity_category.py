@@ -96,6 +96,27 @@ def entity_category_for_property(prop: Any) -> str | None:
     return None
 
 
+DEFAULT_DISABLED_PLATFORMS = frozenset({"binary_sensor", "number", "select", "sensor"})
+ENABLED_BY_DEFAULT_DEVICE_CLASS_NAMES = frozenset({"battery", "energy", "power"})
+
+
+def device_entity_enabled_by_default(platform: str, projection: Any) -> bool:
+    """Return whether a per-device entity starts enabled in HA's entity registry.
+
+    每个设备的配置项和诊断项（渐变时长、上电状态、在线状态等）数量多、很少
+    使用，默认禁用；电量、功率和电能这类常用读数保持启用。只影响新注册的
+    实体，已注册实体的启用状态不变。
+    """
+    if platform not in DEFAULT_DISABLED_PLATFORMS:
+        return True
+    if getattr(projection, "entity_category", None) not in {
+        ENTITY_CATEGORY_CONFIG,
+        ENTITY_CATEGORY_DIAGNOSTIC,
+    }:
+        return True
+    return getattr(projection, "device_class", None) in ENABLED_BY_DEFAULT_DEVICE_CLASS_NAMES
+
+
 def ha_entity_category(value: str | None) -> EntityCategory | None:
     """Convert internal category text to Home Assistant's enum."""
     if value == ENTITY_CATEGORY_CONFIG:
@@ -116,6 +137,7 @@ def _base_prop_name(value: Any) -> str:
 __all__ = [
     "ENTITY_CATEGORY_CONFIG",
     "ENTITY_CATEGORY_DIAGNOSTIC",
+    "device_entity_enabled_by_default",
     "entity_category_for_property",
     "ha_entity_category",
 ]

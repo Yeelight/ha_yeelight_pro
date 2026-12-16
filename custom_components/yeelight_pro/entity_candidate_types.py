@@ -43,6 +43,7 @@ class EntityCandidate:
     suggested_object_id: str | None = None
     available: bool = True
     availability_reason: str | None = None
+    enabled_by_default: bool = True
 
     @property
     def key(self) -> EntityKey:
