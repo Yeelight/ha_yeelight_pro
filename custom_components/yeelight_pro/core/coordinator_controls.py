@@ -124,7 +124,9 @@ class CoordinatorControlMixin:
             self.async_update_listeners({("device", str(normalized_device_id))})
             raise
 
-        _store_device_runtime_update(self, normalized_device_id, params)
+        if _store_device_runtime_update(self, normalized_device_id, params):
+            # 控制等待期间完成的轮询可能已把旧状态写回载荷。
+            self.async_update_listeners({("device", str(normalized_device_id))})
 
     async def async_action_device(
         self: _ControlCoordinator,
@@ -320,10 +322,10 @@ def _store_device_runtime_update(
     coordinator: _ControlCoordinator,
     device_id: int,
     params: Mapping[str, Any],
-) -> None:
-    """Persist a successful device update into the runtime override store."""
+) -> bool:
+    """Persist a successful device update; return whether loaded payloads changed."""
     runtime_data = coordinator.data if isinstance(coordinator.data, Mapping) else {}
-    coordinator._runtime_state.store_update(
+    return coordinator._runtime_state.store_update(
         device_id,
         params,
         devices=coordinator.devices,

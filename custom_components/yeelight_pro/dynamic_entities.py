@@ -14,6 +14,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .const import CONF_DEVICE_IMPORT_FILTER, DOMAIN
 from .core.coordinator import YeelightProCoordinator
+from .core.poll_wakeups import DYNAMIC_ENTITY_CONTEXT
 from .device_filter import matches_device_import_filter
 
 EntityFactory = Callable[[YeelightProCoordinator], Iterable[Entity]]
@@ -31,14 +32,17 @@ def async_track_dynamic_entities(
 ) -> None:
     """Add entities now and whenever coordinator refresh discovers new ones."""
     fallback_submitted_unique_ids: set[str] = set()
-    last_topology_generation = _topology_generation(coordinator)
+    last_scan_inputs: tuple[Any, ...] | None = None
     entity_domain = entity_domain or _entity_domain(platform_name)
 
     @callback
     def _add_missing_entities() -> None:
-        nonlocal last_topology_generation
+        nonlocal last_scan_inputs
         current_topology_generation = _topology_generation(coordinator)
-        last_topology_generation = current_topology_generation
+        scan_inputs = _scan_inputs(coordinator, current_topology_generation)
+        if scan_inputs is not None and scan_inputs == last_scan_inputs:
+            return
+        last_scan_inputs = scan_inputs
 
         registry_entries = _registry_entries_by_unique_id(
             getattr(coordinator, "hass", None),
@@ -110,9 +114,10 @@ def async_track_dynamic_entities(
         async_add_entities(new_entities)
         logger.info("Added %s %s entities", len(new_entities), platform_name)
 
-    last_topology_generation = None
     _add_missing_entities()
-    config_entry.async_on_unload(coordinator.async_add_listener(_add_missing_entities))
+    config_entry.async_on_unload(
+        coordinator.async_add_listener(_add_missing_entities, DYNAMIC_ENTITY_CONTEXT)
+    )
 
 
 def _log_dynamic_entity_scan(
@@ -156,6 +161,18 @@ def _topology_generation(coordinator: YeelightProCoordinator) -> int | None:
     """Return topology generation when the coordinator exposes it."""
     generation = getattr(coordinator, "topology_generation", None)
     return generation if isinstance(generation, int) else None
+
+
+def _scan_inputs(
+    coordinator: YeelightProCoordinator,
+    topology_generation: int | None,
+) -> tuple[Any, ...] | None:
+    """Return what decides the entity candidates; None when it cannot be told."""
+    data = getattr(coordinator, "data", None)
+    options = getattr(coordinator, "options", None)
+    if topology_generation is None or not isinstance(data, Mapping):
+        return None
+    return (topology_generation, repr(options), dict(data))
 
 
 def _entity_domain(platform_name: str) -> str:
