@@ -8,7 +8,7 @@ from typing import Any
 from .device_display import suggested_entity_object_id
 from .entity_candidate_types import EntityCandidate, EntityCandidateCoordinator
 from .entity_category import ENTITY_CATEGORY_CONFIG, ENTITY_CATEGORY_DIAGNOSTIC
-from .house_metadata import house_device_info
+from .house_metadata import house_device_fields
 from .identity import coordinator_identity_scope, entity_unique_id
 from .node_metadata import (
     NODE_LIGHT_KINDS,
@@ -151,7 +151,7 @@ def _analytics_suggested_object_id(
 ) -> str | None:
     """Return the same house-level object-id seed used by analytics entities."""
     return suggested_entity_object_id(
-        house_device_info(
+        house_device_fields(
             _HouseCandidateCoordinator(
                 house_id,
                 getattr(coordinator, "entry_data", None),

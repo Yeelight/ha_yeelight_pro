@@ -59,6 +59,7 @@ def test_iot_registry_contract_check_requires_coverage_tokens(
     _write_test_file(tests_root / "test_projection_unsupported_platforms.py", "")
     _write_test_file(tests_root / "test_projection_event_topology.py", "")
     _write_test_file(tests_root / "test_projection_matrix.py", "")
+    _write_test_file(tests_root / "test_ha_registry_compat.py", "")
     _write_test_file(tests_root / "test_projection_multi_component_sensors.py", "")
     _write_test_file(tests_root / "test_projection_switch_channels.py", "")
     _write_test_file(tests_root / "test_climate_multi_component_projection.py", "")
@@ -127,7 +128,8 @@ def test_iot_registry_contract_check_requires_coverage_tokens(
         "unsupported vacuum projection boundary coverage",
         "core IoT category exclusion coverage",
         "light component-state merge coverage",
-        "gateway via_device projection coverage",
+        "gateway link left out of entity device info coverage",
+        "gateway link written by registry sync coverage",
         "multi-curtain component cover candidate coverage",
         "multi-curtain component control-key coverage",
         "component-scoped cover target key coverage",

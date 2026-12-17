@@ -2,7 +2,7 @@
 
 ## 测试环境要求
 
-- Home Assistant 2024.1.0 或更高版本
+- Home Assistant 2024.3.3 或更高版本
 - Python 3.11 或更高版本
 - Yeelight Pro 设备（云端或私有部署）
 

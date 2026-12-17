@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Protocol, cast
 
 from .config_flow_compat import ConfigFlowResult
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 
 from .config_flow_account import account_identity
@@ -80,9 +81,6 @@ class _ReauthFlowProtocol(Protocol):
     def async_abort(self, **kwargs: Any) -> ConfigFlowResult:
         """Return a Home Assistant config-flow abort result."""
 
-    def async_update_reload_and_abort(self, *args: Any, **kwargs: Any) -> ConfigFlowResult:
-        """Update the config entry and abort the flow."""
-
     def _get_reauth_entry(self) -> Any:
         """Return the Home Assistant config entry being reauthenticated."""
 
@@ -147,10 +145,7 @@ class ReauthConfigFlowMixin:
                     **entry.data,
                     CONF_ACCESS_TOKEN: new_token,
                 })
-                return flow.async_update_reload_and_abort(
-                    entry,
-                    data=new_data,
-                )
+                return _update_entry_and_abort(flow, entry, new_data)
 
         return flow.async_show_form(
             step_id="reauth_confirm",
@@ -201,10 +196,26 @@ class ReauthConfigFlowMixin:
             CONF_SCAN_LOGIN_DEVICE: flow._scan_login_device,
         })
         flow._reauth_in_progress = False
-        return flow.async_update_reload_and_abort(
-            entry,
-            data=new_data,
-        )
+        return _update_entry_and_abort(flow, entry, new_data)
+
+
+def _update_entry_and_abort(
+    flow: _ReauthFlowProtocol,
+    entry: Any,
+    new_data: dict[str, Any],
+) -> ConfigFlowResult:
+    """Store new credentials, reload when needed, and abort the flow.
+
+    The reload is scheduled explicitly: reauth usually starts after setup failed
+    with an auth error, when no update listener exists yet, and the listener
+    ignores token-only changes anyway. An entry that is not loaded is reloaded
+    even when the credentials are unchanged, so re-entering a token that works
+    again brings the integration back.
+    """
+    changed = flow.hass.config_entries.async_update_entry(entry, data=new_data)
+    if changed or entry.state is not ConfigEntryState.LOADED:
+        flow.hass.config_entries.async_schedule_reload(entry.entry_id)
+    return flow.async_abort(reason="reauth_successful")
 
 
 def _reauth_flow(value: Any) -> _ReauthFlowProtocol:

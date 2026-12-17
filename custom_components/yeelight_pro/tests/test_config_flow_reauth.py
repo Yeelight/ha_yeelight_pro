@@ -102,21 +102,22 @@ async def test_cloud_reauth_scan_login_updates_token_metadata(config_flow) -> No
     config_flow._scan_login_poll_task_ref.set_result(login)
     entry = MagicMock()
     entry.data = dict(config_flow._reauth_entry_data)
+    config_flow.hass = _hass_updating_entry()
 
     with patch.object(
         config_flow,
         "_get_reauth_entry",
         return_value=entry,
         create=True,
-    ), patch.object(
-        config_flow,
-        "async_update_reload_and_abort",
-        return_value={"type": FlowResultType.ABORT},
-    ) as update_reload:
+    ):
         result = await config_flow.async_step_cloud_scan_login_wait()
 
     assert result["type"] == FlowResultType.ABORT
-    new_data = update_reload.call_args.kwargs["data"]
+    assert result["reason"] == "reauth_successful"
+    config_flow.hass.config_entries.async_schedule_reload.assert_called_once_with(
+        entry.entry_id
+    )
+    new_data = config_flow.hass.config_entries.async_update_entry.call_args.kwargs["data"]
     assert new_data[CONF_ACCESS_TOKEN] == "access-1"
     assert new_data[CONF_REFRESH_TOKEN] == "refresh-2"
     assert new_data[CONF_TOKEN_TYPE] == "bearer"
@@ -150,17 +151,16 @@ async def test_cloud_reauth_scan_login_rejects_different_account(config_flow) ->
     config_flow._scan_login_poll_task_ref = asyncio.Future()
     config_flow._scan_login_poll_task_ref.set_result(login)
 
-    with patch.object(
-        config_flow,
-        "async_update_reload_and_abort",
-    ) as update_reload:
-        result = await config_flow.async_step_cloud_scan_login_wait()
+    config_flow.hass = _hass_updating_entry()
+
+    result = await config_flow.async_step_cloud_scan_login_wait()
 
     assert result["type"] == FlowResultType.SHOW_PROGRESS_DONE
     assert result["step_id"] == "cloud_scan_login"
     assert config_flow._scan_login_state.last_error == "invalid_auth"
     assert config_flow._reauth_in_progress is True
-    update_reload.assert_not_called()
+    config_flow.hass.config_entries.async_update_entry.assert_not_called()
+    config_flow.hass.config_entries.async_schedule_reload.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -185,16 +185,15 @@ async def test_cloud_reauth_scan_login_rejects_different_region(config_flow) -> 
     config_flow._scan_login_poll_task_ref = asyncio.Future()
     config_flow._scan_login_poll_task_ref.set_result(login)
 
-    with patch.object(
-        config_flow,
-        "async_update_reload_and_abort",
-    ) as update_reload:
-        result = await config_flow.async_step_cloud_scan_login_wait()
+    config_flow.hass = _hass_updating_entry()
+
+    result = await config_flow.async_step_cloud_scan_login_wait()
 
     assert result["type"] == FlowResultType.SHOW_PROGRESS_DONE
     assert result["step_id"] == "cloud_scan_login"
     assert config_flow._scan_login_state.last_error == "invalid_auth"
-    update_reload.assert_not_called()
+    config_flow.hass.config_entries.async_update_entry.assert_not_called()
+    config_flow.hass.config_entries.async_schedule_reload.assert_not_called()
 
 
 @pytest.mark.asyncio
@@ -234,7 +233,7 @@ async def test_reauth_update_normalizes_entry_data_and_preserves_client_id(
     mock_client.validate_auth.return_value = True
     mock_client_class.return_value = mock_client
     mock_get_session.return_value = MagicMock()
-    config_flow.hass = MagicMock()
+    config_flow.hass = _hass_updating_entry()
     config_flow._connection_mode = CONNECTION_MODE_PRIVATE
     config_flow._domain = "https://10.0.0.10:8080"
     config_flow._reauth_entry_data = {
@@ -252,17 +251,17 @@ async def test_reauth_update_normalizes_entry_data_and_preserves_client_id(
         "_get_reauth_entry",
         return_value=entry,
         create=True,
-    ), patch.object(
-        config_flow,
-        "async_update_reload_and_abort",
-        return_value={"type": FlowResultType.ABORT},
-    ) as update_reload:
+    ):
         result = await config_flow.async_step_reauth_confirm(
             {CONF_ACCESS_TOKEN: "new-token"}
         )
 
     assert result["type"] == FlowResultType.ABORT
-    new_data = update_reload.call_args.kwargs["data"]
+    assert result["reason"] == "reauth_successful"
+    config_flow.hass.config_entries.async_schedule_reload.assert_called_once_with(
+        entry.entry_id
+    )
+    new_data = config_flow.hass.config_entries.async_update_entry.call_args.kwargs["data"]
     assert new_data[CONF_ACCESS_TOKEN] == "new-token"
     assert new_data[CONF_CONNECTION_MODE] == CONNECTION_MODE_PRIVATE
     assert new_data[CONF_PRIVATE_DOMAIN] == "https://10.0.0.10:8080"
@@ -338,3 +337,10 @@ def _scan_login_payload_with_token_region(region: str) -> dict[str, object]:
     assert isinstance(token, dict)
     token["region"] = region
     return payload
+
+
+def _hass_updating_entry() -> MagicMock:
+    """Return a hass double whose entry update reports changed data."""
+    hass = MagicMock()
+    hass.config_entries.async_update_entry.return_value = True
+    return hass

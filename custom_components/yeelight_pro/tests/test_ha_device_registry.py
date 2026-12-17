@@ -23,6 +23,7 @@ from .ha_device_registry_helpers import (
     DeviceRegistryCoordinator,
     device_payload,
     fallback_device_payload,
+    registry_device,
 )
 
 
@@ -43,7 +44,7 @@ async def test_sync_gateway_devices_sets_area_id_from_existing_suggested_area(
 
     await async_sync_gateway_devices(hass, entry, coordinator)
 
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, "387958")})
+    device = registry_device(hass, entry.entry_id, (DOMAIN, "387958"))
     assert device is not None
     assert device.name == "客厅主灯"
     assert device.model == "智能筒灯"
@@ -64,7 +65,7 @@ async def test_sync_gateway_devices_creates_area_from_source_room_name(
     await async_sync_gateway_devices(hass, entry, coordinator)
 
     area = area_registry.async_get_area_by_name("客厅")
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, "387958")})
+    device = registry_device(hass, entry.entry_id, (DOMAIN, "387958"))
     assert area is not None
     assert device is not None
     assert device.area_id == area.id
@@ -137,9 +138,7 @@ async def test_sync_gateway_devices_uses_metadata_only_fallback_device_info(
 
     await async_sync_gateway_devices(hass, entry, coordinator)
 
-    device = dr.async_get(hass).async_get_device(
-        identifiers={(DOMAIN, "304784336")}
-    )
+    device = registry_device(hass, entry.entry_id, (DOMAIN, "304784336"))
     assert device is not None
     assert device.name == "墙壁开关1"
     assert device.model == "墙壁开关"
@@ -166,9 +165,7 @@ async def test_sync_gateway_devices_relinks_existing_device_entities(
 
     await async_sync_gateway_devices(hass, entry, coordinator)
 
-    device = dr.async_get(hass).async_get_device(
-        identifiers={(DOMAIN, "304784336")}
-    )
+    device = registry_device(hass, entry.entry_id, (DOMAIN, "304784336"))
     updated_entity = entity_registry.async_get(entity_entry.entity_id)
     assert device is not None
     assert updated_entity is not None
