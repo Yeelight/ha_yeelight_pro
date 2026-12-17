@@ -19,6 +19,22 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ### Fixed
 
+- Show the real state of mesh light groups on cloud and private deployment
+  entries. The cloud sends each group's values in a list of properties, but
+  the integration only read a field the cloud does not send. Each poll
+  then cleared the group state: group lights showed off and the group
+  brightness and colour temperature numbers showed unknown, even after Home
+  Assistant or the LAN gateway had set them. Now:
+  - Group lights and numbers show the power, brightness, colour temperature
+    and online state that the cloud reports, including changes made outside
+    Home Assistant.
+  - Group lights offer the colour modes the cloud lists for the group, for
+    example colour temperature, instead of on/off only. The colour
+    temperature range of the light and of the number comes from the cloud.
+  - A group value that Home Assistant sends, or that the LAN gateway or
+    cloud pushes, is kept for 15 seconds. The cloud can take up to about 10
+    seconds to show a group change, and a poll in that time no longer
+    switches the group back.
 - Stop LAN Gateway Mode from recalculating the state of every entity when
   nothing changed. This made Home Assistant slow on homes with many
   devices, because each pass blocks the event loop:

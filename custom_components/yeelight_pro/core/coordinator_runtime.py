@@ -27,6 +27,7 @@ from .runtime_bridge import (
     property_updates_from_adapter,
 )
 from .lan_topology_payload import build_lan_topology_payloads
+from .group_rows import GroupWriteHold
 from .runtime_state import RuntimeStateStore, carry_runtime_state_into_nodes
 
 _LOGGER = logging.getLogger(__name__)
@@ -46,6 +47,7 @@ class _RuntimeCoordinator(Protocol):
     scenes: list[dict[str, Any]]
     _lan_topology_nodes: list[Any]
     _runtime_state: RuntimeStateStore
+    _group_write_hold: GroupWriteHold
     _push_event_deduper: RuntimeEventDeduper
     last_push_property_summary: RuntimePropertyUpdateSummary
     last_push_event_count: int
@@ -342,6 +344,7 @@ def _runtime_bridge(coordinator: _RuntimeCoordinator) -> RuntimePayloadBridge:
         gateways=coordinator.gateways,
         data=runtime_data,
         groups=coordinator.groups,
+        group_write_hold=coordinator._group_write_hold,
         rooms=coordinator.rooms,
         areas=coordinator.areas,
         houses=coordinator.houses,
