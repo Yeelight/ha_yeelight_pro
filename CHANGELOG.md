@@ -4,6 +4,8 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-17
+
 ### Changed
 
 - Register the advanced configuration and diagnostic entities of each device
