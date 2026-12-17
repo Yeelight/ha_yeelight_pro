@@ -23,7 +23,11 @@ from .entity_candidate_types import (
     EntityCandidateCoordinator,
     EntityKey,
 )
-from .entity_category import ENTITY_CATEGORY_CONFIG, ENTITY_CATEGORY_DIAGNOSTIC
+from .entity_category import (
+    ENTITY_CATEGORY_CONFIG,
+    ENTITY_CATEGORY_DIAGNOSTIC,
+    device_entity_enabled_by_default,
+)
 from .projector.binary_sensor import project_binary_sensors
 from .projector.climate import project_climates
 from .projector.cover import project_covers
@@ -197,6 +201,7 @@ def _candidate(
         ),
         available=available,
         availability_reason=None if available else "unavailable",
+        enabled_by_default=device_entity_enabled_by_default(platform, projection),
     )
 
 

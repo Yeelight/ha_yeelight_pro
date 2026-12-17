@@ -56,10 +56,14 @@ class RuntimeStateStore:
         data: Mapping[int, Any],
         rebuild_canonical: CanonicalRebuilder,
         groups: list[dict[str, Any]] | None = None,
-    ) -> None:
-        """保存运行时更新，并同步当前已加载的设备、网关和灯组载荷."""
+    ) -> bool:
+        """保存运行时更新，并同步当前已加载的设备、网关和灯组载荷.
+
+        返回已加载载荷的状态是否因此变化；重复的相同更新返回 False，
+        调用方据此决定是否需要唤醒实体。
+        """
         if not params:
-            return
+            return False
 
         overrides = self._overrides.setdefault(device_id, {})
         override_params = overrides.setdefault("params", {})
@@ -72,7 +76,7 @@ class RuntimeStateStore:
         if online is not None:
             overrides["online"] = online
 
-        merge_runtime_state_into_loaded_payloads(
+        return merge_runtime_state_into_loaded_payloads(
             device_id=device_id,
             params=params,
             online=online,
@@ -94,31 +98,35 @@ def merge_runtime_state_into_loaded_payloads(
     data: Mapping[int, Any],
     rebuild_canonical: CanonicalRebuilder,
     groups: list[dict[str, Any]] | None = None,
-) -> None:
-    """同步 coordinator 当前持有的设备和灯组快照."""
-    seen: set[int] = set()
-    for device in (
-        devices.get(device_id),
-        gateways.get(device_id),
-        data.get(device_id),
+) -> bool:
+    """同步 coordinator 当前持有的设备和灯组快照，返回是否有状态变化."""
+    changed = False
+    for device in _loaded_device_payloads(
+        device_id=device_id,
+        devices=devices,
+        gateways=gateways,
+        data=data,
     ):
-        if not isinstance(device, dict) or id(device) in seen:
-            continue
-        seen.add(id(device))
+        before = _runtime_state_repr(device)
         merge_runtime_state_into_payload(
             device,
             params,
             online=online,
             rebuild_canonical=rebuild_canonical,
         )
+        changed = changed or before != _runtime_state_repr(device)
 
-    if groups is not None:
+    if groups is None:
+        return changed
+    return (
         merge_runtime_state_into_group_payloads(
             groups,
             group_id=device_id,
             params=params,
             online=online,
         )
+        or changed
+    )
 
 
 def capture_loaded_payload_snapshot(
@@ -175,10 +183,40 @@ def merge_runtime_state_into_node_payloads(
     for node in nodes:
         if not isinstance(node, dict) or to_int(node.get("id")) != node_id:
             continue
-        before = repr((node.get("params"), node.get("online")))
+        before = _runtime_state_repr(node)
         merge_runtime_state_into_payload(node, params, online=online)
-        changed = changed or before != repr((node.get("params"), node.get("online")))
+        changed = changed or before != _runtime_state_repr(node)
     return changed
+
+
+def carry_runtime_state_into_nodes(
+    nodes: list[dict[str, Any]],
+    previous_nodes: list[dict[str, Any]],
+) -> None:
+    """重建拓扑节点时沿用同 ID 节点已收到的运行时状态。
+
+    灯组、房间、区域、整屋和情景没有运行时覆盖存储；与设备一致，已收到的
+    运行时状态优先于拓扑快照里的状态。
+    """
+    previous_by_id = {
+        to_int(node.get("id")): node
+        for node in previous_nodes
+        if isinstance(node, Mapping)
+    }
+    for node in nodes:
+        previous = previous_by_id.get(to_int(node.get("id")))
+        if previous is None or previous is node:
+            continue
+        previous_params = previous.get("params")
+        if isinstance(previous_params, Mapping) and previous_params:
+            params = node.get("params")
+            node["params"] = {
+                **(dict(params) if isinstance(params, Mapping) else {}),
+                **previous_params,
+            }
+        for key in ("online", "state"):
+            if key in previous:
+                node[key] = previous[key]
 
 
 def _loaded_device_payloads(
@@ -200,6 +238,11 @@ def _loaded_device_payloads(
         seen.add(id(payload))
         payloads.append(payload)
     return payloads
+
+
+def _runtime_state_repr(payload: Mapping[str, Any]) -> str:
+    """Return a type-strict fingerprint of a payload's runtime state."""
+    return repr((payload.get("params"), payload.get("online")))
 
 
 def _payload_snapshot(payload: Mapping[str, Any]) -> dict[str, Any]:

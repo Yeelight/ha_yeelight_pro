@@ -75,16 +75,14 @@ class RuntimePropertyApplyMixin:
                     applied_node_samples.append(
                         self._applied_update_sample(update, params, ["groups"])
                     )
-                affected_contexts.add(("group", str(update.node_id)))
-                changed = (
-                    self._groups is not None
-                    and merge_runtime_state_into_group_payloads(
-                        self._groups,
-                        group_id=update.node_id,
-                        params=params,
-                        online=online_from_params(params),
-                    )
-                ) or changed
+                if self._groups is not None and merge_runtime_state_into_group_payloads(
+                    self._groups,
+                    group_id=update.node_id,
+                    params=params,
+                    online=online_from_params(params),
+                ):
+                    affected_contexts.add(("group", str(update.node_id)))
+                    changed = True
                 continue
             collection = self._topology_node_collection(
                 update,
@@ -102,19 +100,20 @@ class RuntimePropertyApplyMixin:
                             matched_collections,
                         )
                     )
-                affected_contexts.add(
-                    _topology_update_context(
-                        update.node_type,
-                        update.node_id,
-                        matched_collections,
-                    )
-                )
-                changed = merge_runtime_state_into_node_payloads(
+                if merge_runtime_state_into_node_payloads(
                     collection,
                     node_id=update.node_id,
                     params=params,
                     online=online_from_params(params),
-                ) or changed
+                ):
+                    affected_contexts.add(
+                        _topology_update_context(
+                            update.node_type,
+                            update.node_id,
+                            matched_collections,
+                        )
+                    )
+                    changed = True
                 continue
             if loaded_payload is None:
                 unknown += 1
@@ -134,7 +133,6 @@ class RuntimePropertyApplyMixin:
                 affected_contexts.add(("device", str(update.node_id)))
                 changed = True
                 continue
-            changed = True
             applied += 1
             routed_updates += 1
             if len(applied_node_samples) < MAX_RUNTIME_PROPERTY_SAMPLE_ITEMS:
@@ -145,7 +143,8 @@ class RuntimePropertyApplyMixin:
                         matched_collections,
                     )
                 )
-            self._runtime_state.store_update(
+            # 网关每十分钟全量重发一次状态；与已加载状态一致的更新不唤醒实体。
+            if self._runtime_state.store_update(
                 update.node_id,
                 params,
                 devices=self._devices,
@@ -153,8 +152,9 @@ class RuntimePropertyApplyMixin:
                 data=self._data,
                 rebuild_canonical=self._rebuild_canonical,
                 groups=self._groups,
-            )
-            affected_contexts.add(("device", str(update.node_id)))
+            ):
+                affected_contexts.add(("device", str(update.node_id)))
+                changed = True
         self.last_apply_summary = RuntimePropertyUpdateSummary(
             input_updates=input_updates,
             empty_param_updates=empty_param_updates,

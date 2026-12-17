@@ -27,7 +27,7 @@ from .runtime_bridge import (
     property_updates_from_adapter,
 )
 from .lan_topology_payload import build_lan_topology_payloads
-from .runtime_state import RuntimeStateStore
+from .runtime_state import RuntimeStateStore, carry_runtime_state_into_nodes
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -104,7 +104,9 @@ class CoordinatorRuntimeMixin:
         """处理已接收的 LAN 网关推送帧，不负责 UDP/TCP 连接。"""
         rooms = lan_room_snapshot(payload)
         if rooms is not None:
-            if getattr(self, "client", None) is None and rooms != self.rooms:
+            if getattr(self, "client", None) is None and _room_identities(
+                rooms
+            ) != _room_identities(self.rooms):
                 _apply_lan_rooms_to_coordinator(self, rooms)
                 self.async_update_listeners()
             return []
@@ -118,6 +120,11 @@ class CoordinatorRuntimeMixin:
             )
             if getattr(self, "client", None) is not None:
                 self.hass.async_create_task(self.async_refresh_from_lan_topology())
+                return []
+            if _lan_topology_already_applied(self, payload):
+                # 每次重连网关都会重发拓扑；内容未变时跳过重建，避免唤醒全部
+                # 实体，也避免把灯组等节点的状态重置回拓扑快照。
+                _LOGGER.debug("LAN topology unchanged, skipping rebuild")
                 return []
             # 直接从拓扑消息提取设备和场景数据更新 coordinator
             _apply_lan_topology_to_coordinator(self, payload)
@@ -162,6 +169,22 @@ class CoordinatorRuntimeMixin:
         pass
 
 
+def _lan_topology_already_applied(
+    coordinator: _RuntimeCoordinator,
+    payload: Mapping[str, Any],
+) -> bool:
+    """Return whether this topology frame repeats the one already applied.
+
+    空拓扑不算重复：首个拓扑即使为空也要应用一次。
+    """
+    nodes = payload.get("nodes")
+    return (
+        isinstance(nodes, list)
+        and bool(nodes)
+        and nodes == coordinator._lan_topology_nodes
+    )
+
+
 def _apply_lan_topology_to_coordinator(
     coordinator: _RuntimeCoordinator,
     payload: Mapping[str, Any],
@@ -173,8 +196,8 @@ def _apply_lan_topology_to_coordinator(
     nodes = payload.get("nodes")
     if not isinstance(nodes, list):
         return
-    coordinator._lan_topology_nodes = nodes
     _build_devices_from_lan_topology(coordinator, nodes)
+    coordinator._lan_topology_nodes = nodes
 
 
 def _build_devices_from_lan_topology(
@@ -193,6 +216,15 @@ def _build_devices_from_lan_topology(
         house_id=getattr(coordinator, "house_id", None),
         devices=topology_payloads.devices,
     )
+
+    for rebuilt, current in (
+        (topology_payloads.groups, coordinator.groups),
+        (topology_payloads.rooms, coordinator.rooms),
+        (topology_payloads.areas, coordinator.areas),
+        (topology_payloads.houses, coordinator.houses),
+        (topology_payloads.scenes, coordinator.scenes),
+    ):
+        carry_runtime_state_into_nodes(rebuilt, current)
 
     # LAN topology 是网关当前拓扑快照，空集合也要同步以便 registry cleanup 生效。
     coordinator.devices = topology_payloads.devices  # type: ignore[assignment]
@@ -219,12 +251,18 @@ def _apply_lan_rooms_to_coordinator(
     coordinator: _RuntimeCoordinator,
     rooms: list[dict[str, Any]],
 ) -> None:
+    carry_runtime_state_into_nodes(rooms, coordinator.rooms)
     coordinator.rooms = rooms  # type: ignore[misc]
     _LOGGER.info("LAN rooms received: %d rooms", len(rooms))
     if coordinator._lan_topology_nodes:
         _build_devices_from_lan_topology(coordinator, coordinator._lan_topology_nodes)
     else:
         coordinator._update_topology_generation()
+
+
+def _room_identities(rooms: list[dict[str, Any]]) -> list[tuple[Any, Any]]:
+    """Return what a room reply can change, ignoring runtime state on rooms."""
+    return [(room.get("id"), room.get("name")) for room in rooms]
 
 
 def _apply_lan_scene_updates_to_coordinator(

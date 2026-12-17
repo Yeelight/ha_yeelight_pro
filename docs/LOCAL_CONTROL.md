@@ -17,6 +17,7 @@
 ## 数据更新方式
 
 - 轮询是默认全量状态刷新路径，默认间隔来自 `scan_interval`。
+- 纯局域网网关 entry 不轮询，状态完全由网关推送驱动，`scan_interval` 不生效。
 - Cloud/private entry 可通过 `live_updates` 使用 WebSocket 事件通知。
 - LAN entry 可通过 `local_gateway_control` 启用本地网关 runtime。
 - LAN entry 在启用本地网关控制且未配置 host 时，会按局域网协议进行一次 UDP discovery fallback，再尝试建立 TCP 会话。

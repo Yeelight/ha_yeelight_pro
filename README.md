@@ -199,7 +199,8 @@ boundary and release mapping contract.
 
 Open the integration options to configure:
 
-- Polling interval: 10-300 seconds, default 30 seconds
+- Polling interval: 10-300 seconds, default 30 seconds. LAN Gateway Mode does
+  not poll; the gateway pushes all changes
 - Debug mode: enables guarded debug services
 - Hide unknown entities: keeps unmapped or low-confidence capabilities from
   being exposed as generic entities

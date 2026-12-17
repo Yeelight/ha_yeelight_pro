@@ -11,7 +11,7 @@ from .const import DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .dynamic_entities import async_track_dynamic_entities
 from .entity_device_id import source_device_id
-from .entity_category import ha_entity_category
+from .entity_category import device_entity_enabled_by_default, ha_entity_category
 from .identity import device_entity_unique_id
 from .projector.binary_sensor import (
     HABinarySensorProjection,
@@ -144,6 +144,11 @@ class YeelightProBinarySensor(CoordinatorEntity[YeelightProCoordinator], BinaryS
         if projection is None:
             return None
         return projection.icon
+
+    @property
+    def entity_registry_enabled_default(self) -> bool:
+        """配置项和诊断项默认禁用，用户可在实体设置中启用."""
+        return device_entity_enabled_by_default("binary_sensor", self._projection)
 
     @property
     def entity_category(self):
