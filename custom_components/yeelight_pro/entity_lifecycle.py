@@ -152,7 +152,7 @@ async def async_reconcile_entity_registry(
     restored = restore_active_integration_entries(
         hass,
         registry_entries,
-        active_entity_keys,
+        active_entity_candidates,
     )
     metadata_updated = sync_active_registry_metadata(
         hass,
