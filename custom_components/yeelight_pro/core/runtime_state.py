@@ -9,6 +9,7 @@ from types import MappingProxyType
 from typing import Any
 
 from ..utils import to_bool, to_int
+from .group_rows import GROUP_PROPERTY_SPECS_KEY
 
 # 推送/HA 写入的值在此时长内优先于云端轮询；实测云端约 2 秒反映写入，余量覆盖轮询自身耗时。
 RUNTIME_OVERRIDE_GRACE_SECONDS = 10.0
@@ -245,7 +246,7 @@ def carry_runtime_state_into_nodes(
                 **(dict(params) if isinstance(params, Mapping) else {}),
                 **previous_params,
             }
-        for key in ("online", "state"):
+        for key in ("online", "state", GROUP_PROPERTY_SPECS_KEY):
             if key in previous:
                 node[key] = previous[key]
 
