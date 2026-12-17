@@ -31,6 +31,7 @@ from .const import (
     DEVICE_EVENT_TYPE,
     DOMAIN,
 )
+from .ha_registry_compat import device_config_entry_ids
 from .identity import parse_device_identifier
 from .projector.event import HADeviceTriggerProjection, project_device_triggers
 
@@ -115,7 +116,7 @@ async def async_attach_trigger(
             },
         }
     )
-    target_entry_ids = frozenset(device_entry.config_entries)
+    target_entry_ids = device_config_entry_ids(device_entry)
     target_scope = _device_identity_scope(device_entry)
     if not target_entry_ids and target_scope is None:
         return await event_trigger.async_attach_trigger(
@@ -200,7 +201,7 @@ def _device_trigger_projections(
     source_device_id: str,
 ) -> list[HADeviceTriggerProjection]:
     """获取设备触发器投影列表."""
-    for entry_id in device_entry.config_entries:
+    for entry_id in device_config_entry_ids(device_entry):
         runtime_entry = hass.data.get(DOMAIN, {}).get(entry_id)
         if not isinstance(runtime_entry, dict):
             continue

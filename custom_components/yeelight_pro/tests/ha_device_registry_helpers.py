@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+
 
 class DeviceRegistryCoordinator:
     """Minimal coordinator used by HA device registry sync tests."""
@@ -74,3 +77,20 @@ def fallback_device_payload(
         },
         "device_id": int(identifier),
     }
+
+
+def registry_device(
+    hass: HomeAssistant,
+    entry_id: str,
+    identifier: tuple[str, str],
+) -> dr.DeviceEntry | None:
+    """Return the entry's device carrying ``identifier``, on every HA version.
+
+    ``DeviceRegistry.async_get_device`` is deprecated on current Home Assistant,
+    so tests look devices up through the config entry's device list instead.
+    """
+    registry = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(registry, entry_id):
+        if identifier in device.identifiers:
+            return device
+    return None

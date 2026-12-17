@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from .house_metadata import house_device_info
+from .house_metadata import house_device_fields
 from .identity import scoped_entity_unique_id
 from .utils import to_str
 
@@ -79,7 +79,7 @@ def node_light_entity_name(
 ) -> str | None:
     """返回节点灯实体名；与家庭设备名相同时返回 None，避免 HA 重复拼接设备名。"""
     name = topology_node_name(row, node_kind, node_id)
-    if name == house_device_info(coordinator)["name"]:
+    if name == house_device_fields(coordinator)["name"]:
         return None
     return name
 

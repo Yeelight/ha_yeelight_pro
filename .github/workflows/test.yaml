@@ -14,10 +14,17 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        # Match the HACS release gate; the HA custom-component test stack is
-        # currently validated on Python 3.11 for this integration.
-        python-version: ["3.11"]
+        include:
+          # Oldest supported Home Assistant: Python 3.11 resolves the newest
+          # test harness that still runs on it (Home Assistant 2024.3.3).
+          - python-version: "3.11"
+            newest: false
+          # Newest Home Assistant: fails on any deprecation this integration
+          # triggers, so removals are fixed before a release ships them.
+          - python-version: "3.14"
+            newest: true
 
     steps:
       - uses: actions/checkout@v6
@@ -32,6 +39,29 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements_test.txt
 
+      - name: Check the newest row tests the newest Home Assistant
+        if: matrix.newest
+        run: |
+          python - <<'PY'
+          import json
+          import sys
+          import urllib.request
+          from importlib.metadata import version
+
+          harness = "pytest-homeassistant-custom-component"
+          installed = version(harness)
+          with urllib.request.urlopen(f"https://pypi.org/pypi/{harness}/json", timeout=30) as reply:
+              latest = json.load(reply)["info"]["version"]
+          print(f"Home Assistant {version('homeassistant')}, {harness} {installed} (latest {latest})")
+          if installed != latest:
+              sys.exit(
+                  f"{harness} {latest} did not install on this Python; "
+                  "raise this row's python-version in .github/workflows/test.yaml"
+              )
+          PY
+
       - name: Run tests
+        env:
+          YEELIGHT_PRO_FAIL_ON_HA_DEPRECATIONS: ${{ matrix.newest && '1' || '' }}
         run: |
           python -m pytest -q

@@ -13,7 +13,7 @@ private deployment, and LAN gateway connection modes through one config flow.
   (tracking PR [#8516](https://github.com/hacs/default/pull/8516))
 - Custom repository path remains available for early access to unreleased
   builds
-- Minimum HACS metadata target: HACS `2.0.0`, Home Assistant `2024.1.0`
+- Minimum HACS metadata target: HACS `2.0.0`, Home Assistant `2024.3.3`
 - Verified tests and release gates: see
   [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
 - Enabled Home Assistant platforms: 11
@@ -79,7 +79,7 @@ integration from HACS.
 
 Requirements:
 
-- Home Assistant `2024.1.0` or later
+- Home Assistant `2024.3.3` or later
 - HACS `2.0.0` or later
 - A Home Assistant backup before installing any custom integration
 

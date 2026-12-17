@@ -75,8 +75,8 @@ def test_light_projection_product_type_does_not_override_state_capabilities() ->
     assert projection.color_mode == ColorMode.COLOR_TEMP
 
 
-def test_light_projection_preserves_gateway_via_device_info() -> None:
-    """子设备投影必须保留 canonical device_info 的网关父设备关系。"""
+def test_light_projection_leaves_gateway_link_to_registry_sync() -> None:
+    """子设备投影不再带 via_device（新版 HA 已弃用）；网关关系由设备注册表同步写入。"""
     device = projection_payload(
         device_id="light-via-gateway-1",
         category="light",
@@ -90,7 +90,7 @@ def test_light_projection_preserves_gateway_via_device_info() -> None:
 
     assert projection is not None
     assert projection.device_info is not None
-    assert projection.device_info["via_device"] == (DOMAIN, "gateway-1")
+    assert "via_device" not in projection.device_info
 
 
 def test_light_projection_uses_top_level_fallback_device_info() -> None:

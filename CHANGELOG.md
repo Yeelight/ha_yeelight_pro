@@ -64,6 +64,14 @@ All notable changes to the Yeelight Pro integration will be documented in this f
   - A topology frame from the LAN gateway that repeats the current
     topology no longer triggers a full cloud refresh on entries that use
     the gateway for local control.
+- Stop using Home Assistant APIs that current releases report as
+  deprecated, so the integration keeps working when Home Assistant removes
+  them in 2027. This covers the device registry calls used to sync
+  devices, areas and floors, the climate temperature properties, the
+  re-authentication flow and the house device information.
+- Keep the intended entity IDs of newly added house analytics sensors on
+  Home Assistant 2026.12 and later. A change in how Home Assistant stores
+  device information made the integration skip the suggested entity ID.
 
 ### Upgrade notes
 
@@ -75,6 +83,9 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 - The integration no longer re-enables an entity of these kinds that it
   disabled itself, for example through the registry cleanup service. Enable
   it again in its settings.
+- The minimum Home Assistant version is now 2024.3.3, the oldest release
+  the test suite runs against. The integration already needed the floor
+  registry, which Home Assistant added in 2024.3.
 
 ## [1.0.8] - 2026-12-15
 

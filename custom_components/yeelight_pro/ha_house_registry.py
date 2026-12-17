@@ -8,7 +8,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers import device_registry as dr
 
-from .house_metadata import house_device_info, is_house_placeholder_name
+from .house_metadata import house_device_fields, is_house_placeholder_name
 
 
 def sync_house_device(
@@ -20,7 +20,7 @@ def sync_house_device(
     sync_metadata: Any,
 ) -> None:
     """Keep house-level helper devices off legacy placeholder names."""
-    device_info = house_device_info(coordinator)
+    device_info = house_device_fields(coordinator)
     identifiers = normalize_registry_pairs(device_info.get("identifiers"))
     if not identifiers:
         return
@@ -62,8 +62,8 @@ def _house_device_entries(
     """Return current and legacy house helper devices for one config entry."""
     return [
         item
-        for item in device_registry.devices.values()
-        if entry.entry_id in item.config_entries and bool(item.identifiers & identifiers)
+        for item in dr.async_entries_for_config_entry(device_registry, entry.entry_id)
+        if item.identifiers & identifiers
     ]
 
 

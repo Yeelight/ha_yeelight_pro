@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import inspect
 import logging
 from typing import Any, Mapping, Protocol
 
@@ -18,7 +17,8 @@ from .const import DOMAIN
 from .device_display import registry_model_value
 from .ha_device_area_sync import apply_area_floor_plan, sync_existing_area
 from .ha_house_registry import sync_house_device
-from .house_metadata import house_device_info
+from .ha_registry_compat import added_identity_kwargs, method_supports
+from .house_metadata import house_device_fields
 from .ha_device_registry_source import (
     source_device_id_from_unique_id,
     source_device_ids as payload_source_device_ids,
@@ -70,7 +70,7 @@ async def async_sync_gateway_devices(
     synced_gateways = 0
     synced_devices = 0
     source_device_ids: dict[str, str] = {}
-    should_resave_registry = not _method_supports(
+    should_resave_registry = not method_supports(
         device_registry.async_get_or_create,
         "model_id",
     )
@@ -78,6 +78,9 @@ async def async_sync_gateway_devices(
     _sync_house_device(device_registry, entry, coordinator)
 
     area_layouts = apply_area_floor_plan(hass, coordinator)
+    # Identifier -> HA device id for devices synced in this pass. Gateways sync
+    # first, so sub-devices find their parent here without a registry lookup.
+    synced_device_ids: dict[tuple[str, str], str] = {}
 
     def _sync_device(device_payload: Mapping[str, Any], *, is_gateway: bool) -> bool:
         device_info = _device_info_from_payload(device_payload)
@@ -97,8 +100,6 @@ async def async_sync_gateway_devices(
             kwargs["connections"] = connections
 
         via_device = normalize_registry_pair(device_info.get("via_device"))
-        if via_device is not None:
-            kwargs["via_device"] = via_device
 
         for key in (
             "manufacturer",
@@ -114,7 +115,7 @@ async def async_sync_gateway_devices(
                 value = registry_model_value(device_info, value)
             if value is not None:
                 kwargs[key] = value
-        if _method_supports(device_registry.async_get_or_create, "model_id"):
+        if method_supports(device_registry.async_get_or_create, "model_id"):
             model_id = _public_model_id(device_info.get("model_id"))
             if model_id is not None:
                 kwargs["model_id"] = model_id
@@ -134,18 +135,13 @@ async def async_sync_gateway_devices(
             suggested_area=device_info.get("suggested_area"),
             area_layouts=area_layouts,
         )
-        if via_device is not None:
-            parent_entry = device_registry.async_get_device(identifiers={via_device})
-            if (
-                parent_entry is not None
-                and getattr(device_entry, "via_device_id", None) != parent_entry.id
-            ):
-                updated = device_registry.async_update_device(
-                    device_entry.id,
-                    via_device_id=parent_entry.id,
-                )
-                if updated is not None:
-                    device_entry = updated
+        parent_id = synced_device_ids.get(via_device) if via_device is not None else None
+        if parent_id is not None and getattr(device_entry, "via_device_id", None) != parent_id:
+            updated = device_registry.async_update_device(device_entry.id, via_device_id=parent_id)
+            if updated is not None:
+                device_entry = updated
+        for identifier in identifiers:
+            synced_device_ids[identifier] = device_entry.id
         _LOGGER.debug(
             "Synced %s device %s into HA registry as %s with identifiers=%s",
             "gateway" if is_gateway else "source",
@@ -194,7 +190,7 @@ def active_device_identifiers(
 
     if coordinator.house_id is not None:
         identifiers.update(normalize_registry_pairs(
-            house_device_info(coordinator).get("identifiers")
+            house_device_fields(coordinator)["identifiers"]
         ))
 
     for device_payload in coordinator.get_gateway_devices().values():
@@ -297,7 +293,7 @@ def _sync_existing_device_metadata(
         if value is not None and getattr(device_entry, target_key, None) != value:
             kwargs[target_key] = value
 
-    if _method_supports(device_registry.async_update_device, "model_id"):
+    if method_supports(device_registry.async_update_device, "model_id"):
         current_model_id = getattr(device_entry, "model_id", None)
         model_id = _public_model_id(device_info.get("model_id"))
         if model_id is not None and current_model_id != model_id:
@@ -305,13 +301,14 @@ def _sync_existing_device_metadata(
         elif model_id is None and _is_internal_runtime_model_id(current_model_id):
             kwargs["model_id"] = None
 
-    missing_identifiers = identifiers - set(getattr(device_entry, "identifiers", set()))
-    if missing_identifiers:
-        kwargs["merge_identifiers"] = missing_identifiers
-
-    missing_connections = connections - set(getattr(device_entry, "connections", set()))
-    if missing_connections:
-        kwargs["merge_connections"] = missing_connections
+    kwargs.update(
+        added_identity_kwargs(
+            device_registry,
+            device_entry,
+            identifiers=identifiers,
+            connections=connections,
+        )
+    )
 
     if not kwargs:
         return device_entry
@@ -349,14 +346,6 @@ def _sync_entity_device_links(
         )
         updated_count += 1
     return updated_count
-
-
-def _method_supports(method: Any, parameter_name: str) -> bool:
-    """Return whether a HA registry method supports a keyword parameter."""
-    try:
-        return parameter_name in inspect.signature(method).parameters
-    except (TypeError, ValueError):
-        return False
 
 
 def _public_model_id(value: Any) -> str | None:

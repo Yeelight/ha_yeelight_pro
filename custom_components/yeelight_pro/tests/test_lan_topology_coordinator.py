@@ -9,7 +9,6 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import (
     area_registry as ar,
-    device_registry as dr,
     entity_registry as er,
 )
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -28,6 +27,8 @@ from custom_components.yeelight_pro.identity import (
     scoped_device_identifier,
     scoped_entity_unique_id,
 )
+
+from .ha_device_registry_helpers import registry_device
 
 
 @pytest.mark.asyncio
@@ -69,9 +70,7 @@ async def test_lan_topology_syncs_source_devices_and_relinks_entities(
     )
     await async_sync_gateway_devices(hass, entry, coordinator)
 
-    device = dr.async_get(hass).async_get_device(
-        identifiers={(DOMAIN, scoped_device_identifier(lan_scope, 1001))}
-    )
+    device = registry_device(hass, entry.entry_id, (DOMAIN, scoped_device_identifier(lan_scope, 1001)))
     linked_entity = entity_registry.async_get(entity_entry.entity_id)
 
     assert device is not None
@@ -232,12 +231,15 @@ _ROOM_REPLY = {
 
 def _device_area_name(
     hass: HomeAssistant,
+    entry_id: str,
     coordinator: YeelightProCoordinator,
     device_id: int,
 ) -> str | None:
     scope = entry_identity_scope(coordinator.entry_data, 0)
-    device = dr.async_get(hass).async_get_device(
-        identifiers={(DOMAIN, scoped_device_identifier(scope, device_id))}
+    device = registry_device(
+        hass,
+        entry_id,
+        (DOMAIN, scoped_device_identifier(scope, device_id)),
     )
     assert device is not None
     if device.area_id is None:
@@ -259,7 +261,7 @@ async def test_lan_room_reply_assigns_areas_to_already_registered_devices(
 
     await coordinator.async_handle_lan_payload(_TOPOLOGY_WITH_ROOMID_ONLY)
     await async_sync_gateway_devices(hass, entry, coordinator)
-    assert _device_area_name(hass, coordinator, 1001) is None
+    assert _device_area_name(hass, entry.entry_id, coordinator, 1001) is None
 
     generation_before = coordinator.topology_generation
     listener.reset_mock()
@@ -273,8 +275,8 @@ async def test_lan_room_reply_assigns_areas_to_already_registered_devices(
     ]
     assert coordinator.topology_generation != generation_before
     listener.assert_called_once()
-    assert _device_area_name(hass, coordinator, 1001) == "客厅"
-    assert _device_area_name(hass, coordinator, 1002) == "卧室"
+    assert _device_area_name(hass, entry.entry_id, coordinator, 1001) == "客厅"
+    assert _device_area_name(hass, entry.entry_id, coordinator, 1002) == "卧室"
     remove_listener()
     await coordinator.async_shutdown()
 
@@ -293,7 +295,7 @@ async def test_lan_topology_push_keeps_rooms_from_earlier_room_reply(
     await async_sync_gateway_devices(hass, entry, coordinator)
 
     assert [room["id"] for room in coordinator.rooms] == [201, 202]
-    assert _device_area_name(hass, coordinator, 1001) == "客厅"
+    assert _device_area_name(hass, entry.entry_id, coordinator, 1001) == "客厅"
     await coordinator.async_shutdown()
 
 

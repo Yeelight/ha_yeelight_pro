@@ -100,7 +100,6 @@ class YeelightProClimate(CoordinatorEntity[YeelightProCoordinator], ClimateEntit
             )
         )
         self._attr_has_entity_name = True
-        self._attr_temperature_unit = UnitOfTemperature.CELSIUS
 
     @property
     def _projection(self) -> HAClimateProjection | None:
@@ -173,12 +172,21 @@ class YeelightProClimate(CoordinatorEntity[YeelightProCoordinator], ClimateEntit
         return HVACMode.OFF
 
     @property
+    def temperature_unit(self) -> str:
+        """返回温度单位（摄氏度）。"""
+        return UnitOfTemperature.CELSIUS
+
+    native_temperature_unit = temperature_unit
+
+    @property
     def current_temperature(self) -> float | None:
         """返回当前温度。"""
         projection = self._projection
         if projection is not None:
             return projection.current_temperature
         return None
+
+    native_current_temperature = current_temperature
 
     @property
     def target_temperature(self) -> float | None:
@@ -187,6 +195,8 @@ class YeelightProClimate(CoordinatorEntity[YeelightProCoordinator], ClimateEntit
         if projection is not None:
             return projection.target_temperature
         return None
+
+    native_target_temperature = target_temperature
 
     @property
     def fan_mode(self) -> str | None:

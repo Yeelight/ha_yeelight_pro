@@ -33,7 +33,11 @@ def project_payload_device_info(
 
 
 def project_device_info_model(device_info: DeviceInfoModel | None) -> DeviceInfo | None:
-    """将 canonical 设备信息模型投影为 Home Assistant 结构."""
+    """将 canonical 设备信息模型投影为 Home Assistant 结构.
+
+    不投影 via_device：新版 HA 已弃用实体 device_info 中的该字段，
+    网关父子关系由设备注册表同步（``ha_device_registry``）写入。
+    """
     if device_info is None:
         return None
 
@@ -50,12 +54,6 @@ def project_device_info_model(device_info: DeviceInfoModel | None) -> DeviceInfo
             (str(connection_type), str(connection_value))
             for connection_type, connection_value in device_info.connections
         }
-
-    if device_info.via_device and len(device_info.via_device) == 2:
-        projected["via_device"] = (
-            str(device_info.via_device[0]),
-            str(device_info.via_device[1]),
-        )
 
     _assign_device_info_scalars(
         projected,
@@ -88,8 +86,6 @@ def _project_mapping_device_info(device_info: Mapping[str, Any]) -> DeviceInfo |
         projected["identifiers"] = identifiers
     if connections := _project_pair_set(device_info.get("connections")):
         projected["connections"] = connections
-    if via_device := _project_pair(device_info.get("via_device")):
-        projected["via_device"] = via_device
 
     _assign_device_info_scalars(
         projected,

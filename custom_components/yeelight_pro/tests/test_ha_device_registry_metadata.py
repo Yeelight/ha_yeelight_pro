@@ -6,7 +6,6 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.yeelight_pro.const import DOMAIN
@@ -19,6 +18,7 @@ from .ha_device_registry_helpers import (
     DeviceRegistryCoordinator,
     device_payload,
     fallback_device_payload,
+    registry_device,
 )
 
 
@@ -53,7 +53,7 @@ async def test_sync_gateway_devices_clears_legacy_runtime_model_id() -> None:
         {
             "model": "墙壁开关",
             "model_id": "YL-201",
-            "merge_identifiers": {(DOMAIN, "device:304784336")},
+            "new_identifiers": {(DOMAIN, "304784336"), (DOMAIN, "device:304784336")},
         },
     )]
 
@@ -170,9 +170,7 @@ async def test_sync_gateway_devices_normalizes_canonical_generic_model(
 
     await async_sync_gateway_devices(hass, entry, coordinator)
 
-    device = dr.async_get(hass).async_get_device(
-        identifiers={(DOMAIN, "304784339")}
-    )
+    device = registry_device(hass, entry.entry_id, (DOMAIN, "304784339"))
     assert device is not None
     assert device.model == "继电器开关"
 
@@ -206,9 +204,8 @@ async def test_sync_gateway_devices_prefers_capability_specific_model(
 
     await async_sync_gateway_devices(hass, entry, coordinator)
 
-    registry = dr.async_get(hass)
     models = {
-        identifier: registry.async_get_device(identifiers={(DOMAIN, identifier)}).model
+        identifier: registry_device(hass, entry.entry_id, (DOMAIN, identifier)).model
         for identifier in ("311930423", "311930424", "311930425")
     }
     assert models == {
