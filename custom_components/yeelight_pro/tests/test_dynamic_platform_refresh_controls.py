@@ -30,7 +30,7 @@ async def test_property_control_platforms_add_p20_entities_after_refresh(
     )
     listeners: list = []
 
-    def _add_listener(listener):
+    def _add_listener(listener, context=None):
         listeners.append(listener)
         return lambda: None
 
@@ -84,7 +84,7 @@ async def test_sensor_platform_adds_gateway_online_status_after_refresh(
     )
     listeners: list = []
 
-    def _add_listener(listener):
+    def _add_listener(listener, context=None):
         listeners.append(listener)
         return lambda: None
 

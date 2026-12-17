@@ -28,7 +28,7 @@ def test_dynamic_entities_adds_only_new_unique_ids() -> None:
     entry = entry_with_unload_hook()
     listeners: list = []
 
-    def _add_listener(listener):
+    def _add_listener(listener, context=None):
         listeners.append(listener)
         return lambda: None
 
@@ -76,7 +76,7 @@ def test_dynamic_entities_rescans_when_generation_is_unchanged() -> None:
     entry = entry_with_unload_hook()
     listeners: list = []
 
-    def _add_listener(listener):
+    def _add_listener(listener, context=None):
         listeners.append(listener)
         return lambda: None
 
@@ -140,7 +140,7 @@ def test_dynamic_entities_readds_when_registry_entry_was_removed(monkeypatch) ->
     entry = entry_with_unload_hook()
     listeners: list = []
 
-    def _add_listener(listener):
+    def _add_listener(listener, context=None):
         listeners.append(listener)
         return lambda: None
 
