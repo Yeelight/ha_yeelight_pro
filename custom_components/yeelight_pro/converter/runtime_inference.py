@@ -10,6 +10,7 @@ from ..canonical.models import (
     ProductModel,
 )
 from ..capabilities.registry import is_iot_category, product_model_from_catalog
+from .runtime_catalog_events import without_catalog_covered_event_fallbacks
 from .runtime_inference_helpers import infer_runtime_components, string_value
 from .runtime_model_labels import capability_model_name
 
@@ -154,7 +155,10 @@ class RuntimeInferredProductModelBuilder:
         """用产品构成目录补齐运行时模型缺少的组件轮廓."""
         if catalog_model is None:
             return runtime_model
-        return self._merge_product_models(catalog_model, runtime_model)
+        return self._merge_product_models(
+            catalog_model,
+            without_catalog_covered_event_fallbacks(runtime_model, catalog_model),
+        )
 
     def _merge_product_models(
         self,
