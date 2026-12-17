@@ -16,6 +16,7 @@ from custom_components.yeelight_pro.const import (
     DEVICE_EVENT_TYPE,
 )
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
+from custom_components.yeelight_pro.entity_candidates import iter_device_entity_candidates
 
 
 @pytest.mark.asyncio
@@ -234,6 +235,43 @@ async def test_lan_key_event_routes_to_catalog_button_of_lan_built_panel(
     assert [event.component_id for event in events] == ["scene_panel_3"]
     assert [event.event_type for event in events] == ["click"]
     assert fired[0][ATTR_COMPONENT_ID] == "scene_panel_3"
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.asyncio
+async def test_lan_catalog_panel_keeps_six_buttons_after_prop_push_and_topology_refresh(
+    hass: HomeAssistant,
+) -> None:
+    """目录面板收到属性推送后再次刷新拓扑，事件组件仍应只有 scene_panel_1..6。"""
+    coordinator = YeelightProCoordinator(
+        hass=hass,
+        client=None,
+        house_id=12345,
+    )
+    topology = {
+        "id": 13815,
+        "method": "gateway_post.topology",
+        "nodes": [
+            {"id": 331917, "nt": 2, "type": 128, "n": "卧室面板", "ch_num": 6, "pid": 8391427},
+        ],
+    }
+    await coordinator.async_handle_lan_payload(topology)
+    await coordinator.async_handle_lan_payload(
+        {
+            "id": 13816,
+            "method": "gateway_post.prop",
+            "nodes": [{"id": 331917, "nt": 2, "params": {"bl": 80}}],
+        }
+    )
+    await coordinator.async_handle_lan_payload(topology)
+
+    event_component_ids = [
+        item.component_id
+        for item in iter_device_entity_candidates(coordinator.devices[331917])
+        if item.platform == "event"
+    ]
+
+    assert event_component_ids == [f"scene_panel_{index}" for index in range(1, 7)]
     await coordinator.async_shutdown()
 
 

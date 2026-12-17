@@ -15,11 +15,18 @@ from custom_components.yeelight_pro.entity_candidates import iter_device_entity_
 from custom_components.yeelight_pro.projector.event import project_events
 
 
-def _build(nodes: list[dict]) -> dict[int, dict]:
+def _build(nodes: list[dict], *, live_params: dict | None = None) -> dict[int, dict]:
+    """构建 LAN 设备载荷；live_params 模拟运行时状态回放的实时属性。"""
+
+    def _apply_runtime_overrides(payload: dict) -> dict:
+        if live_params:
+            payload["params"] = {**payload.get("params", {}), **live_params}
+        return payload
+
     return build_lan_topology_payloads(
         nodes,
         builder=DevicePayloadBuilder(),
-        apply_runtime_overrides=lambda payload: payload,
+        apply_runtime_overrides=_apply_runtime_overrides,
     ).devices
 
 
@@ -112,4 +119,41 @@ def test_lan_keeps_type_events_when_catalog_covers_only_some_of_them(
         {"name": "hold"},
         {"name": "release_after_hold"},
     ]
+    assert _event_component_ids(device) == ["scene_panel_3"]
+
+
+@pytest.mark.parametrize(
+    ("node", "expected"),
+    [
+        (
+            {"id": 1010, "nt": 2, "type": 128, "n": "卧室面板", "ch_num": 6, "pid": 8391427},
+            [f"scene_panel_{index}" for index in range(1, 7)],
+        ),
+        (
+            {"id": 1011, "nt": 2, "type": 128, "n": "书房面板", "ch_num": 4, "pid": 8980736},
+            [f"scene_panel_{index}" for index in range(1, 5)],
+        ),
+        (
+            {"id": 1012, "nt": 2, "type": 132, "n": "客厅旋钮", "ch_num": 1, "pid": 8653058},
+            ["knob_switch"],
+        ),
+    ],
+)
+def test_lan_catalog_events_gain_no_unindexed_component_after_live_props(
+    node: dict,
+    expected: list[str],
+) -> None:
+    """目录设备收到实时属性后重建模型，不应多出未编号的 scene_panel 事件组件。"""
+    device = _build([node], live_params={"bl": 80})[node["id"]]
+
+    assert _event_component_ids(device) == expected
+
+
+def test_lan_uncatalogued_panel_keeps_event_component_after_live_props() -> None:
+    """目录外面板收到实时属性后，LAN 合成的事件组件仍需保留。"""
+    device = _build(
+        [{"id": 1016, "nt": 2, "type": 128, "n": "客厅面板", "ch_num": 2}],
+        live_params={"bl": 80},
+    )[1016]
+
     assert _event_component_ids(device) == ["scene_panel_3"]

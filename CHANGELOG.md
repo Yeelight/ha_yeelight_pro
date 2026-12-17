@@ -35,6 +35,12 @@ All notable changes to the Yeelight Pro integration will be documented in this f
     cloud pushes, is kept for 15 seconds. The cloud can take up to about 10
     seconds to show a group change, and a poll in that time no longer
     switches the group back.
+- Stop catalogued scene panels in LAN mode from gaining one extra event
+  entity named `scene_panel事件`. After the gateway pushed a property and
+  then refreshed the topology, a 6-button panel showed 7 event entities and
+  a 4-button panel showed 5. Panels now keep one event entity per button.
+  An extra entity created by an earlier version stays in the entity
+  registry as unavailable; delete it from its settings.
 - Stop LAN Gateway Mode from recalculating the state of every entity when
   nothing changed. This made Home Assistant slow on homes with many
   devices, because each pass blocks the event loop:
