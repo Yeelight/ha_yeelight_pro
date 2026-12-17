@@ -243,3 +243,15 @@ CI/release 入口保留在 `.github/workflows/test.yaml`、`.github/workflows/va
 ## 许可证
 
 MIT License
+
+## 贡献者
+
+感谢所有通过 Pull Request 改进本集成的贡献者。
+
+| 贡献者 | 已合并的 PR |
+ --- | --- |
+| [@jackjinke](https://github.com/jackjinke) | [#3](https://github.com/Yeelight/ha_yeelight_pro/pull/3)、[#6](https://github.com/Yeelight/ha_yeelight_pro/pull/6)、[#7](https://github.com/Yeelight/ha_yeelight_pro/pull/7) |
+| [@chingyeowp](https://github.com/chingyeowp) | [#4](https://github.com/Yeelight/ha_yeelight_pro/pull/4)、[#9](https://github.com/Yeelight/ha_yeelight_pro/pull/9)、[#10](https://github.com/Yeelight/ha_yeelight_pro/pull/10)、[#11](https://github.com/Yeelight/ha_yeelight_pro/pull/11)、[#12](https://github.com/Yeelight/ha_yeelight_pro/pull/12)、[#13](https://github.com/Yeelight/ha_yeelight_pro/pull/13) |
+| [@axdlee](https://github.com/axdlee) | [#5](https://github.com/Yeelight/ha_yeelight_pro/pull/5) |
+
+欢迎新的贡献，提交 Pull Request 前请先阅读[开发](#开发)。

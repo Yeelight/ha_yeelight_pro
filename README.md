@@ -318,3 +318,16 @@ device data. Use sanitized fixtures for tests.
 ## License
 
 MIT License
+
+## Contributors
+
+Thanks to everyone who has improved this integration through pull requests.
+
+| Contributor | Merged pull requests |
+| --- | --- |
+| [@jackjinke](https://github.com/jackjinke) | [#3](https://github.com/Yeelight/ha_yeelight_pro/pull/3), [#6](https://github.com/Yeelight/ha_yeelight_pro/pull/6), [#7](https://github.com/Yeelight/ha_yeelight_pro/pull/7) |
+| [@chingyeowp](https://github.com/chingyeowp) | [#4](https://github.com/Yeelight/ha_yeelight_pro/pull/4), [#9](https://github.com/Yeelight/ha_yeelight_pro/pull/9), [#10](https://github.com/Yeelight/ha_yeelight_pro/pull/10), [#11](https://github.com/Yeelight/ha_yeelight_pro/pull/11), [#12](https://github.com/Yeelight/ha_yeelight_pro/pull/12), [#13](https://github.com/Yeelight/ha_yeelight_pro/pull/13) |
+| [@axdlee](https://github.com/axdlee) | [#5](https://github.com/Yeelight/ha_yeelight_pro/pull/5) |
+
+New contributions are welcome. Please read [Development](#development) before
+opening a pull request.
