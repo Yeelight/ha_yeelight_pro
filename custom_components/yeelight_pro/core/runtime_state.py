@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from copy import deepcopy
+from time import monotonic
 from types import MappingProxyType
 from typing import Any
 
 from ..utils import to_bool, to_int
 
+# 推送/HA 写入的值在此时长内优先于云端轮询；实测云端约 2 秒反映写入，余量覆盖轮询自身耗时。
+RUNTIME_OVERRIDE_GRACE_SECONDS = 10.0
+ONLINE_PARAM = "o"
 CanonicalRebuilder = Callable[[dict[str, Any]], None]
 PayloadSnapshot = list[tuple[dict[str, Any], dict[str, Any]]]
 SNAPSHOT_PAYLOAD_KEYS = (
@@ -25,6 +29,7 @@ class RuntimeStateStore:
 
     def __init__(self) -> None:
         self._overrides: dict[int, dict[str, Any]] = {}
+        self._written_at: dict[int, dict[str, float]] = {}
 
     @property
     def overrides(self) -> Mapping[int, Mapping[str, Any]]:
@@ -45,6 +50,31 @@ class RuntimeStateStore:
             online=overrides.get("online"),
         )
         return device
+
+    def poll_override_applier(self) -> Callable[[dict[str, Any]], dict[str, Any]]:
+        """返回本次云端轮询的覆盖应用函数，须在轮询开始时调用."""
+        settled_before = monotonic() - RUNTIME_OVERRIDE_GRACE_SECONDS
+
+        def _apply(device: dict[str, Any]) -> dict[str, Any]:
+            self._drop_settled(device, settled_before)
+            return self.apply_to_device(device)
+
+        return _apply
+
+    def _drop_settled(self, device: Mapping[str, Any], settled_before: float) -> None:
+        """丢弃已被本次云端轮询结果取代的覆盖."""
+        device_id: Any = device.get("id")
+        overrides = self._overrides.get(device_id)
+        if not overrides:
+            return
+        written_at = self._written_at[device_id]
+        params, polled = overrides.get("params"), device.get("params")
+        if isinstance(params, dict) and isinstance(polled, Mapping):
+            settled = [key for key in params if key in polled and written_at[key] < settled_before]
+            for key in settled:
+                del params[key]
+        if "online" in overrides and "online" in device and written_at[ONLINE_PARAM] < settled_before:
+            del overrides["online"]
 
     def store_update(
         self,
@@ -71,6 +101,7 @@ class RuntimeStateStore:
             override_params = {}
             overrides["params"] = override_params
         override_params.update(dict(params))
+        self._written_at.setdefault(device_id, {}).update(dict.fromkeys(params, monotonic()))
 
         online = online_from_params(params)
         if online is not None:
@@ -335,7 +366,7 @@ def merge_runtime_state_into_canonical_payload(
 
 def online_from_params(params: Mapping[str, Any]) -> bool | None:
     """从运行时 params 提取在线状态语义."""
-    return to_bool(params["o"], default=True) if "o" in params else None
+    return to_bool(params[ONLINE_PARAM], default=True) if ONLINE_PARAM in params else None
 
 
 def split_indexed_runtime_key(key: str) -> tuple[str | None, str]:

@@ -40,6 +40,17 @@ All notable changes to the Yeelight Pro integration will be documented in this f
   showed "off" until their next change or the next full state sync. A
   repeated room reply is now also ignored after a room has received state.
 
+### Fixed
+
+- Let the cloud poll correct a device state that changed outside Home
+  Assistant. Cloud and private deployment entries kept the last value that
+  Home Assistant sent or received by push until a restart. With live
+  updates off, a light switched off in the Yeelight app or at the wall
+  stayed "on" in Home Assistant. With live updates on, the same happened
+  after a missed push. A value sent or pushed in the last 10 seconds still
+  wins over the poll, because the cloud can take a few seconds to report
+  it. Properties the poll does not read keep their pushed value.
+
 ### Upgrade notes
 
 - Entities that are already registered keep their enabled or disabled

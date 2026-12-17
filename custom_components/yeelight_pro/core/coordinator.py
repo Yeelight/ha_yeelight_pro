@@ -179,8 +179,8 @@ class YeelightProCoordinator(
         client = self.client
 
         try:
+            apply_runtime_overrides = self._runtime_state.poll_override_applier()
             devices = await client.get_devices(self.house_id)
-
             gateways = await self._async_get_gateways(client)
 
             product_schemas = await self._async_get_product_schemas(
@@ -203,7 +203,7 @@ class YeelightProCoordinator(
                 devices=devices,
                 gateways=gateways,
                 product_schemas=product_schemas,
-                apply_runtime_overrides=self._runtime_state.apply_to_device,
+                apply_runtime_overrides=apply_runtime_overrides,
                 rooms=self.rooms,
                 areas=self.areas,
             )
