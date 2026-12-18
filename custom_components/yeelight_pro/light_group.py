@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 
 from homeassistant.components.light import (
@@ -16,6 +17,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
+from .core.group_rows import group_capability_keys, group_value_range
 from .entity_errors import raise_service_error
 from .house_metadata import house_device_info
 from .identity import entity_unique_id
@@ -38,8 +40,6 @@ class YeelightProGroupLight(CoordinatorEntity[YeelightProCoordinator], LightEnti
     _attr_has_entity_name = True
     _attr_icon = "mdi:lightbulb-group"
     _attr_supported_features = LightEntityFeature.TRANSITION
-    _attr_min_color_temp_kelvin = DEFAULT_MIN_COLOR_TEMP_KELVIN
-    _attr_max_color_temp_kelvin = DEFAULT_MAX_COLOR_TEMP_KELVIN
 
     def __init__(
         self,
@@ -112,12 +112,30 @@ class YeelightProGroupLight(CoordinatorEntity[YeelightProCoordinator], LightEnti
     @property
     def supported_color_modes(self) -> set[ColorMode]:
         """返回 HA 允许的灯组颜色模式集合。"""
-        return _supported_color_modes_from_params(self._group_params)
+        return _supported_color_modes_from_params(group_capability_keys(self._group))
 
     @property
     def color_mode(self) -> ColorMode:
         """返回当前灯组颜色模式。"""
-        return _color_mode_from_params(self._group_params)
+        return _color_mode_from_params(self._group_params, group_capability_keys(self._group))
+
+    @property
+    def min_color_temp_kelvin(self) -> int:
+        """返回灯组色温下限，云端给出规格范围时以其为准。"""
+        return self._color_temp_range[0]
+
+    @property
+    def max_color_temp_kelvin(self) -> int:
+        """返回灯组色温上限，云端给出规格范围时以其为准。"""
+        return self._color_temp_range[1]
+
+    @property
+    def _color_temp_range(self) -> tuple[int, int]:
+        """返回灯组色温范围，缺少云端规格时使用默认范围。"""
+        return group_value_range(self._group, "ct") or (
+            DEFAULT_MIN_COLOR_TEMP_KELVIN,
+            DEFAULT_MAX_COLOR_TEMP_KELVIN,
+        )
 
     @property
     def _group_params(self) -> dict[str, Any]:
@@ -134,7 +152,7 @@ class YeelightProGroupLight(CoordinatorEntity[YeelightProCoordinator], LightEnti
             params["l"] = int(round(brightness * 100 / 255))
         if ATTR_COLOR_TEMP_KELVIN in kwargs:
             params["ct"] = int(kwargs[ATTR_COLOR_TEMP_KELVIN])
-        if ATTR_RGB_COLOR in kwargs and "c" in self._group_params:
+        if ATTR_RGB_COLOR in kwargs and "c" in group_capability_keys(self._group):
             r, g, b = kwargs[ATTR_RGB_COLOR]
             params["c"] = (r << 16) | (g << 8) | b
         try:
@@ -158,8 +176,8 @@ class YeelightProGroupLight(CoordinatorEntity[YeelightProCoordinator], LightEnti
             raise_service_error("light.turn_off", err)
 
 
-def _supported_color_modes_from_params(params: dict[str, Any]) -> set[ColorMode]:
-    """根据灯组/节点当前参数证据推断 HA 颜色模式。"""
+def _supported_color_modes_from_params(params: Collection[str]) -> set[ColorMode]:
+    """根据灯组/节点支持的属性 ID（当前参数或规格）推断 HA 颜色模式。"""
     modes: set[ColorMode] = set()
     if "ct" in params:
         modes.add(ColorMode.COLOR_TEMP)
@@ -172,9 +190,14 @@ def _supported_color_modes_from_params(params: dict[str, Any]) -> set[ColorMode]
     return {ColorMode.ONOFF}
 
 
-def _color_mode_from_params(params: dict[str, Any]) -> ColorMode:
-    """解析当前灯光模式，优先使用易来 m 模式字段。"""
-    supported = _supported_color_modes_from_params(params)
+def _color_mode_from_params(
+    params: dict[str, Any],
+    capability_keys: Collection[str] | None = None,
+) -> ColorMode:
+    """解析当前灯光模式，优先使用易来 m 模式字段；能力集默认取自当前参数。"""
+    supported = _supported_color_modes_from_params(
+        params if capability_keys is None else capability_keys
+    )
     mode = to_int(params.get("m"))
     if mode == 1 and ColorMode.RGB in supported:
         return ColorMode.RGB

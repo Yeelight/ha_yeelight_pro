@@ -38,7 +38,7 @@ async def test_light_platform_adds_new_entities_after_refresh(mock_hass) -> None
     )
     listeners: list = []
 
-    def _add_listener(listener):
+    def _add_listener(listener, context=None):
         listeners.append(listener)
         return lambda: None
 
@@ -88,7 +88,7 @@ async def test_light_platform_adds_topology_node_entities_after_refresh(mock_has
     coordinator.get_device.return_value = None
     listeners: list = []
 
-    def _add_listener(listener):
+    def _add_listener(listener, context=None):
         listeners.append(listener)
         return lambda: None
 
@@ -151,7 +151,7 @@ async def test_fan_platform_adds_new_entities_after_refresh(mock_hass) -> None:
     )
     listeners: list = []
 
-    def _add_listener(listener):
+    def _add_listener(listener, context=None):
         listeners.append(listener)
         return lambda: None
 
@@ -203,7 +203,7 @@ async def test_event_platform_adds_multi_key_entities_after_refresh(mock_hass) -
     )
     listeners: list = []
 
-    def _add_listener(listener):
+    def _add_listener(listener, context=None):
         listeners.append(listener)
         return lambda: None
 

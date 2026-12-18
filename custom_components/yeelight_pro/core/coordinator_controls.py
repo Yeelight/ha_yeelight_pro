@@ -23,6 +23,7 @@ from .lan_control import (
     async_try_lan_toggle_device,
     lan_runtime_connected,
 )
+from .group_rows import GroupWriteHold
 from .runtime_state import (
     RuntimeStateStore,
     capture_loaded_payload_snapshot,
@@ -51,6 +52,7 @@ class _ControlCoordinator(Protocol):
     _device_payload_builder: DevicePayloadBuilder
     _lan_runtime: Any | None
     _runtime_state: RuntimeStateStore
+    _group_write_hold: GroupWriteHold
 
     def get_device(self, device_id: int | str) -> dict[str, Any] | None:
         """Return a device payload by id."""
@@ -124,7 +126,9 @@ class CoordinatorControlMixin:
             self.async_update_listeners({("device", str(normalized_device_id))})
             raise
 
-        _store_device_runtime_update(self, normalized_device_id, params)
+        if _store_device_runtime_update(self, normalized_device_id, params):
+            # 控制等待期间完成的轮询可能已把旧状态写回载荷。
+            self.async_update_listeners({("device", str(normalized_device_id))})
 
     async def async_action_device(
         self: _ControlCoordinator,
@@ -216,6 +220,8 @@ class CoordinatorControlMixin:
             )
 
         normalized_group_id = _normalized_device_id(group_id)
+        if normalized_group_id is not None:
+            self._group_write_hold.remember(normalized_group_id, params)
         if normalized_group_id is not None and merge_runtime_state_into_group_payloads(
             self.groups,
             group_id=normalized_group_id,
@@ -320,10 +326,10 @@ def _store_device_runtime_update(
     coordinator: _ControlCoordinator,
     device_id: int,
     params: Mapping[str, Any],
-) -> None:
-    """Persist a successful device update into the runtime override store."""
+) -> bool:
+    """Persist a successful device update; return whether loaded payloads changed."""
     runtime_data = coordinator.data if isinstance(coordinator.data, Mapping) else {}
-    coordinator._runtime_state.store_update(
+    return coordinator._runtime_state.store_update(
         device_id,
         params,
         devices=coordinator.devices,

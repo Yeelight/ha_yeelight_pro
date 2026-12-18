@@ -4,6 +4,8 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-17
+
 ### Changed
 
 - Register the advanced configuration and diagnostic entities of each device
@@ -19,6 +21,28 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ### Fixed
 
+- Show the real state of mesh light groups on cloud and private deployment
+  entries. The cloud sends each group's values in a list of properties, but
+  the integration only read a field the cloud does not send. Each poll
+  then cleared the group state: group lights showed off and the group
+  brightness and colour temperature numbers showed unknown, even after Home
+  Assistant or the LAN gateway had set them. Now:
+  - Group lights and numbers show the power, brightness, colour temperature
+    and online state that the cloud reports, including changes made outside
+    Home Assistant.
+  - Group lights offer the colour modes the cloud lists for the group, for
+    example colour temperature, instead of on/off only. The colour
+    temperature range of the light and of the number comes from the cloud.
+  - A group value that Home Assistant sends, or that the LAN gateway or
+    cloud pushes, is kept for 15 seconds. The cloud can take up to about 10
+    seconds to show a group change, and a poll in that time no longer
+    switches the group back.
+- Stop catalogued scene panels in LAN mode from gaining one extra event
+  entity named `scene_panel事件`. After the gateway pushed a property and
+  then refreshed the topology, a 6-button panel showed 7 event entities and
+  a 4-button panel showed 5. Panels now keep one event entity per button.
+  An extra entity created by an earlier version stays in the entity
+  registry as unavailable; delete it from its settings.
 - Stop LAN Gateway Mode from recalculating the state of every entity when
   nothing changed. This made Home Assistant slow on homes with many
   devices, because each pass blocks the event loop:
@@ -50,6 +74,20 @@ All notable changes to the Yeelight Pro integration will be documented in this f
   after a missed push. A value sent or pushed in the last 10 seconds still
   wins over the poll, because the cloud can take a few seconds to report
   it. Properties the poll does not read keep their pushed value.
+- Stop the cloud poll of cloud and private deployment entries from
+  recalculating the state of every entity when nothing changed. On a home
+  with 187 entities, each 30-second poll recalculated 182 of them and
+  blocked the event loop for about 160 ms:
+  - A poll now wakes only the entities of devices and mesh groups whose
+    data changed. A change to rooms, areas, the house, scenes, gateways or
+    the topology still wakes all entities, as does the first poll and a
+    poll that follows a failed one.
+  - The check for newly discovered entities runs only when the topology,
+    the options or a device changed. Before, each platform rebuilt every
+    candidate entity on every update.
+  - A topology frame from the LAN gateway that repeats the current
+    topology no longer triggers a full cloud refresh on entries that use
+    the gateway for local control.
 - Stop using Home Assistant APIs that current releases report as
   deprecated, so the integration keeps working when Home Assistant removes
   them in 2027. This covers the device registry calls used to sync
