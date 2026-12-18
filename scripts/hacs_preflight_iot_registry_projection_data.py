@@ -27,8 +27,13 @@ IOT_PROJECTION_CONTRACT_TEST_TOKENS: dict[str, dict[str, str]] = {
         "test_switch_light_component_projects_as_light": (
             "switch light component identity coverage"
         ),
-        "test_light_projection_preserves_gateway_via_device_info": (
-            "gateway via_device projection coverage"
+        "test_light_projection_leaves_gateway_link_to_registry_sync": (
+            "gateway link left out of entity device info coverage"
+        ),
+    },
+    "test_ha_registry_compat.py": {
+        "test_sub_device_links_to_its_gateway_in_the_same_pass": (
+            "gateway link written by registry sync coverage"
         ),
     },
     "test_projection_event_topology.py": {

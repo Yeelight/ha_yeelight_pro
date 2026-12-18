@@ -26,19 +26,29 @@ def house_name_from_data(entry_data: Mapping[str, Any] | None) -> str:
     return DEFAULT_HOUSE_NAME
 
 
-def house_device_info(coordinator: Any) -> DeviceInfo:
-    """返回家庭级辅助实体共享的 HA device_info。"""
+def house_device_fields(coordinator: Any) -> dict[str, Any]:
+    """Return the shared house device's identity and labels as a plain dict.
+
+    Integration code reads these fields directly. Home Assistant's ``DeviceInfo``
+    became a dataclass that can no longer be read like a dict, so only entities
+    get the wrapped form from :func:`house_device_info`.
+    """
     house_id = _text(getattr(coordinator, "house_id", None)) or "0"
     base_name = _coordinator_house_name(coordinator) or house_name_from_data(
         getattr(coordinator, "entry_data", None)
     )
     scope = coordinator_identity_scope(coordinator)
-    return DeviceInfo(
-        identifiers={(DOMAIN, scoped_house_identifier(scope, house_id))},
-        manufacturer="Yeelight",
-        model="Yeelight Pro 家庭",
-        name=base_name,
-    )
+    return {
+        "identifiers": {(DOMAIN, scoped_house_identifier(scope, house_id))},
+        "manufacturer": "Yeelight",
+        "model": "Yeelight Pro 家庭",
+        "name": base_name,
+    }
+
+
+def house_device_info(coordinator: Any) -> DeviceInfo:
+    """返回家庭级辅助实体交给 HA 的 device_info。"""
+    return DeviceInfo(**house_device_fields(coordinator))
 
 
 def house_name_from_choice(choices: Mapping[Any, str], house_id: Any) -> str:
@@ -80,6 +90,7 @@ def _text(value: Any) -> str | None:
 
 __all__ = [
     "friendly_house_name",
+    "house_device_fields",
     "house_device_info",
     "house_name_from_choice",
     "house_name_from_data",

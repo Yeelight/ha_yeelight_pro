@@ -12,7 +12,7 @@ Pro 家庭、设备、网关、情景和运行时诊断。它通过同一个配�
 - 已收录 HACS 默认仓库（HACS PR
   [#8516](https://github.com/hacs/default/pull/8516)，2026-07-31 合入）
 - 仍可在 HACS 中把本仓库添加为自定义集成仓库，提前体验未发布构建
-- HACS 元数据目标：HACS `2.0.0`，Home Assistant `2024.1.0`
+- HACS 元数据目标：HACS `2.0.0`，Home Assistant `2024.3.3`
 - 已验证测试和发布门禁：见 [docs/TEST_REPORT.md](docs/TEST_REPORT.md)
 - 启用的 Home Assistant 平台：11 个
 - 运行时平台：`binary_sensor`、`button`、`climate`、`cover`、`event`、
@@ -50,7 +50,7 @@ Yeelight Pro 已收录 HACS 默认仓库：打开 HACS，搜索 **Yeelight Pro**
 
 要求：
 
-- Home Assistant `2024.1.0` 或以上
+- Home Assistant `2024.3.3` 或以上
 - HACS `2.0.0` 或以上
 - 安装任何自定义集成前，先备份 Home Assistant
 

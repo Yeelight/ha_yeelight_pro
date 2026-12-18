@@ -111,7 +111,7 @@ def async_register_area_services(hass: HomeAssistant) -> None:
         created_area_count = 0
         skipped_count = 0
 
-        for device in device_registry.devices.values():
+        for device in _integration_devices(hass, device_registry):
             if not _is_yeelight_device(device):
                 continue
             if gateway_id and getattr(device, "via_device_id", None) != gateway_id:
@@ -220,6 +220,18 @@ def _area_name_for_device(device_name: str) -> str | None:
         if keyword in device_name:
             return area_name
     return None
+
+
+def _integration_devices(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+) -> list[dr.DeviceEntry]:
+    """Return the devices of every Yeelight Pro config entry, each once."""
+    devices: dict[str, dr.DeviceEntry] = {}
+    for config_entry in hass.config_entries.async_entries(DOMAIN):
+        for device in dr.async_entries_for_config_entry(device_registry, config_entry.entry_id):
+            devices[device.id] = device
+    return list(devices.values())
 
 
 def _is_yeelight_device(device: dr.DeviceEntry) -> bool:
