@@ -7,6 +7,7 @@ from typing import Any, Mapping
 
 from ..capabilities.platform_contract import platform_candidates_for_payload
 from ..capabilities.registry import product_model_from_catalog
+from ..converter.runtime_catalog_events import catalog_event_names
 from ..utils import to_bool, to_int, to_str
 from .device_payload import (
     DevicePayloadBuilder,
@@ -147,13 +148,7 @@ def _catalog_provides_events(
     model = product_model_from_catalog(pid)
     if model is None:
         return False
-    catalog_events = {
-        event.semantic or event.name
-        for component in model.components
-        if component.category == category
-        for event in component.events
-    }
-    return spec_events <= catalog_events
+    return spec_events <= catalog_event_names(model, category)
 
 
 def _params_for_node(
