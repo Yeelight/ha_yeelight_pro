@@ -9,6 +9,7 @@ from typing import Any
 
 from .client import YeelightProClient
 from .exceptions import AuthenticationError, safe_error_summary
+from .group_rows import cloud_group_row
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -43,12 +44,10 @@ async def async_fetch_auxiliary_data(
             house_id,
             current.rooms,
         ),
-        groups=await _fetch_list(
-            "groups",
-            client.get_groups,
-            house_id,
-            current.groups,
-        ),
+        groups=[
+            cloud_group_row(group) if isinstance(group, Mapping) else group
+            for group in await _fetch_list("groups", client.get_groups, house_id, current.groups)
+        ],
         houses=await _fetch_house_snapshot(
             client,
             house_id,

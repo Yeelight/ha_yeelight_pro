@@ -18,6 +18,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
+from .core.group_rows import group_value_range
 from .dynamic_entities import async_track_dynamic_entities
 from .entity_device_id import source_device_id
 from .entity_category import device_entity_enabled_by_default, ha_entity_category
@@ -232,6 +233,7 @@ class _YeelightProGroupNumber(CoordinatorEntity[YeelightProCoordinator], NumberE
     _entity_suffix: str
     _unique_kind: str
     _fallback_suffix: str
+    _param_key: str
 
     def __init__(
         self,
@@ -267,6 +269,24 @@ class _YeelightProGroupNumber(CoordinatorEntity[YeelightProCoordinator], NumberE
         return f"{base_name} {self._entity_suffix}"
 
     @property
+    def native_value(self) -> float | None:
+        """返回灯组当前数值."""
+        value = _group_param(self._coordinator, self._group_id, self._param_key)
+        return float(value) if isinstance(value, int | float) else None
+
+    @property
+    def native_min_value(self) -> float:
+        """返回下限，云端给出规格范围时以其为准."""
+        value_range = group_value_range(self._group, self._param_key)
+        return float(value_range[0]) if value_range else self._attr_native_min_value
+
+    @property
+    def native_max_value(self) -> float:
+        """返回上限，云端给出规格范围时以其为准."""
+        value_range = group_value_range(self._group, self._param_key)
+        return float(value_range[1]) if value_range else self._attr_native_max_value
+
+    @property
     def available(self) -> bool:
         """返回灯组数值实体是否可用."""
         if not super().available:
@@ -291,13 +311,8 @@ class YeelightProGroupBrightness(_YeelightProGroupNumber):
     _attr_icon = "mdi:brightness-6"
     _entity_suffix = "亮度"
     _unique_kind = "group_brightness"
+    _param_key = "l"
     _fallback_suffix = "brightness"
-
-    @property
-    def native_value(self) -> float | None:
-        """返回灯组当前亮度百分比."""
-        value = _group_param(self._coordinator, self._group_id, "l")
-        return float(value) if isinstance(value, int | float) else None
 
     async def async_set_native_value(self, value: float) -> None:
         """设置灯组亮度."""
@@ -322,13 +337,8 @@ class YeelightProGroupColorTemp(_YeelightProGroupNumber):
     _attr_icon = "mdi:thermometer"
     _entity_suffix = "色温"
     _unique_kind = "group_color_temp"
+    _param_key = "ct"
     _fallback_suffix = "color_temp"
-
-    @property
-    def native_value(self) -> float | None:
-        """返回灯组当前色温."""
-        value = _group_param(self._coordinator, self._group_id, "ct")
-        return float(value) if isinstance(value, int | float) else None
 
     async def async_set_native_value(self, value: float) -> None:
         """设置灯组色温."""

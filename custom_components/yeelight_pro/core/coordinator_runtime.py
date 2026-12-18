@@ -27,6 +27,7 @@ from .runtime_bridge import (
     property_updates_from_adapter,
 )
 from .lan_topology_payload import build_lan_topology_payloads
+from .group_rows import GroupWriteHold
 from .runtime_state import RuntimeStateStore, carry_runtime_state_into_nodes
 
 _LOGGER = logging.getLogger(__name__)
@@ -45,7 +46,9 @@ class _RuntimeCoordinator(Protocol):
     areas: list[dict[str, Any]]
     scenes: list[dict[str, Any]]
     _lan_topology_nodes: list[Any]
+    last_update_success: bool
     _runtime_state: RuntimeStateStore
+    _group_write_hold: GroupWriteHold
     _push_event_deduper: RuntimeEventDeduper
     last_push_property_summary: RuntimePropertyUpdateSummary
     last_push_event_count: int
@@ -118,13 +121,16 @@ class CoordinatorRuntimeMixin:
                 "LAN topology push received (%d nodes), updating coordinator state",
                 topology.node_count,
             )
-            if getattr(self, "client", None) is not None:
-                self.hass.async_create_task(self.async_refresh_from_lan_topology())
-                return []
             if _lan_topology_already_applied(self, payload):
-                # 每次重连网关都会重发拓扑；内容未变时跳过重建，避免唤醒全部
-                # 实体，也避免把灯组等节点的状态重置回拓扑快照。
+                # 每次重连网关都会重发拓扑；内容未变时跳过重建或云端刷新，避免
+                # 唤醒全部实体，也避免把灯组等节点的状态重置回拓扑快照。
                 _LOGGER.debug("LAN topology unchanged, skipping rebuild")
+                return []
+            if getattr(self, "client", None) is not None:
+                nodes = payload.get("nodes")
+                if isinstance(nodes, list):
+                    self._lan_topology_nodes = nodes
+                self.hass.async_create_task(self.async_refresh_from_lan_topology())
                 return []
             # 直接从拓扑消息提取设备和场景数据更新 coordinator
             _apply_lan_topology_to_coordinator(self, payload)
@@ -161,6 +167,9 @@ class CoordinatorRuntimeMixin:
         """由 LAN 拓扑推送触发的延迟刷新，避免频繁请求。"""
         await asyncio.sleep(2)  # 合并连续拓扑变更
         await self._async_refresh_coordinator_data()
+        if not self.last_update_success:
+            # 云端刷新失败时忘记这份拓扑，网关重发同一拓扑时会再次刷新。
+            self._lan_topology_nodes = []
 
     async def _async_refresh_coordinator_data(self: _RuntimeCoordinator) -> None:
         """触发 coordinator 数据刷新（由子类实现）。"""
@@ -173,7 +182,9 @@ def _lan_topology_already_applied(
     coordinator: _RuntimeCoordinator,
     payload: Mapping[str, Any],
 ) -> bool:
-    """Return whether this topology frame repeats the one already applied.
+    """Return whether this frame repeats the last topology applied or being refreshed.
+
+    云端条目在刷新前就记录拓扑，以合并延迟期间的重复帧；刷新失败时会清除记录。
 
     空拓扑不算重复：首个拓扑即使为空也要应用一次。
     """
@@ -342,6 +353,7 @@ def _runtime_bridge(coordinator: _RuntimeCoordinator) -> RuntimePayloadBridge:
         gateways=coordinator.gateways,
         data=runtime_data,
         groups=coordinator.groups,
+        group_write_hold=coordinator._group_write_hold,
         rooms=coordinator.rooms,
         areas=coordinator.areas,
         houses=coordinator.houses,
