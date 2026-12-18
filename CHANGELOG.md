@@ -52,6 +52,20 @@ All notable changes to the Yeelight Pro integration will be documented in this f
   after a missed push. A value sent or pushed in the last 10 seconds still
   wins over the poll, because the cloud can take a few seconds to report
   it. Properties the poll does not read keep their pushed value.
+- Stop the cloud poll of cloud and private deployment entries from
+  recalculating the state of every entity when nothing changed. On a home
+  with 187 entities, each 30-second poll recalculated 182 of them and
+  blocked the event loop for about 160 ms:
+  - A poll now wakes only the entities of devices and mesh groups whose
+    data changed. A change to rooms, areas, the house, scenes, gateways or
+    the topology still wakes all entities, as does the first poll and a
+    poll that follows a failed one.
+  - The check for newly discovered entities runs only when the topology,
+    the options or a device changed. Before, each platform rebuilt every
+    candidate entity on every update.
+  - A topology frame from the LAN gateway that repeats the current
+    topology no longer triggers a full cloud refresh on entries that use
+    the gateway for local control.
 
 ### Upgrade notes
 
