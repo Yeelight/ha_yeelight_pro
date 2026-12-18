@@ -16,6 +16,7 @@ from custom_components.yeelight_pro.const import (
     DEVICE_EVENT_TYPE,
 )
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -27,6 +28,7 @@ async def test_coordinator_dispatches_smoke_alarm_push_event(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         311931214: {
@@ -89,6 +91,7 @@ async def test_coordinator_keeps_name_only_smoke_alarm_on_push_event_component(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         311931214: {

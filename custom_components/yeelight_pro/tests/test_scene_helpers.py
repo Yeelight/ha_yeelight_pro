@@ -10,12 +10,14 @@ from custom_components.yeelight_pro.button import (
     YeelightProSceneButton,
     _iter_button_entities,
 )
-from custom_components.yeelight_pro.const import DEFAULT_HOUSE_NAME, DOMAIN
+from custom_components.yeelight_pro.const import DOMAIN
 from custom_components.yeelight_pro.identity import (
     entry_identity_scope,
     scoped_entity_unique_id,
     scoped_house_identifier,
 )
+
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_scene_buttons_accept_scene_id_alias() -> None:
@@ -63,6 +65,7 @@ def test_scene_button_uses_house_device_info_when_gateways_exist() -> None:
     """场景按钮属于家庭级动作，不应透传网关 raw device_info。"""
     coordinator = MagicMock()
     coordinator.entry_data = {}
+    coordinator.localizer = CHINESE_LOCALIZER
     coordinator.house_id = 42
     coordinator.houses = []
     coordinator.get_gateway_devices.return_value = {
@@ -91,7 +94,7 @@ def test_scene_button_uses_house_device_info_when_gateways_exist() -> None:
         "identifiers": {(DOMAIN, scoped_house_identifier(scope, 42))},
         "manufacturer": "Yeelight",
         "model": "Yeelight Pro 家庭",
-        "name": DEFAULT_HOUSE_NAME,
+        "name": "易来家庭",
     }
     assert "default_name" not in device_info
 

@@ -12,6 +12,7 @@ from custom_components.yeelight_pro.core.property_hydration import (
 )
 from custom_components.yeelight_pro.entity_candidates import iter_device_entity_candidates
 from custom_components.yeelight_pro.projector.light import project_lights
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -46,7 +47,7 @@ async def test_hydration_accepts_list_shaped_multi_node_response() -> None:
         ("event", "contact_sensor"),
         ("sensor", "battery"),
     }
-    assert project_lights(device, domain="yeelight_pro") == []
+    assert project_lights(device, domain="yeelight_pro", localizer=CHINESE_LOCALIZER) == []
 
 
 @pytest.mark.asyncio
@@ -82,7 +83,7 @@ async def test_hydration_accepts_nested_list_row_multi_node_response() -> None:
         ("sensor", "illuminance"),
         ("sensor", "battery"),
     }
-    assert project_lights(device, domain="yeelight_pro") == []
+    assert project_lights(device, domain="yeelight_pro", localizer=CHINESE_LOCALIZER) == []
 
 
 async def _hydrated_device(
@@ -97,7 +98,7 @@ async def _hydrated_device(
         house_id=429392,
         devices=[{"id": device_id, "name": name, "category": "light"}],
     )
-    data, _gateways = DevicePayloadBuilder().build_runtime_payloads(
+    data, _gateways = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER).build_runtime_payloads(
         devices=[hydrated],
         gateways=[],
         product_schemas={},
@@ -110,5 +111,5 @@ def _candidate_keys(device: dict) -> set[tuple[str, str | None]]:
     """Return platform/component pairs projected for one device."""
     return {
         (item.platform, item.component_id)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     }

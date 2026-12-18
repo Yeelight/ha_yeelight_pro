@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from custom_components.yeelight_pro.core.device_payload import DevicePayloadBuilder
 from custom_components.yeelight_pro.entity_candidates import iter_device_entity_candidates
+from .localization_helpers import CHINESE_LOCALIZER, chinese_model
 
 
 def test_runtime_payloads_use_product_catalog_for_pid_only_device_metadata() -> None:
     """只有易来 pid 时，设备详情应显示官方产品型号和组件轮廓."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[
@@ -31,7 +32,7 @@ def test_runtime_payloads_use_product_catalog_for_pid_only_device_metadata() -> 
     assert device["iot_category"] == "relay_switch"
     assert device["model_id"] == "YL-854018"
     assert device_info["name"] == "双键开关"
-    assert device_info["model"] == "公开产品（无线开关通道）"
+    assert chinese_model(device_info) == "公开产品（无线开关通道）"
     assert device_info["model_id"] == "YL-854018"
     assert device_info["suggested_area"] == "客厅"
     components = device["ha_device_instance"]["components"]
@@ -44,7 +45,7 @@ def test_runtime_payloads_use_product_catalog_for_pid_only_device_metadata() -> 
 
 def test_pid_only_single_channel_products_get_friendly_entity_names() -> None:
     """官方单键/单路产品也必须显示通道语义，不能留空或裸数字。"""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[
@@ -68,11 +69,11 @@ def test_pid_only_single_channel_products_get_friendly_entity_names() -> None:
 
     switch_candidates = {
         (item.platform, item.component_id): item.name
-        for item in iter_device_entity_candidates(data[85401701])
+        for item in iter_device_entity_candidates(data[85401701], localizer=CHINESE_LOCALIZER)
     }
     panel_candidates = {
         (item.platform, item.component_id): item.name
-        for item in iter_device_entity_candidates(data[839065901])
+        for item in iter_device_entity_candidates(data[839065901], localizer=CHINESE_LOCALIZER)
     }
 
     assert switch_candidates[("switch", "switch")] == "回路 1"
@@ -81,7 +82,7 @@ def test_pid_only_single_channel_products_get_friendly_entity_names() -> None:
 
 def test_runtime_payloads_normalize_scientific_product_pid_for_catalog_metadata() -> None:
     """OpenAPI/CSV 风格科学计数法 pid 应命中产品构成目录."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[
@@ -101,13 +102,13 @@ def test_runtime_payloads_normalize_scientific_product_pid_for_catalog_metadata(
     device_info = device["ha_device_instance"]["device_info"]
     assert device["pid"] == 17000001
     assert device["model_id"] == "YL-17000001"
-    assert device_info["model"] == "公开产品（网关）"
+    assert chinese_model(device_info) == "公开产品（网关）"
     assert device_info["model_id"] == "YL-17000001"
 
 
 def test_runtime_payloads_project_mixed_catalog_components_from_pid() -> None:
     """混合组件产品应按易来产品构成投影，不被云端粗 category=light 污染."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[
@@ -126,7 +127,7 @@ def test_runtime_payloads_project_mixed_catalog_components_from_pid() -> None:
     )
 
     device = data[150937801]
-    candidates = list(iter_device_entity_candidates(device))
+    candidates = list(iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER))
     components = device["ha_device_instance"]["components"]
 
     assert device["model_id"] == "YL-1509378"
@@ -162,7 +163,7 @@ def test_runtime_payloads_project_mixed_catalog_components_from_pid() -> None:
 
 def test_pid_only_contact_sensor_projects_one_official_entity_set() -> None:
     """只有 pid/category 时，应按产品目录生成一组门磁实体，不能重复组件。"""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[
@@ -183,11 +184,11 @@ def test_pid_only_contact_sensor_projects_one_official_entity_set() -> None:
     device = data[852249601]
     candidates = {
         (item.platform, item.component_id)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     }
 
     assert device["iot_category"] == "contact_sensor"
-    assert device["device_info"]["model"] == "公开产品（接触式传感器）"
+    assert chinese_model(device["device_info"]) == "公开产品（接触式传感器）"
     assert [
         component["component_id"]
         for component in device["ha_device_instance"]["components"]
@@ -204,7 +205,7 @@ def test_pid_only_contact_sensor_projects_one_official_entity_set() -> None:
 
 def test_pid_only_mixed_input_device_projects_component_capabilities() -> None:
     """混合输入产品必须按组件能力生成实体，不能被云端粗 category=light 覆盖."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[
@@ -223,7 +224,7 @@ def test_pid_only_mixed_input_device_projects_component_capabilities() -> None:
     device = data[1700000501]
     candidates = {
         (item.platform, item.component_id)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     }
 
     assert device["iot_category"] == "light_sensor"
@@ -240,7 +241,7 @@ def test_pid_only_mixed_input_device_projects_component_capabilities() -> None:
 
 def test_runtime_capabilities_override_conflicting_product_catalog_components() -> None:
     """实时属性证明设备类别时，冲突 pid 目录不能继续生成错误开关实体."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[
@@ -281,14 +282,14 @@ def test_runtime_capabilities_override_conflicting_product_catalog_components() 
     device = data[85401802]
     candidates = {
         (item.platform, item.component_id)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     }
 
     assert device["iot_category"] == "light_sensor"
     assert device["ha_product_model"]["schema_version"] == "runtime-v1"
     assert device["ha_product_model"]["product"]["model_id"] == "YL-854018"
-    assert device["ha_product_model"]["product"]["model"] == "照度传感器"
-    assert device["device_info"]["model"] == "照度传感器"
+    assert device["ha_product_model"]["product"]["model"] == "model_light_sensor"
+    assert chinese_model(device["device_info"]) == "照度传感器"
     assert [
         component["component_id"]
         for component in device["ha_device_instance"]["components"]
@@ -301,7 +302,7 @@ def test_runtime_capabilities_override_conflicting_product_catalog_components() 
 
 def test_contact_runtime_capabilities_override_conflicting_product_catalog_components() -> None:
     """门磁属性与产品目录冲突时，以 dc/alm 能力为准，不残留开关候选."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[
@@ -334,13 +335,13 @@ def test_contact_runtime_capabilities_override_conflicting_product_catalog_compo
     device = data[85401803]
     candidates = {
         (item.platform, item.component_id)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     }
 
     assert device["iot_category"] == "contact_sensor"
     assert device["ha_product_model"]["product"]["model_id"] == "YL-854018"
-    assert device["ha_product_model"]["product"]["model"] == "门磁传感器"
-    assert device["device_info"]["model"] == "门磁传感器"
+    assert device["ha_product_model"]["product"]["model"] == "model_door_sensor"
+    assert chinese_model(device["device_info"]) == "门磁传感器"
     assert [
         component["component_id"]
         for component in device["ha_device_instance"]["components"]
@@ -354,7 +355,7 @@ def test_contact_runtime_capabilities_override_conflicting_product_catalog_compo
 
 def test_pid_only_metadata_product_does_not_become_gateway_from_global_component() -> None:
     """只有基础全局组件时不能用 cpt/o 等诊断属性猜成网关品类."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[
@@ -376,5 +377,5 @@ def test_pid_only_metadata_product_does_not_become_gateway_from_global_component
     assert device["ha_product_model"]["product"]["categories"] == []
     assert [
         (item.platform, item.component_id)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     ] == []

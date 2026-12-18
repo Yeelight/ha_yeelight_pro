@@ -7,6 +7,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.yeelight_pro.event import YeelightProEventEntity
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def _event_device(events: list[dict]) -> dict:
@@ -111,6 +112,7 @@ async def test_event_entity_isolates_multiple_entries_with_same_device_id(
         house_id=0,
         entry_data={"connection_mode": "lan", "lan_gateway_ip": "192.168.1.10"},
         entry_id="entry-a",
+        localizer=CHINESE_LOCALIZER,
     )
     coord_a.devices = {228215: payload}
     coord_a.data = coord_a.devices
@@ -120,6 +122,7 @@ async def test_event_entity_isolates_multiple_entries_with_same_device_id(
         house_id=0,
         entry_data={"connection_mode": "lan", "lan_gateway_ip": "192.168.1.20"},
         entry_id="entry-b",
+        localizer=CHINESE_LOCALIZER,
     )
     coord_b.devices = {228215: payload}
     coord_b.data = coord_b.devices

@@ -9,6 +9,7 @@ from custom_components.yeelight_pro.projector.property_controls import (
 )
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_unknown_schema_writable_metadata_does_not_project_auxiliary_controls() -> None:
@@ -56,9 +57,9 @@ def test_unknown_schema_writable_metadata_does_not_project_auxiliary_controls() 
         },
     ]
 
-    assert project_number_controls(payload, domain=DOMAIN) == []
-    assert project_select_controls(payload, domain=DOMAIN) == []
-    assert project_switch_controls(payload, domain=DOMAIN) == []
+    assert project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_select_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_switch_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_component_labels_do_not_hide_documented_auxiliary_controls() -> None:
@@ -86,7 +87,7 @@ def test_component_labels_do_not_hide_documented_auxiliary_controls() -> None:
         }
     ]
 
-    switches = project_switch_controls(payload, domain=DOMAIN)
+    switches = project_switch_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [item.component_id for item in switches] == ["vendor_controls_blp_switch"]
 
@@ -111,4 +112,4 @@ def test_incomplete_number_range_does_not_project_auxiliary_control() -> None:
         }
     ]
 
-    assert project_number_controls(payload, domain=DOMAIN) == []
+    assert project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []

@@ -239,6 +239,21 @@ def test_strings_json_and_services_yaml_use_english_source() -> None:
     )
 
 
+def test_exception_messages_share_placeholders_across_languages() -> None:
+    """每条 exceptions 文案在三份翻译里必须使用同一组占位符."""
+    payloads = _translation_payloads()
+    keys = set(payloads[0]["exceptions"])
+    assert keys
+    for payload in payloads:
+        assert set(payload["exceptions"]) == keys
+    for key in keys:
+        placeholder_sets = [
+            set(re.findall(r"{([^{}]+)}", payload["exceptions"][key]["message"]))
+            for payload in payloads
+        ]
+        assert placeholder_sets[0] == placeholder_sets[1] == placeholder_sets[2], key
+
+
 def test_selector_option_keys_pass_hassfest_key_rule() -> None:
     """hassfest 拒绝以 - 或 _ 开头/结尾的 selector option 翻译键."""
     valid_key = re.compile(r"^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$")

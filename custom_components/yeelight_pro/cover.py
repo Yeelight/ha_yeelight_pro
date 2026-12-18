@@ -5,7 +5,6 @@ from typing import Any
 from homeassistant.components.cover import CoverEntity, CoverEntityFeature
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -15,12 +14,12 @@ from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .dynamic_entities import async_track_dynamic_entities
 from .entity_device_id import source_device_id
-from .entity_errors import raise_service_error
+from .entity_english_id import DeviceEnglishEntityId
+from .entity_errors import raise_service_error, translated_error
 from .identity import device_entity_unique_id
 from .projector.cover import HACoverProjection, project_covers
 
 _LOGGER = logging.getLogger(__name__)
-ERROR_COVER_PROJECTION_UNAVAILABLE = "无法解析窗帘投影"
 _COVER_BASE_FEATURES = (
     CoverEntityFeature.OPEN
     | CoverEntityFeature.CLOSE
@@ -52,7 +51,7 @@ def _iter_cover_entities(coordinator: YeelightProCoordinator) -> list["YeelightP
     covers: list[YeelightProCover] = []
     for device_key, device_data in coordinator.data.items():
         device_id = source_device_id(device_key, device_data)
-        projections = project_covers(device_data, domain=DOMAIN)
+        projections = project_covers(device_data, domain=DOMAIN, localizer=coordinator.localizer)
         _LOGGER.debug(
             "Cover candidates projected: device_id=%s projection_count=%d "
             "component_ids=%s",
@@ -71,7 +70,9 @@ def _iter_cover_entities(coordinator: YeelightProCoordinator) -> list["YeelightP
     return covers
 
 
-class YeelightProCover(CoordinatorEntity[YeelightProCoordinator], CoverEntity):
+class YeelightProCover(
+    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], CoverEntity
+):
     """Representation of a Yeelight Pro Cover."""
 
     def __init__(
@@ -103,7 +104,7 @@ class YeelightProCover(CoordinatorEntity[YeelightProCoordinator], CoverEntity):
         device = self.coordinator.get_device(self._device_id)
         if device is None:
             return None
-        projections = project_covers(device, domain=DOMAIN)
+        projections = project_covers(device, domain=DOMAIN, localizer=self.coordinator.localizer)
         if self._component_id is None:
             return projections[0] if projections else None
         return next(
@@ -117,7 +118,7 @@ class YeelightProCover(CoordinatorEntity[YeelightProCoordinator], CoverEntity):
         projection = self._projection
         if projection is not None:
             return projection.name
-        return "窗帘"
+        return self.coordinator.localizer.text("entity_curtain")
 
     @property
     def available(self) -> bool:
@@ -238,7 +239,7 @@ class YeelightProCover(CoordinatorEntity[YeelightProCoordinator], CoverEntity):
                 self._component_id,
                 "projection_unavailable",
             )
-            raise HomeAssistantError(ERROR_COVER_PROJECTION_UNAVAILABLE)
+            raise translated_error("cover_projection_unavailable")
 
         try:
             await self.coordinator.async_action_device(
@@ -260,7 +261,7 @@ class YeelightProCover(CoordinatorEntity[YeelightProCoordinator], CoverEntity):
                 action,
                 "projection_unavailable",
             )
-            raise HomeAssistantError(ERROR_COVER_PROJECTION_UNAVAILABLE)
+            raise translated_error("cover_projection_unavailable")
 
         target = max(0, min(100, int(position)))
         key = projection.target_position_key
@@ -290,7 +291,7 @@ class YeelightProCover(CoordinatorEntity[YeelightProCoordinator], CoverEntity):
                 action,
                 "projection_unavailable",
             )
-            raise HomeAssistantError(ERROR_COVER_PROJECTION_UNAVAILABLE)
+            raise translated_error("cover_projection_unavailable")
 
         target_percent = max(0, min(100, int(tilt)))
         target_angle = round(target_percent * 180 / 100)

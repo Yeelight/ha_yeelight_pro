@@ -14,6 +14,9 @@ from custom_components.yeelight_pro.capabilities.product_catalog import (
 from custom_components.yeelight_pro.capabilities.product_catalog_data import (
     IOT_PRODUCT_SPECS,
 )
+from custom_components.yeelight_pro.projector.property_control_names import property_label
+
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 IOT_DOCS = Path(__file__).resolve().parents[3] / "docs" / "iot"
@@ -226,7 +229,7 @@ def test_registry_product_model_from_catalog_keeps_mixed_component_identity() ->
 
 
 def test_registry_product_model_uses_iot_property_display_names() -> None:
-    """产品目录生成的 canonical 属性名应使用易来中文描述."""
+    """产品目录生成的属性在中文系统上显示易来中文描述."""
     registry = iot_registry()
 
     model = registry.product_model_from_catalog(262146)
@@ -236,7 +239,9 @@ def test_registry_product_model_uses_iot_property_display_names() -> None:
         for item in model.components
         if any(prop.prop_id == "dd" for prop in item.properties)
     )
-    labels = {prop.prop_id: prop.name for prop in component.properties}
+    labels = {
+        prop.prop_id: property_label(prop, CHINESE_LOCALIZER) for prop in component.properties
+    }
     semantics = {prop.prop_id: prop.semantic for prop in component.properties}
 
     assert labels["dd"] == "默认渐变时长"

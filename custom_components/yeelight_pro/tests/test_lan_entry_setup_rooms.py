@@ -46,6 +46,7 @@ def _lan_entry(hass: HomeAssistant, entry_id: str, **extra_data) -> ConfigEntry:
 @pytest.mark.asyncio
 async def test_lan_entry_waits_for_late_room_reply_before_watching_topology(
     hass: HomeAssistant,
+    enable_custom_integrations: None,
 ) -> None:
     """房间回应晚于属性同步到达时，setup 应先等到它，避免每次启动都报拓扑变化。"""
     entry = _lan_entry(hass, "lan_entry_rooms")
@@ -113,6 +114,7 @@ async def test_lan_entry_waits_for_late_room_reply_before_watching_topology(
 @pytest.mark.asyncio
 async def test_wifi_panel_lan_entry_does_not_wait_for_rooms(
     hass: HomeAssistant,
+    enable_custom_integrations: None,
 ) -> None:
     """WiFi 全面屏协议没有房间请求，setup 不应等待房间回应超时。"""
     entry = _lan_entry(hass, "lan_entry_panel", **{CONF_LAN_GATEWAY_PRODUCT_ID: 2})

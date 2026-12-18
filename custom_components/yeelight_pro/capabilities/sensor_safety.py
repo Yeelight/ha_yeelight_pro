@@ -6,7 +6,6 @@ from typing import Any
 
 from .models import IoTPropertySpec
 from .platform_contract_data import READ_ONLY_BOOL_BINARY_PROPS
-from .registry import normalize_alias_key
 
 SAFE_SCALAR_SENSOR_TYPES = frozenset({
     "bool",
@@ -22,22 +21,29 @@ SAFE_SCALAR_SENSOR_TYPES = frozenset({
     "uint16",
     "uint32",
 })
-SENSITIVE_SENSOR_TOKENS = frozenset({
-    "bind_key",
-    "device_key",
-    "did",
-    "domain",
-    "external_ip",
-    "info",
+SENSITIVE_SENSOR_PROPS = frozenset({
+    "deviceKey",
+    "eip",
+    "hr_login",
+    "hrbk",
+    "hrdm",
     "ip",
-    "key",
-    "login",
+    "keys_visible",
+    "ltk",
     "mac",
-    "password",
+    "mei_did",
+    "mei_info",
+    "mei_login",
+    "meibk",
+    "mibk",
+    "micd",
+    "midk",
+    "miid",
+    "mimac",
+    "mp_keys",
     "psk",
-    "remote_management",
+    "rmt",
     "ssid",
-    "token",
 })
 APP_INTERNAL_PROPS = frozenset({"3rdPartySyncBitmask", "icon", "io", "io_type", "name"})
 MAIN_ENTITY_SENSOR_EXCLUDED_PROPS = frozenset({
@@ -71,10 +77,9 @@ def safe_registry_sensor_property(prop: str, spec: IoTPropertySpec | None) -> bo
         return False
     if prop in MAIN_ENTITY_SENSOR_EXCLUDED_PROPS or prop in READ_ONLY_BOOL_BINARY_PROPS:
         return False
-    if not _safe_scalar_type(spec.data_type):
+    if prop in SENSITIVE_SENSOR_PROPS:
         return False
-    normalized = normalize_alias_key(f"{prop} {spec.full_name} {spec.description or ''}")
-    return not any(token in normalized for token in SENSITIVE_SENSOR_TOKENS)
+    return _safe_scalar_type(spec.data_type)
 
 
 def _safe_scalar_type(value: Any) -> bool:
@@ -86,6 +91,6 @@ __all__ = [
     "APP_INTERNAL_PROPS",
     "MAIN_ENTITY_SENSOR_EXCLUDED_PROPS",
     "SAFE_SCALAR_SENSOR_TYPES",
-    "SENSITIVE_SENSOR_TOKENS",
+    "SENSITIVE_SENSOR_PROPS",
     "safe_registry_sensor_property",
 ]

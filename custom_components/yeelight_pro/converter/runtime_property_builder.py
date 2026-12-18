@@ -6,6 +6,7 @@ from typing import Any, Mapping
 
 from ..canonical.models import PropertyModel, ValueItemModel, ValueRangeModel
 from ..capabilities.registry import property_spec
+from ..localization import runtime_property_key
 from .openapi_properties import openapi_runtime_properties
 from .runtime_templates import RUNTIME_PROPERTY_TEMPLATES
 
@@ -64,10 +65,9 @@ def build_runtime_property_model(
         return _registry_runtime_property_model(prop_id)
 
     value_range = template.get("value_range")
-    spec = property_spec(prop_id)
     return PropertyModel(
         prop_id=prop_id,
-        name=template.get("name") or (spec.display_name if spec is not None else None),
+        label_key=runtime_property_key(prop_id),
         kind=template.get("kind"),
         property_type=template.get("property_type"),
         format=template.get("format"),
@@ -92,8 +92,6 @@ def _registry_runtime_property_model(prop_id: str) -> PropertyModel | None:
         return None
     return PropertyModel(
         prop_id=spec.prop,
-        name=spec.display_name,
-        desc=spec.description,
         semantic=spec.full_name,
         kind="control" if spec.writable else "state",
         property_type="config" if spec.category == "config" else "apply",
@@ -101,10 +99,7 @@ def _registry_runtime_property_model(prop_id: str) -> PropertyModel | None:
         unit=spec.unit,
         access=_registry_access(spec),
         value_range=_registry_value_range(spec.value_range),
-        value_list=[
-            ValueItemModel(code=str(code), desc=str(label))
-            for code, label in spec.value_list.items()
-        ],
+        value_list=[ValueItemModel(code=code) for code in spec.value_list],
     )
 
 

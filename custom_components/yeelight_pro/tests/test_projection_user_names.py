@@ -4,6 +4,7 @@ from __future__ import annotations
 from custom_components.yeelight_pro.projector.sensor import project_sensors
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_user_name_does_not_enable_unknown_sensor_projection() -> None:
@@ -20,6 +21,6 @@ def test_user_name_does_not_enable_unknown_sensor_projection() -> None:
     device["ha_device_instance"]["name"] = "玄关情景面板"
     device["hide_unknown_entities"] = False
 
-    projections = project_sensors(device, domain=DOMAIN)
+    projections = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert projections == []

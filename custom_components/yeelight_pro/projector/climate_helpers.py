@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from homeassistant.components.climate import HVACMode
+from homeassistant.components.climate import FAN_HIGH, FAN_LOW, FAN_MEDIUM, HVACMode
 
 from ..canonical.models import ComponentModel
+from ..localization import Localizer
 from ..utils import to_int, to_str
 from .common import state_value as projector_state_value
 
@@ -18,10 +19,10 @@ AC_MODE_TO_HVAC: dict[int, HVACMode] = {
 HVAC_TO_AC_MODE: dict[HVACMode, int] = {
     mode: raw for raw, mode in AC_MODE_TO_HVAC.items()
 }
-AC_FAN_LABELS: dict[int, str] = {
-    1: "高",
-    2: "中",
-    4: "低",
+HA_FAN_MODE_BY_ACF: dict[int, str] = {
+    1: FAN_HIGH,
+    2: FAN_MEDIUM,
+    4: FAN_LOW,
 }
 CLIMATE_PROPERTY_PROPS = frozenset({
     "acp",
@@ -92,12 +93,14 @@ def climate_raw_mode_for_hvac(hvac_mode: HVACMode) -> int | None:
     return HVAC_TO_AC_MODE.get(hvac_mode)
 
 
-def climate_fan_mode(state: Mapping[str, Any], fan_key: str | None) -> str | None:
-    """Project Yeelight AC fan speed to a Home Assistant fan mode label."""
+def climate_fan_mode(
+    state: Mapping[str, Any], fan_key: str | None, *, localizer: Localizer
+) -> str | None:
+    """Project Yeelight AC fan speed to a Home Assistant fan mode."""
     raw = to_int(state_value(state, fan_key)) if fan_key else None
     if raw is None:
         return None
-    return climate_fan_label(raw)
+    return climate_fan_label(raw, localizer)
 
 
 def state_value(state: Mapping[str, Any], control_or_state_key: str | None) -> Any:
@@ -118,32 +121,35 @@ def climate_fan_modes(
     schema_component: ComponentModel | None,
     *,
     fan_key: str | None,
+    localizer: Localizer,
 ) -> list[str]:
-    """Return available fan mode labels from schema/range or documented defaults."""
+    """Return available fan modes from schema/range or documented defaults."""
     if fan_key is None:
         return []
 
     values = _schema_fan_values(schema_component)
     if not values:
-        values = sorted(AC_FAN_LABELS)
-    return [climate_fan_label(value) for value in values]
+        values = sorted(HA_FAN_MODE_BY_ACF)
+    return [climate_fan_label(value, localizer) for value in values]
 
 
 def climate_fan_mode_values(
     schema_component: ComponentModel | None,
+    *,
+    localizer: Localizer,
 ) -> dict[str, int]:
-    """Return label-to-raw fan speed values."""
+    """Return fan-mode-to-raw fan speed values."""
     values = _schema_fan_values(schema_component)
     if not values:
-        values = sorted(AC_FAN_LABELS)
-    return {climate_fan_label(value): value for value in values}
+        values = sorted(HA_FAN_MODE_BY_ACF)
+    return {climate_fan_label(value, localizer): value for value in values}
 
 
 def climate_raw_fan_for_mode(
     fan_mode: str,
     fan_mode_values: Mapping[str, int],
 ) -> int | None:
-    """Return Yeelight raw acf value for a Home Assistant fan mode label."""
+    """Return Yeelight raw acf value for a Home Assistant fan mode."""
     label = to_str(fan_mode)
     if label is None:
         return None
@@ -154,9 +160,16 @@ def climate_raw_fan_for_mode(
     return None
 
 
-def climate_fan_label(raw_value: int) -> str:
-    """Return a stable label for a Yeelight AC fan-speed value."""
-    return AC_FAN_LABELS.get(raw_value, f"风速 {raw_value}")
+def climate_fan_label(raw_value: int, localizer: Localizer) -> str:
+    """Return the fan mode of a Yeelight AC fan-speed value.
+
+    A speed Home Assistant has no built-in mode for is stored as a readable
+    label in the system language.
+    """
+    mode = HA_FAN_MODE_BY_ACF.get(raw_value)
+    if mode is not None:
+        return mode
+    return localizer.text("placeholder_fan_speed", value=raw_value)
 
 
 def _schema_fan_values(schema_component: ComponentModel | None) -> list[int]:
@@ -201,7 +214,7 @@ def _normalize_label(value: str) -> str:
 
 
 __all__ = [
-    "AC_FAN_LABELS",
+    "HA_FAN_MODE_BY_ACF",
     "AC_MODE_TO_HVAC",
     "CLIMATE_MAIN_ENTITY_PROPS",
     "CLIMATE_PROPERTY_PROPS",

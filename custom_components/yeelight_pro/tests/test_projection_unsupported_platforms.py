@@ -12,6 +12,7 @@ from custom_components.yeelight_pro.projector.sensor import project_sensors
 from custom_components.yeelight_pro.projector.switch import project_switches
 
 from .projection_helpers import DOMAIN, LifecycleCoordinator, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 CORE_IOT_DEVICE_CATEGORIES = {
     "light",
@@ -56,11 +57,11 @@ def test_unsupported_vacuum_payload_does_not_project_entities() -> None:
     )
     device["type"] = "vacuum"
 
-    assert project_light(device, domain=DOMAIN) is None
-    assert project_switches(device, domain=DOMAIN) == []
-    assert project_binary_sensors(device, domain=DOMAIN) == []
-    assert project_sensors(device, domain=DOMAIN) == []
-    assert project_events(device, domain=DOMAIN) == []
+    assert project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) is None
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_binary_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
     assert collect_active_entity_keys(LifecycleCoordinator(data={"vacuum": device})) == set()
     assert len(CORE_IOT_DEVICE_CATEGORIES) == 10
     assert "vacuum" not in CORE_IOT_DEVICE_CATEGORIES

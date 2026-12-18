@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
 from custom_components.yeelight_pro.cover import YeelightProCover
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -20,6 +21,7 @@ async def test_coordinator_applies_wrapped_push_property_updates_to_cover(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228219: {
@@ -122,6 +124,7 @@ async def test_coordinator_applies_push_property_updates_with_res_id_alias(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228220: {
@@ -219,6 +222,7 @@ async def test_coordinator_applies_push_online_only_update_to_cover(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228221: {

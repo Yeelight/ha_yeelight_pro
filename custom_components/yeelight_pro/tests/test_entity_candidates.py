@@ -11,6 +11,7 @@ from custom_components.yeelight_pro.entity_lifecycle import collect_active_entit
 from custom_components.yeelight_pro.identity import entry_identity_scope
 
 from .entity_candidate_test_helpers import _Coordinator, _light_payload, _uid
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 _SCOPE_HOUSE_0 = entry_identity_scope({}, 0)
@@ -91,7 +92,7 @@ def test_entity_candidates_apply_device_import_filter_to_device_sources_only() -
 
 def test_device_entity_candidate_metadata_is_diagnostics_safe() -> None:
     """候选元数据只保留平台、来源、设备和组件索引，不携带 raw payload."""
-    candidates = list(iter_device_entity_candidates(_light_payload()))
+    candidates = list(iter_device_entity_candidates(_light_payload(), localizer=CHINESE_LOCALIZER))
 
     assert len(candidates) == 1
     candidate = candidates[0]
@@ -110,7 +111,7 @@ def test_device_entity_candidate_tracks_unavailable_projection() -> None:
     payload["online"] = False
     payload["ha_device_instance"]["online"] = False
 
-    candidates = list(iter_device_entity_candidates(payload))
+    candidates = list(iter_device_entity_candidates(payload, localizer=CHINESE_LOCALIZER))
 
     assert len(candidates) == 1
     assert candidates[0].available is False
@@ -140,7 +141,7 @@ def test_gateway_and_unknown_indexed_power_do_not_create_ordinary_candidates() -
         hide_unknown_entities=False,
     )
 
-    candidates = list(iter_entity_candidates(coordinator))
+    candidates = list(iter_entity_candidates(coordinator, localizer=CHINESE_LOCALIZER))
 
     assert {
         (item.platform, item.component_id, item.name)
@@ -203,7 +204,7 @@ def test_empty_schema_state_keeps_available_unknown_sensor_candidates() -> None:
         },
     )
 
-    candidates = list(iter_entity_candidates(coordinator))
+    candidates = list(iter_entity_candidates(coordinator, localizer=CHINESE_LOCALIZER))
 
     assert {
         (item.platform, item.component_id, item.available)
@@ -242,7 +243,7 @@ def test_entity_candidates_include_registry_metadata_for_major_platforms() -> No
 
     candidates = {
         (item.platform, item.unique_id): item
-        for item in iter_entity_candidates(coordinator)
+        for item in iter_entity_candidates(coordinator, localizer=CHINESE_LOCALIZER)
     }
 
     assert candidates[("light", "yeelight_pro_light-1_main_light")].name is None
@@ -282,7 +283,7 @@ def test_analytics_candidates_are_house_level_diagnostic_sensors() -> None:
 
     candidates = {
         (item.platform, item.unique_id): item
-        for item in iter_entity_candidates(coordinator)
+        for item in iter_entity_candidates(coordinator, localizer=CHINESE_LOCALIZER)
     }
 
     alarm_total_uid = _uid(_SCOPE_HOUSE_12345, "analytics", "alarm_total")

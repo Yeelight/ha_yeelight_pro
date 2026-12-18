@@ -3,11 +3,84 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 import json
 from pathlib import Path
 from typing import Any
 
+from .constants import SOURCE_COMPONENT_ROOT
 from .report import VerificationReport
+from .storage_helpers import read_json, storage_path
+
+ENGLISH = "en"
+SIMPLIFIED_CHINESE = "zh-Hans"
+DISPLAY_LANGUAGES = (ENGLISH, SIMPLIFIED_CHINESE)
+
+
+@dataclass(frozen=True)
+class DisplayText:
+    """Integration text the checked HA shows, in its system language.
+
+    The integration shows Simplified Chinese only when the system language
+    is exactly ``zh-Hans`` and English otherwise. When the HA configuration
+    does not name a language, both languages are expected.
+    """
+
+    languages: tuple[str, ...]
+    payloads: Mapping[str, Mapping[str, Any]]
+
+    def texts(self, path: tuple[str, ...]) -> set[str]:
+        """Return the text at ``path`` in each expected language."""
+        return self._texts(path, self.languages)
+
+    def other_texts(self, path: tuple[str, ...]) -> set[str]:
+        """Return the text at ``path`` in the languages the HA does not show."""
+        others = tuple(language for language in DISPLAY_LANGUAGES if language not in self.languages)
+        return self._texts(path, others) - self.texts(path)
+
+    def _texts(self, path: tuple[str, ...], languages: tuple[str, ...]) -> set[str]:
+        values = (value_at(self.payloads.get(language, {}), path) for language in languages)
+        return {value for value in values if isinstance(value, str) and value}
+
+
+def ha_display_text(config_dir: Path | None) -> DisplayText:
+    """Return the integration text a Home Assistant config directory shows."""
+    language = _system_language(config_dir) if config_dir is not None else None
+    languages = (
+        DISPLAY_LANGUAGES
+        if language is None
+        else (SIMPLIFIED_CHINESE if language == SIMPLIFIED_CHINESE else ENGLISH,)
+    )
+    payloads = {
+        language: _display_payload(config_dir, language) for language in DISPLAY_LANGUAGES
+    }
+    return DisplayText(languages=languages, payloads=payloads)
+
+
+def _system_language(config_dir: Path) -> str | None:
+    """Return the system language saved in HA's core config, if any."""
+    try:
+        data = read_json(storage_path(config_dir, "core.config")).get("data")
+    except (OSError, ValueError):
+        return None
+    language = data.get("language") if isinstance(data, Mapping) else None
+    return language if isinstance(language, str) and language else None
+
+
+def _display_payload(config_dir: Path | None, language: str) -> Mapping[str, Any]:
+    """Read the installed translation file, else the repository's copy."""
+    relative = Path("translations") / f"{language}.json"
+    installed = (
+        config_dir / "custom_components" / "yeelight_pro" / relative
+        if config_dir is not None
+        else None
+    )
+    path = installed if installed is not None and installed.exists() else SOURCE_COMPONENT_ROOT / relative
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return payload if isinstance(payload, Mapping) else {}
 
 
 def read_translation_payloads(

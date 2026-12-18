@@ -21,6 +21,7 @@ from custom_components.yeelight_pro.const import (
 from custom_components.yeelight_pro.core.client import YeelightProClient
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
 from custom_components.yeelight_pro.startup_fallback import mark_coordinator_lan_only
+from .localization_helpers import CHINESE_LOCALIZER
 
 _SCAN_INTERVAL = 10
 
@@ -36,6 +37,7 @@ def _lan_only_coordinator(hass: HomeAssistant) -> YeelightProCoordinator:
             CONF_LAN_GATEWAY_IP: "127.0.0.1",
             CONF_LAN_GATEWAY_PORT: 65443,
         },
+        localizer=CHINESE_LOCALIZER,
     )
 
 
@@ -115,6 +117,7 @@ async def test_cloud_coordinator_keeps_polling_on_scan_interval(
         client=client,
         house_id=12345,
         options={CONF_SCAN_INTERVAL: 300},
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.apply_options({CONF_SCAN_INTERVAL: _SCAN_INTERVAL})
     listener = MagicMock()
@@ -139,6 +142,7 @@ async def test_cloud_degraded_coordinator_does_not_wake_listeners_on_scan_interv
         client=client,
         house_id=12345,
         options={CONF_SCAN_INTERVAL: _SCAN_INTERVAL},
+        localizer=CHINESE_LOCALIZER,
     )
     mark_coordinator_lan_only(coordinator)
     coordinator.async_set_updated_data({})

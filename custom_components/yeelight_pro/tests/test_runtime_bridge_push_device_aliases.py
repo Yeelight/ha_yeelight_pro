@@ -8,6 +8,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -19,6 +20,7 @@ async def test_push_update_resolves_loaded_node_id_alias(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228230: {
@@ -102,6 +104,7 @@ async def test_push_update_uses_device_id_alias_when_row_id_is_not_loaded(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228233: {
@@ -165,6 +168,7 @@ async def test_push_update_reports_unknown_alias_without_filtering_reason(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {}
     coordinator.data = {}
@@ -225,6 +229,7 @@ async def test_push_unknown_update_summary_reports_id_alias_candidates(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.data = {}
 
@@ -280,6 +285,7 @@ async def test_push_device_update_does_not_route_by_room_relation_id(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {}
     coordinator.data = {}

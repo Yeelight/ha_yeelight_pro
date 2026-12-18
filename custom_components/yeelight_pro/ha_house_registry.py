@@ -9,6 +9,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers import device_registry as dr
 
 from .house_metadata import house_device_fields, is_house_placeholder_name
+from .localization import Localizer
 
 
 def sync_house_device(
@@ -18,9 +19,10 @@ def sync_house_device(
     *,
     normalize_registry_pairs: Any,
     sync_metadata: Any,
+    localizer: Localizer,
 ) -> None:
     """Keep house-level helper devices off legacy placeholder names."""
-    device_info = house_device_fields(coordinator)
+    device_info = house_device_fields(coordinator, localizer=localizer)
     identifiers = normalize_registry_pairs(device_info.get("identifiers"))
     if not identifiers:
         return
@@ -35,6 +37,7 @@ def sync_house_device(
             device_info=device_info,
             identifiers=_safe_house_identifiers(device_entry, device_entries, identifiers),
             sync_metadata=sync_metadata,
+            localizer=localizer,
         )
 
 
@@ -89,6 +92,7 @@ def _sync_house_device_entry(
     device_info: Mapping[str, Any],
     identifiers: set[tuple[str, str]],
     sync_metadata: Any,
+    localizer: Localizer,
 ) -> dr.DeviceEntry:
     """Update one house helper device while preserving non-placeholder user names."""
     updated = sync_metadata(
@@ -97,6 +101,7 @@ def _sync_house_device_entry(
         device_info=device_info,
         identifiers=identifiers,
         connections=set(),
+        localizer=localizer,
     )
     if is_house_placeholder_name(updated.name_by_user):
         return device_registry.async_update_device(updated.id, name_by_user=None) or updated

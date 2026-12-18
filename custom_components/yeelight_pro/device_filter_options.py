@@ -93,6 +93,11 @@ def filter_dimension_schema(
         for value, label in choices
     ]
 
+    extra: dict[str, str] = (
+        {"translation_key": "device_filter_category"}
+        if dimension == "categories"
+        else {}
+    )
     return vol.Schema({
         vol.Optional(
             f"filter_{dimension}",
@@ -102,6 +107,7 @@ def filter_dimension_schema(
                 options=options,
                 multiple=True,
                 mode=selector.SelectSelectorMode.LIST,
+                **extra,
             )
         ),
     })
@@ -272,25 +278,4 @@ def _dimension_label(dimension: str, value: str, device: Mapping[str, Any]) -> s
         if name:
             return f"{name} ({value})"
         return value
-    if dimension == "categories":
-        return _category_label(value)
     return value
-
-
-def _category_label(value: str) -> str:
-    """品类值的中文标签映射。"""
-    labels = {
-        "light": "灯具",
-        "switch": "开关",
-        "curtain": "窗帘",
-        "climate": "空调",
-        "sensor": "传感器",
-        "cover": "窗帘电机",
-        "fan": "风扇",
-        "binary_sensor": "二进制传感器",
-        "event": "事件",
-        "number": "数值",
-        "select": "选择器",
-        "button": "按钮",
-    }
-    return labels.get(value, value)

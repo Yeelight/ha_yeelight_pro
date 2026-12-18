@@ -8,6 +8,40 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ### Changed
 
+- **Breaking:** select options and climate fan modes are now stored as
+  codes instead of Chinese labels. Home Assistant shows each code in the
+  viewing user's own language. Automations, scripts and scenes that set or
+  test the old Chinese values need updating: a trigger on an old value
+  stops matching without an error, and a service call with an old value
+  fails. Examples:
+  - Power-on behavior: 断电前状态, 开启, 关闭 → `0`, `1`, `2`
+  - Direction (`rd`, `rrd`): 正向, 反向 → `0`, `1`
+  - Fresh air speeds (`fa`, `he`, `ve`): 关闭, 低档, 中档, 高档 → `0`, `1`,
+    `2`, `3`
+  - Climate fan modes: 高, 中, 低 → `high`, `medium`, `low`
+  - The empty option 无可用选项 → `no_options_available`
+- Store a choice the integration has no translation for as a readable
+  label. It uses Yeelight's Chinese label when the system language is
+  Simplified Chinese, and an English label otherwise, for example
+  `Option 5`. Other climate fan speeds work the same way: `风速 3` on a
+  Simplified Chinese system, `Speed 3` on others. These labels follow the
+  system language, so they change when it changes, or when a later release
+  adds a translation for that code.
+- Show the integration's own text in the Home Assistant system language:
+  Simplified Chinese when it is `zh-Hans`, and English for every other
+  language. This covers entity names, device model lines, the house helper
+  device, select option names, error messages and config-flow choices.
+  Before, most of this text was Chinese on every system. Names you chose in
+  the Yeelight app, such as device, room, scene and home names, still show
+  as you typed them. On an English system, for example, a battery entity
+  is now `MBR presence Battery` instead of `MBR presence 电量`, and a cloud
+  gateway's model line is `Gateway (product 14336)`.
+- Give new entities English entity IDs in every system language, for
+  example `sensor.mbr_presence_battery`. The device part still comes from
+  the device name. Entities that are already registered keep their entity
+  IDs.
+- Selecting the empty "No options available" option now shows an error
+  instead of doing nothing.
 - Register the advanced configuration and diagnostic entities of each device
   as disabled. On a home with many lights these were most of the entities,
   and each one adds work whenever its device changes. This applies to
@@ -99,6 +133,24 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ### Upgrade notes
 
+- Check automations, scripts and scenes that use select options or climate
+  fan modes, and replace the old Chinese values with the new codes listed
+  under Changed.
+- Existing entities keep their entity IDs, even where the ID came from a
+  Chinese name, such as `sensor.mbr_presence_dian_liang`. Their names
+  change to the system language unless you renamed them in Home Assistant.
+  Names you set yourself are kept.
+- On Home Assistant releases before 2026.x, a device you delete and add
+  again gets new English entity IDs, because Home Assistant does not keep
+  the old ones.
+- Traditional Chinese (`zh-Hant`) and every language other than Simplified
+  Chinese now show English text. To keep Chinese, set the Home Assistant
+  system language to Simplified Chinese in Settings > System > General.
+  Appliance images that ship Chinese must set this system language
+  themselves; the integration no longer chooses a language.
+- Version 1.0.7 and earlier set new users' profile language to Simplified
+  Chinese. If you still see a Chinese interface or Chinese option names,
+  check the language in your user profile.
 - Entities that are already registered keep their enabled or disabled
   state. Only entities registered after the upgrade, such as those of a
   newly added device, start disabled. To reduce the load on an existing

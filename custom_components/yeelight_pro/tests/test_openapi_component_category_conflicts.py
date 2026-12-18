@@ -13,6 +13,7 @@ from custom_components.yeelight_pro.projector.property_controls import (
 from .openapi_subdevice_helpers import build_openapi_device as _build_device
 from .openapi_subdevice_helpers import candidate_platform_components as _candidates
 from .openapi_subdevice_helpers import openapi_prop as _prop
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def _wireless_switch_channel_device() -> dict:
@@ -48,7 +49,7 @@ def test_wireless_switch_channel_l_property_does_not_project_light() -> None:
     assert device["iot_category"] == "relay_switch"
     assert device["ha_platform"] == "switch"
     assert device["ha_platform_candidates"] == ["switch", "binary_sensor"]
-    assert project_lights(device, domain=DOMAIN) == []
+    assert project_lights(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
     assert not any(platform == "light" for platform, _component in _candidates(device))
 
 
@@ -56,9 +57,9 @@ def test_wireless_switch_channel_config_props_stay_as_device_controls() -> None:
     """无线开关通道的 l/run_speed/slisaon/li 应保留为配置类辅助控件."""
     device = _wireless_switch_channel_device()
 
-    numbers = {item.prop_id: item for item in project_number_controls(device, domain=DOMAIN)}
-    selects = {item.prop_id: item for item in project_select_controls(device, domain=DOMAIN)}
-    switches = {item.prop_id: item for item in project_switch_controls(device, domain=DOMAIN)}
+    numbers = {item.prop_id: item for item in project_number_controls(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)}
+    selects = {item.prop_id: item for item in project_select_controls(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)}
+    switches = {item.prop_id: item for item in project_switch_controls(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)}
     candidates = _candidates(device)
 
     assert set(numbers) == {"l", "run_speed"}

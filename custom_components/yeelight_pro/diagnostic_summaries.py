@@ -97,7 +97,9 @@ def spec_correction_diagnostics(
 def entity_candidate_diagnostics(coordinator: Any) -> dict[str, Any]:
     """Return aggregate entity candidate diagnostics without raw identifiers."""
     candidate_view = _CandidateCoordinator(coordinator, _candidate_data(coordinator))
-    return _entity_candidate_summary(list(iter_entity_candidates(candidate_view)))
+    return _entity_candidate_summary(
+        list(iter_entity_candidates(candidate_view, localizer=coordinator.localizer))
+    )
 
 
 def entity_import_filter_preview_diagnostics(
@@ -111,7 +113,9 @@ def entity_import_filter_preview_diagnostics(
         if matches_device_import_filter(device, filter_config)
     }
     filtered = _CandidateCoordinator(coordinator, filtered_data)
-    return _entity_candidate_summary(list(iter_entity_candidates(filtered)))
+    return _entity_candidate_summary(
+        list(iter_entity_candidates(filtered, localizer=coordinator.localizer))
+    )
 
 
 def counter_known_values(
@@ -151,6 +155,7 @@ class _CandidateCoordinator:
         self.areas = _list_attr(coordinator, "areas")
         self.houses = _list_attr(coordinator, "houses")
         self.house_id = getattr(coordinator, "house_id", None)
+        self.localizer = coordinator.localizer
         self.hide_unknown_entities = bool(
             getattr(coordinator, "hide_unknown_entities", True)
         )

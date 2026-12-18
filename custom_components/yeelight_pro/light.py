@@ -22,6 +22,7 @@ from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .entity_device_id import source_device_id
 from .dynamic_entities import async_track_dynamic_entities
+from .entity_english_id import DeviceEnglishEntityId
 from .entity_errors import raise_service_error
 from .identity import device_entity_unique_id
 from .light_control_helpers import transition_duration_ms
@@ -80,7 +81,7 @@ def _iter_light_entities(coordinator: YeelightProCoordinator) -> list[LightEntit
     lights: list[LightEntity] = []
     for device_key, device_data in coordinator.data.items():
         device_id = source_device_id(device_key, device_data)
-        projections = project_lights(device_data, domain=DOMAIN)
+        projections = project_lights(device_data, domain=DOMAIN, localizer=coordinator.localizer)
         _LOGGER.debug(
             "Light candidate: key=%s device_id=%s projections=%d params=%s ha_platform=%s",
             device_key,
@@ -113,7 +114,9 @@ def _iter_light_entities(coordinator: YeelightProCoordinator) -> list[LightEntit
     return lights
 
 
-class YeelightProLight(CoordinatorEntity[YeelightProCoordinator], LightEntity):
+class YeelightProLight(
+    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], LightEntity
+):
     """Yeelight Pro 灯光实体。"""
 
     _attr_supported_features = LightEntityFeature.TRANSITION
@@ -147,7 +150,7 @@ class YeelightProLight(CoordinatorEntity[YeelightProCoordinator], LightEntity):
         device = self.coordinator.get_device(self._device_id)
         if not device:
             return None
-        projections = project_lights(device, domain=DOMAIN)
+        projections = project_lights(device, domain=DOMAIN, localizer=self.coordinator.localizer)
         if self._component_id is None:
             return projections[0] if projections else None
         return next(

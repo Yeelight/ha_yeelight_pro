@@ -6,15 +6,16 @@ from custom_components.yeelight_pro.device_display import (
     channel_name_label,
     switch_channel_count_hint,
 )
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_channel_name_label_humanizes_indexed_switch_channels() -> None:
     """多键开关通道名应使用友好中文名称."""
-    assert channel_name_label(index=1) == "按键 1"
-    assert channel_name_label(index=2) == "按键 2"
-    assert channel_name_label(index=7) == "按键 7"
-    assert channel_name_label(index=8) == "按键 8"
-    assert channel_name_label(index=12) == "按键 12"
+    assert channel_name_label(index=1, localizer=CHINESE_LOCALIZER) == "按键 1"
+    assert channel_name_label(index=2, localizer=CHINESE_LOCALIZER) == "按键 2"
+    assert channel_name_label(index=7, localizer=CHINESE_LOCALIZER) == "按键 7"
+    assert channel_name_label(index=8, localizer=CHINESE_LOCALIZER) == "按键 8"
+    assert channel_name_label(index=12, localizer=CHINESE_LOCALIZER) == "按键 12"
 
 
 def test_channel_name_label_uses_positional_names_for_known_switches() -> None:
@@ -22,29 +23,33 @@ def test_channel_name_label_uses_positional_names_for_known_switches() -> None:
     assert channel_name_label(
         index=1,
         device_payload={"pid": 854018, "name": "厨房开关"},
+        localizer=CHINESE_LOCALIZER,
     ) == "左键"
     assert channel_name_label(
         index=2,
         device_payload={"pid": 854018, "name": "厨房开关"},
+        localizer=CHINESE_LOCALIZER,
     ) == "右键"
     assert channel_name_label(
         index=2,
         device_payload={"pid": 854019, "name": "玄关开关"},
+        localizer=CHINESE_LOCALIZER,
     ) == "中键"
     assert channel_name_label(
         index=3,
         device_payload={"pid": 854019, "name": "玄关开关"},
+        localizer=CHINESE_LOCALIZER,
     ) == "右键"
 
 
 def test_channel_name_label_preserves_real_component_name() -> None:
     """官方组件名如左键/右键应优先于索引 fallback."""
-    assert channel_name_label(index=1, component={"name": "左键"}) == "左键"
-    assert channel_name_label(index=2, component={"name": "switch_2"}) == "按键 2"
-    assert channel_name_label(index=3, component={"name": "3"}) == "按键 3"
-    assert channel_name_label(index=4, component={"name": "按键4"}) == "按键 4"
-    assert channel_name_label(index=1, component={"name": "一键"}) == "按键 1"
-    assert channel_name_label(index=2, component={"name": "二键"}) == "按键 2"
+    assert channel_name_label(index=1, component={"name": "左键"}, localizer=CHINESE_LOCALIZER) == "左键"
+    assert channel_name_label(index=2, component={"name": "switch_2"}, localizer=CHINESE_LOCALIZER) == "按键 2"
+    assert channel_name_label(index=3, component={"name": "3"}, localizer=CHINESE_LOCALIZER) == "按键 3"
+    assert channel_name_label(index=4, component={"name": "按键4"}, localizer=CHINESE_LOCALIZER) == "按键 4"
+    assert channel_name_label(index=1, component={"name": "一键"}, localizer=CHINESE_LOCALIZER) == "按键 1"
+    assert channel_name_label(index=2, component={"name": "二键"}, localizer=CHINESE_LOCALIZER) == "按键 2"
 
 
 def test_channel_name_label_humanizes_generated_names_without_component_index() -> None:
@@ -52,30 +57,34 @@ def test_channel_name_label_humanizes_generated_names_without_component_index() 
     assert channel_name_label(
         index=None,
         component={"component_id": "switch_control", "name": "1"},
+        localizer=CHINESE_LOCALIZER,
     ) == "按键 1"
     assert channel_name_label(
         index=None,
         component={"component_id": "switch_control", "desc": "二键"},
+        localizer=CHINESE_LOCALIZER,
     ) == "按键 2"
     assert channel_name_label(
         index=None,
         component={"component_id": "switch_control", "name": "三键"},
         device_payload={"pid": 854019, "name": "玄关开关"},
+        localizer=CHINESE_LOCALIZER,
     ) == "右键"
 
 
 def test_channel_name_label_humanizes_generated_component_ids() -> None:
     """button/key/scene_button 等组件 ID 不应直接显示成 1/2/3."""
-    assert channel_name_label(index=None, component={"component_id": "button_1"}) == "按键 1"
-    assert channel_name_label(index=None, component={"component_id": "key_2"}) == "按键 2"
+    assert channel_name_label(index=None, component={"component_id": "button_1"}, localizer=CHINESE_LOCALIZER) == "按键 1"
+    assert channel_name_label(index=None, component={"component_id": "key_2"}, localizer=CHINESE_LOCALIZER) == "按键 2"
     assert (
-        channel_name_label(index=None, component={"component_id": "scene_button_3"})
+        channel_name_label(index=None, component={"component_id": "scene_button_3"}, localizer=CHINESE_LOCALIZER)
         == "按键 3"
     )
     assert channel_name_label(
         index=None,
         component={"component_id": "scene_control_button_2"},
         device_payload={"pid": 8390657, "name": "玄关情景面板"},
+        localizer=CHINESE_LOCALIZER,
     ) == "中键"
 
 
@@ -85,6 +94,7 @@ def test_channel_name_label_humanizes_indexed_channel_component_suffixes() -> No
         index=None,
         component={"component_id": "switch_1", "category": "relay_switch"},
         device_payload={"pid": 854018, "name": "厨房开关"},
+        localizer=CHINESE_LOCALIZER,
     ) == "左键"
     for component_id in (
         "air_conditioner_1",
@@ -96,6 +106,7 @@ def test_channel_name_label_humanizes_indexed_channel_component_suffixes() -> No
             index=None,
             component={"component_id": component_id},
             device_payload={"pid": 854018, "name": "厨房开关"},
+            localizer=CHINESE_LOCALIZER,
         ) is None
 
 
@@ -105,26 +116,31 @@ def test_channel_name_label_replaces_generated_chinese_names_for_known_switches(
         index=1,
         component={"name": "一键"},
         device_payload={"pid": 854018, "name": "厨房开关"},
+        localizer=CHINESE_LOCALIZER,
     ) == "左键"
     assert channel_name_label(
         index=2,
         component={"desc": "二键"},
         device_payload={"pid": 854018, "name": "厨房开关"},
+        localizer=CHINESE_LOCALIZER,
     ) == "右键"
     assert channel_name_label(
         index=3,
         component={"name": "三键"},
         device_payload={"pid": 854019, "name": "玄关开关"},
+        localizer=CHINESE_LOCALIZER,
     ) == "右键"
     assert channel_name_label(
         index=1,
         component={"name": "无线开关通道"},
         device_payload={"pid": 854018, "name": "厨房开关"},
+        localizer=CHINESE_LOCALIZER,
     ) == "左键"
     assert channel_name_label(
         index=2,
         component={"desc": "无线开关通道"},
         device_payload={"pid": 854018, "name": "厨房开关"},
+        localizer=CHINESE_LOCALIZER,
     ) == "右键"
 
 
@@ -140,16 +156,19 @@ def test_channel_name_label_does_not_infer_positions_from_raw_params_only() -> N
         index=1,
         component={"name": "一键"},
         device_payload=payload,
+        localizer=CHINESE_LOCALIZER,
     ) == "按键 1"
     assert channel_name_label(
         index=2,
         component={"name": "二键"},
         device_payload=payload,
+        localizer=CHINESE_LOCALIZER,
     ) == "按键 2"
     assert channel_name_label(
         index=3,
         component={"name": "三键"},
         device_payload=payload,
+        localizer=CHINESE_LOCALIZER,
     ) == "按键 3"
 
 
@@ -165,9 +184,9 @@ def test_channel_name_label_infers_positions_from_openapi_subdevices() -> None:
     }
 
     assert switch_channel_count_hint(payload) == 3
-    assert channel_name_label(index=1, component={"name": "1"}, device_payload=payload) == "左键"
-    assert channel_name_label(index=2, component={"name": "2"}, device_payload=payload) == "中键"
-    assert channel_name_label(index=3, component={"name": "3"}, device_payload=payload) == "右键"
+    assert channel_name_label(index=1, component={"name": "1"}, device_payload=payload, localizer=CHINESE_LOCALIZER) == "左键"
+    assert channel_name_label(index=2, component={"name": "2"}, device_payload=payload, localizer=CHINESE_LOCALIZER) == "中键"
+    assert channel_name_label(index=3, component={"name": "3"}, device_payload=payload, localizer=CHINESE_LOCALIZER) == "右键"
 
 
 def test_channel_name_label_uses_openapi_wireless_switch_channel_evidence() -> None:
@@ -186,11 +205,13 @@ def test_channel_name_label_uses_openapi_wireless_switch_channel_evidence() -> N
         index=1,
         component={"name": "wireless switch channel", "category": "relay_switch"},
         device_payload=payload,
+        localizer=CHINESE_LOCALIZER,
     ) == "按键 1"
     assert channel_name_label(
         index=4,
         component={"name": "wireless switch channel", "category": "relay_switch"},
         device_payload=payload,
+        localizer=CHINESE_LOCALIZER,
     ) == "按键 4"
 
 
@@ -203,8 +224,8 @@ def test_channel_name_label_does_not_position_generic_relays() -> None:
     }
 
     assert switch_channel_count_hint(payload) is None
-    assert channel_name_label(index=1, device_payload=payload) == "回路 1"
-    assert channel_name_label(index=2, device_payload=payload) == "回路 2"
+    assert channel_name_label(index=1, device_payload=payload, localizer=CHINESE_LOCALIZER) == "回路 1"
+    assert channel_name_label(index=2, device_payload=payload, localizer=CHINESE_LOCALIZER) == "回路 2"
 
 
 def test_channel_name_label_preserves_key_labels_for_event_input_components() -> None:
@@ -212,10 +233,12 @@ def test_channel_name_label_preserves_key_labels_for_event_input_components() ->
     assert channel_name_label(
         index=1,
         component={"component_id": "scene_button_1", "category": "scene_panel"},
+        localizer=CHINESE_LOCALIZER,
     ) == "按键 1"
     assert channel_name_label(
         index=2,
         component={"component_id": "knob_2", "category": "knob_switch"},
+        localizer=CHINESE_LOCALIZER,
     ) == "按键 2"
 
 
@@ -228,10 +251,12 @@ def test_channel_name_label_uses_explicit_io_type_semantics() -> None:
             "category": "relay_switch",
             "io_type": "input",
         },
+        localizer=CHINESE_LOCALIZER,
     ) == "按键 1"
     assert channel_name_label(
         index=2,
         component={"component_id": "channel_2", "io": "output"},
+        localizer=CHINESE_LOCALIZER,
     ) == "回路 2"
 
 
@@ -240,10 +265,12 @@ def test_channel_name_label_replaces_generated_light_and_switch_component_names(
     assert channel_name_label(
         index=1,
         component={"component_id": "light_1", "name": "switch light", "io": "output"},
+        localizer=CHINESE_LOCALIZER,
     ) == "回路 1"
     assert channel_name_label(
         index=2,
         component={"component_id": "switch_2", "name": "开关组件", "category": "switch"},
+        localizer=CHINESE_LOCALIZER,
     ) == "回路 2"
 
 
@@ -256,8 +283,8 @@ def test_product_catalog_channel_count_overrides_stale_runtime_channels() -> Non
     }
 
     assert switch_channel_count_hint(payload) == 2
-    assert channel_name_label(index=1, device_payload=payload) == "左键"
-    assert channel_name_label(index=2, device_payload=payload) == "右键"
+    assert channel_name_label(index=1, device_payload=payload, localizer=CHINESE_LOCALIZER) == "左键"
+    assert channel_name_label(index=2, device_payload=payload, localizer=CHINESE_LOCALIZER) == "右键"
 
 
 def test_switch_channel_count_hint_uses_official_product_evidence_not_user_name() -> None:

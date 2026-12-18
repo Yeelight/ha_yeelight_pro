@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .constants import DOMAIN
+from .i18n_payloads import ha_display_text
 from .options import verify_config_entry_options
 from .platforms import verify_platform_options_alignment
 from .report import VerificationReport
@@ -35,6 +36,7 @@ def verify_storage(
     expected_devices: int,
     expected_entities: int,
     expected_entity_counts: Mapping[str, int],
+    restored_by_entity_id: Mapping[str, bool] | None = None,
 ) -> None:
     """Verify HA storage metadata without printing raw storage data."""
     config_entries = safe_storage_items(
@@ -104,7 +106,13 @@ def verify_storage(
     else:
         report.fact(f"device registry entries: {len(devices)}")
     report.metric("devices", len(devices))
-    verify_device_registry_quality(devices, report, entities=entity_entries)
+    verify_device_registry_quality(
+        devices,
+        report,
+        entities=entity_entries,
+        display=ha_display_text(config_dir),
+        restored_by_entity_id=restored_by_entity_id,
+    )
 
     counts = _entity_counts(entity_entries)
     entity_total = sum(counts.values())

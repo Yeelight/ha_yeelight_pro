@@ -16,6 +16,7 @@ from custom_components.yeelight_pro.projector.sensor import project_sensors
 from custom_components.yeelight_pro.projector.switch import project_switches
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_multi_component_sensor_reads_component_scoped_state_keys() -> None:
@@ -42,7 +43,7 @@ def test_multi_component_sensor_reads_component_scoped_state_keys() -> None:
         }
     }
 
-    sensors = project_sensors(device, domain=DOMAIN)
+    sensors = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [(item.component_id, item.native_value) for item in sensors] == [
         ("sensor_1_illuminance", 120),
@@ -74,7 +75,7 @@ def test_multi_component_binary_sensor_reads_component_scoped_state_keys() -> No
         }
     }
 
-    sensors = project_binary_sensors(device, domain=DOMAIN)
+    sensors = project_binary_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [(item.component_id, item.is_on) for item in sensors] == [
         ("human_1_motion", True),
@@ -111,7 +112,7 @@ def test_component_scoped_state_read_logs_redacted_context(caplog) -> None:
         logging.DEBUG,
         logger="custom_components.yeelight_pro.projector.common",
     ):
-        project_sensors(device, domain=DOMAIN)
+        project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert "action=component_scoped_state_read" in caplog.text
     assert "device_id=dual-lux-scoped-log" in caplog.text
@@ -133,7 +134,7 @@ def test_light_reads_component_scoped_state_keys() -> None:
         key_map={"p": "1-p", "l": "1-l", "ct": "1-ct"},
     )
 
-    [light] = project_lights(device, domain=DOMAIN)
+    [light] = project_lights(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert light.is_on is True
     assert light.brightness == 203
@@ -155,7 +156,7 @@ def test_switch_reads_component_scoped_state_key() -> None:
         key_map={"p": "1-p"},
     )
 
-    [switch] = project_switches(device, domain=DOMAIN)
+    [switch] = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert switch.is_on is True
     assert switch.control_key == "1-p"
@@ -173,7 +174,7 @@ def test_fan_reads_component_scoped_state_keys() -> None:
         key_map={"vmcp": "1-vmcp", "vmcf": "1-vmcf"},
     )
 
-    [fan] = project_fans(device, domain=DOMAIN)
+    [fan] = project_fans(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert fan.is_on is True
     assert fan.percentage == 30
@@ -208,9 +209,9 @@ def test_property_controls_read_component_scoped_state_keys() -> None:
     })
     props[2].update({"name": "指示灯", "property_type": "int"})
 
-    [number] = project_number_controls(device, domain=DOMAIN)
-    [select] = project_select_controls(device, domain=DOMAIN)
-    [switch] = project_switch_controls(device, domain=DOMAIN)
+    [number] = project_number_controls(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    [select] = project_select_controls(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    [switch] = project_switch_controls(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert number.value == 4
     assert number.control_key == "1-rg"

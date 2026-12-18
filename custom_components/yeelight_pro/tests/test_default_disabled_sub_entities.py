@@ -42,6 +42,7 @@ from .entity_lifecycle_helpers import (
     patch_entity_registry,
     registry_entry,
 )
+from .localization_helpers import CHINESE_LOCALIZER
 
 _DOWNLIGHT = 1001
 _SCENE_PANEL = 2001
@@ -59,7 +60,7 @@ def _devices() -> dict[int, dict[str, Any]]:
             {"id": _METERED_LIGHT, "nt": 2, "type": 3, "n": "计量灯",
              "pid": 17000004},
         ],
-        builder=DevicePayloadBuilder(),
+        builder=DevicePayloadBuilder(localizer=CHINESE_LOCALIZER),
         apply_runtime_overrides=lambda payload: payload,
     ).devices
 
@@ -67,7 +68,7 @@ def _devices() -> dict[int, dict[str, Any]]:
 def _enabled_defaults(device: dict[str, Any]) -> dict[tuple[str, str | None], bool]:
     return {
         (candidate.platform, candidate.component_id): candidate.enabled_by_default
-        for candidate in iter_device_entity_candidates(device)
+        for candidate in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     }
 
 
@@ -132,7 +133,7 @@ def test_entities_report_the_same_default_to_home_assistant() -> None:
     expected = {
         candidate.unique_id: candidate.enabled_by_default
         for device in coordinator.data.values()
-        for candidate in iter_device_entity_candidates(device)
+        for candidate in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
         if candidate.platform in {"number", "select", "sensor", "binary_sensor"}
     }
 
@@ -229,7 +230,7 @@ async def test_reconcile_restores_only_entities_enabled_by_default(
     device = _devices()[_DOWNLIGHT]
     candidates = {
         (item.platform, item.component_id): item
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     }
     light = candidates[("light", "light")]
     fade = candidates[("number", "light_dd_number")]

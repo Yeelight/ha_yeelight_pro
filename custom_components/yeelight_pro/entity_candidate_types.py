@@ -6,6 +6,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from .localization import Localizer
+
 EntityKey = tuple[str, str]
 
 
@@ -20,6 +22,7 @@ class EntityCandidateCoordinator(Protocol):
     rooms: list[dict[str, Any]]
     areas: list[dict[str, Any]]
     houses: list[dict[str, Any]]
+    localizer: Localizer
 
     @property
     def house_id(self) -> int | None: ...

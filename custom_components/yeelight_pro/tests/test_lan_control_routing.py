@@ -12,6 +12,7 @@ from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinat
 from custom_components.yeelight_pro.core.exceptions import CommandError
 
 from .lan_control_helpers import _connected_lan_runtime, _coordinator_with_device
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -75,7 +76,7 @@ async def test_lan_only_control_reports_missing_cloud_fallback(
     hass: HomeAssistant,
 ) -> None:
     """LAN-only entry 无可用 LAN 路由时，应抛领域错误而不是 AttributeError。"""
-    coordinator = YeelightProCoordinator(hass=hass, client=None, house_id=0)
+    coordinator = YeelightProCoordinator(hass=hass, client=None, house_id=0, localizer=CHINESE_LOCALIZER)
     coordinator.devices = {67890: {"id": 67890, "name": "客厅灯"}}
 
     with pytest.raises(CommandError) as exc_info:
@@ -91,7 +92,7 @@ async def test_lan_only_group_and_scene_report_missing_cloud_fallback(
     hass: HomeAssistant,
 ) -> None:
     """LAN-only entry 的 group/scene fallback 也应给出统一领域错误。"""
-    coordinator = YeelightProCoordinator(hass=hass, client=None, house_id=0)
+    coordinator = YeelightProCoordinator(hass=hass, client=None, house_id=0, localizer=CHINESE_LOCALIZER)
 
     with pytest.raises(CommandError) as group_error:
         await coordinator.async_control_group("group_1", {"p": True})

@@ -6,6 +6,7 @@ from custom_components.yeelight_pro.core.device_payload import DevicePayloadBuil
 
 from .openapi_subdevice_helpers import candidate_platform_components as _candidate_platform_components
 from .openapi_subdevice_helpers import openapi_prop as _prop
+from .localization_helpers import CHINESE_LOCALIZER, chinese_model
 
 
 def test_conflicting_light_product_schema_does_not_override_sensor_evidence() -> None:
@@ -27,7 +28,7 @@ def test_conflicting_light_product_schema_does_not_override_sensor_evidence() ->
             }
         ],
     }
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
     data, _gateways = builder.build_runtime_payloads(
         devices=[
             {
@@ -71,7 +72,7 @@ def test_conflicting_light_product_schema_does_not_override_sensor_evidence() ->
 
     assert data[9031]["iot_category"] == "human_sensor"
     assert data[9031]["ha_product_model"]["schema_version"] == "runtime-v1"
-    assert data[9031]["device_info"]["model"] == "人体传感器"
+    assert chinese_model(data[9031]["device_info"]) == "人体传感器"
     assert not any(
         platform == "light"
         for platform, _component in _candidate_platform_components(data[9031])
@@ -79,7 +80,7 @@ def test_conflicting_light_product_schema_does_not_override_sensor_evidence() ->
 
     assert data[9032]["iot_category"] == "other"
     assert data[9032]["ha_product_model"]["schema_version"] == "runtime-v1"
-    assert data[9032]["device_info"]["model"] == "温湿度传感器"
+    assert chinese_model(data[9032]["device_info"]) == "温湿度传感器"
     assert _candidate_platform_components(data[9032]) == {
         ("sensor", "temperature"),
         ("sensor", "humidity"),
@@ -88,7 +89,7 @@ def test_conflicting_light_product_schema_does_not_override_sensor_evidence() ->
 
     assert data[9033]["iot_category"] == "contact_sensor"
     assert data[9033]["ha_product_model"]["schema_version"] == "runtime-v1"
-    assert data[9033]["device_info"]["model"] == "门磁传感器"
+    assert chinese_model(data[9033]["device_info"]) == "门磁传感器"
     assert not any(
         platform == "light"
         for platform, _component in _candidate_platform_components(data[9033])
@@ -97,7 +98,7 @@ def test_conflicting_light_product_schema_does_not_override_sensor_evidence() ->
 
 def test_conflicting_light_schema_respects_runtime_temp_control_category() -> None:
     """运行时 category 明确为 temp_control 时，错误 light schema 不能抢主平台。"""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
     data, _gateways = builder.build_runtime_payloads(
         devices=[
             {

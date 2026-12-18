@@ -7,6 +7,10 @@ from typing import Any, Mapping
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
+from custom_components.yeelight_pro.localization import Localizer
+
+from .localization_helpers import CHINESE_LOCALIZER
+
 
 class DeviceRegistryCoordinator:
     """Minimal coordinator used by HA device registry sync tests."""
@@ -18,8 +22,11 @@ class DeviceRegistryCoordinator:
         self,
         data: Mapping[Any, Mapping[str, Any]],
         gateways: Mapping[Any, Mapping[str, Any]] | None = None,
+        *,
+        localizer: Localizer = CHINESE_LOCALIZER,
     ) -> None:
         self.data = data
+        self.localizer = localizer
         self.house_id = 12345
         self.entry_data = {"house_name": "绿地中央公园"}
         self._gateways = gateways or {}

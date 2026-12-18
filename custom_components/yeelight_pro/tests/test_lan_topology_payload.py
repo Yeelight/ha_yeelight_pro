@@ -16,12 +16,13 @@ from custom_components.yeelight_pro.projector.climate import project_climates
 from custom_components.yeelight_pro.projector.sensor import project_sensors
 from custom_components.yeelight_pro.projector.event import project_events
 from custom_components.yeelight_pro.projector.property_controls import project_select_controls
+from .localization_helpers import CHINESE_LOCALIZER, chinese_model
 
 
 def _build(nodes: list[dict]) -> dict[int, dict]:
     return build_lan_topology_payloads(
         nodes,
-        builder=DevicePayloadBuilder(),
+        builder=DevicePayloadBuilder(localizer=CHINESE_LOCALIZER),
         apply_runtime_overrides=lambda payload: payload,
     ).devices
 
@@ -33,7 +34,7 @@ def test_lan_topology_builds_canonical_light_with_room_metadata() -> None:
             {"id": 201, "nt": 1, "n": "客厅"},
             {"id": 1001, "nt": 2, "type": 3, "n": "客厅灯", "roomid": 201},
         ],
-        builder=DevicePayloadBuilder(),
+        builder=DevicePayloadBuilder(localizer=CHINESE_LOCALIZER),
         apply_runtime_overrides=lambda payload: payload,
     )
 
@@ -42,7 +43,7 @@ def test_lan_topology_builds_canonical_light_with_room_metadata() -> None:
 
     assert device["iot_category"] == "light"
     assert device["ha_platform_candidates"] == ["light"]
-    assert device["model"] == "色温灯"
+    assert device["model"] == "model_color_temperature_light"
     assert device["model_id"] == "YL-LAN-3"
     assert device["room_name"] == "客厅"
     assert device_info["suggested_area"] == "客厅"
@@ -64,10 +65,10 @@ def test_lan_topology_ignores_misleading_user_device_names() -> None:
 
     assert light["iot_category"] == "light"
     assert light["ha_platform"] == "light"
-    assert light["device_info"]["model"] == "色温灯"
+    assert chinese_model(light["device_info"]) == "色温灯"
     assert contact["iot_category"] == "contact_sensor"
     assert contact["ha_platform_candidates"] == ["binary_sensor", "event"]
-    assert contact["device_info"]["model"] == "门磁传感器"
+    assert chinese_model(contact["device_info"]) == "门磁传感器"
 
 
 def test_lan_temperature_humidity_sensor_stays_sensor_not_climate() -> None:
@@ -75,11 +76,11 @@ def test_lan_temperature_humidity_sensor_stays_sensor_not_climate() -> None:
     device = _build([
         {"id": 1004, "nt": 2, "type": 136, "n": "主卧环境"},
     ])[1004]
-    candidates = list(iter_device_entity_candidates(device))
+    candidates = list(iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER))
 
     assert device["iot_category"] == "other"
     assert device["ha_platform_candidates"] == ["sensor"]
-    assert device["device_info"]["model"] == "温湿度传感器"
+    assert chinese_model(device["device_info"]) == "温湿度传感器"
     assert {(item.platform, item.name) for item in candidates} == {
         ("sensor", "温度"),
         ("sensor", "湿度"),
@@ -98,7 +99,7 @@ def test_lan_temperature_humidity_sensor_scales_documented_raw_temperature() -> 
         },
     ])[1006]
 
-    sensors = project_sensors(device, domain=DOMAIN)
+    sensors = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     by_component = {item.component_id: item for item in sensors}
 
     assert device["params"]["t"] == 25.34
@@ -121,7 +122,7 @@ def test_lan_multi_switch_channels_use_friendly_names() -> None:
     ])[1005]
     candidates = [
         item
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
         if item.platform == "switch"
     ]
 
@@ -141,7 +142,7 @@ def test_lan_scene_panel_projects_all_documented_panel_events() -> None:
         {"id": 1007, "nt": 2, "type": 128, "n": "玄关情景面板"},
     ])[1007]
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert device["events"] == [
         {"name": "click"},
@@ -159,10 +160,10 @@ def test_lan_bath_heater_projects_documented_auxiliary_controls() -> None:
     ])[1008]
     candidates = {
         (item.platform, item.component_id, item.entity_category)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     }
 
-    assert device["device_info"]["model"] == "浴霸加热器"
+    assert chinese_model(device["device_info"]) == "浴霸加热器"
     assert device["params"] == {
         "p": False,
         "bhm": 1,
@@ -180,7 +181,7 @@ def test_lan_bath_heater_projects_documented_auxiliary_controls() -> None:
     assert ("select", "temp_control_fa_select", None) in candidates
     assert ("select", "temp_control_he_select", None) in candidates
     bath_mode = next(
-        item for item in project_select_controls(device, domain=DOMAIN) if item.prop_id == "bhm"
+        item for item in project_select_controls(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) if item.prop_id == "bhm"
     )
     assert [item.value for item in bath_mode.options] == ["1", "2", "3", "4"]
 
@@ -191,10 +192,10 @@ def test_lan_tof_sensor_projects_only_documented_handwave_event() -> None:
         {"id": 1009, "nt": 2, "type": 2052, "n": "玄关 TOF"},
     ])[1009]
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert device["iot_category"] == "other"
-    assert device["device_info"]["model"] == "TOF传感器"
+    assert chinese_model(device["device_info"]) == "TOF传感器"
     assert device["events"] == [{"name": "handwave"}]
     assert len(events) == 1
     assert events[0].event_types == ["handwave"]
@@ -206,7 +207,7 @@ def test_lan_meray_human_sensor_projects_documented_approach_events() -> None:
         {"id": 1012, "nt": 2, "type": 138, "n": "玄关迈睿人体"},
     ])[1012]
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert device["events"] == [
         {"name": "motion_detected"},
@@ -229,9 +230,9 @@ def test_lan_single_ac_controller_projects_mode_and_fan_controls() -> None:
         {"id": 1010, "nt": 2, "type": 15, "n": "主卧空调"},
     ])[1010]
 
-    climates = project_climates(device, domain=DOMAIN)
+    climates = project_climates(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
-    assert device["device_info"]["model"] == "空调控制器"
+    assert chinese_model(device["device_info"]) == "空调控制器"
     assert device["params"] == {
         "acp": False,
         "acm": 1,
@@ -252,8 +253,8 @@ def test_lan_single_ac_controller_projects_mode_and_fan_controls() -> None:
     ]
     assert climate.mode_key == "acm"
     assert climate.fan_mode_key == "acf"
-    assert climate.fan_mode == "低"
-    assert climate.fan_modes == ["高", "中", "低"]
+    assert climate.fan_mode == "low"
+    assert climate.fan_modes == ["high", "medium", "low"]
     assert climate.supported_features & (
         ClimateEntityFeature.TARGET_TEMPERATURE | ClimateEntityFeature.FAN_MODE
     )
@@ -272,14 +273,14 @@ def test_lan_multi_ac_gateway_projects_indexed_climate_channels() -> None:
         },
     ])[1011]
 
-    climates = project_climates(device, domain=DOMAIN)
+    climates = project_climates(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     candidates = [
         item
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
         if item.platform == "climate"
     ]
 
-    assert device["device_info"]["model"] == "空调网关"
+    assert chinese_model(device["device_info"]) == "空调网关"
     assert device["params"] == {
         "1-acp": False,
         "1-acm": 1,
@@ -303,7 +304,7 @@ def test_lan_multi_ac_gateway_projects_indexed_climate_channels() -> None:
         "2-actt",
     ]
     assert [item.fan_mode_key for item in climates] == ["1-acf", "2-acf"]
-    assert [item.fan_mode for item in climates] == ["低", "低"]
+    assert [item.fan_mode for item in climates] == ["low", "low"]
     assert [item.component_id for item in candidates] == [
         "air_conditioner_1",
         "air_conditioner_2",

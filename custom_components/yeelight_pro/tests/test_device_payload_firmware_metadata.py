@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from custom_components.yeelight_pro.core.device_metadata import build_fallback_device_info
 from custom_components.yeelight_pro.core.device_payload import DevicePayloadBuilder
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_runtime_metadata_uses_official_fv_property_as_sw_version() -> None:
     """基础组件 fv 应同步为 HA 设备固件版本 metadata."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[
@@ -37,7 +38,7 @@ def test_runtime_metadata_uses_official_fv_property_as_sw_version() -> None:
 
 def test_runtime_metadata_uses_indexed_fv_param_as_sw_version() -> None:
     """局域网/组件化 key 里的 0-fv 也应作为官方固件版本处理."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[
@@ -73,7 +74,8 @@ def test_runtime_metadata_uses_component_state_fv_as_sw_version() -> None:
                     {"component_id": "basic", "state": {"fv": "2.0.1"}},
                 ],
             },
-        }
+        },
+        localizer=CHINESE_LOCALIZER,
     )
 
     assert device_info is not None

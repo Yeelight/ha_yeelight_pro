@@ -12,6 +12,7 @@ from custom_components.yeelight_pro.projector.light import project_lights
 from custom_components.yeelight_pro.projector.switch import project_switches
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_light_projection_uses_component_state_over_raw_params() -> None:
@@ -25,7 +26,7 @@ def test_light_projection_uses_component_state_over_raw_params() -> None:
         component_category="color temperature light",
     )
 
-    projection = project_light(device, domain=DOMAIN)
+    projection = project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert projection is not None
     assert projection.is_on is True
@@ -34,7 +35,7 @@ def test_light_projection_uses_component_state_over_raw_params() -> None:
     assert projection.color_temp_kelvin == 4000
     assert projection.rgb_color == (0x33, 0x66, 0x99)
     assert projection.supported_color_modes == {ColorMode.COLOR_TEMP, ColorMode.RGB}
-    assert project_switches(device, domain=DOMAIN) == []
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_light_projection_ambiguous_modes_do_not_default_to_rgb() -> None:
@@ -48,7 +49,7 @@ def test_light_projection_ambiguous_modes_do_not_default_to_rgb() -> None:
         properties=("p", "l", "ct", "c"),
     )
 
-    projection = project_light(device, domain=DOMAIN)
+    projection = project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert projection is not None
     assert projection.supported_color_modes == {ColorMode.COLOR_TEMP, ColorMode.RGB}
@@ -66,7 +67,7 @@ def test_light_projection_product_type_does_not_override_state_capabilities() ->
         product_type=4,
     )
 
-    projection = project_light(device, domain=DOMAIN)
+    projection = project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert projection is not None
     assert projection.color_temp == 333
@@ -86,7 +87,7 @@ def test_light_projection_leaves_gateway_link_to_registry_sync() -> None:
     )
     device["ha_device_instance"]["device_info"]["via_device"] = [DOMAIN, "gateway-1"]
 
-    projection = project_light(device, domain=DOMAIN)
+    projection = project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert projection is not None
     assert projection.device_info is not None
@@ -110,7 +111,7 @@ def test_light_projection_uses_top_level_fallback_device_info() -> None:
         },
     }
 
-    projection = project_light(device, domain=DOMAIN)
+    projection = project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert projection is not None
     assert projection.device_info is not None
@@ -131,7 +132,7 @@ def test_color_light_without_temperature_projects_rgb_without_color_temp() -> No
         component_category="color light without temperature",
     )
 
-    projection = project_light(device, domain=DOMAIN)
+    projection = project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert projection is not None
     assert projection.is_on is True
@@ -155,12 +156,12 @@ def test_switch_light_component_projects_as_light() -> None:
         component_category="switch light",
     )
 
-    projection = project_light(device, domain=DOMAIN)
+    projection = project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert projection is not None
     assert projection.component_id == "switch_light"
     assert projection.supported_color_modes == {ColorMode.ONOFF}
-    assert project_switches(device, domain=DOMAIN) == []
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_multi_switch_light_components_use_channel_names_not_generic_names() -> None:
@@ -199,7 +200,7 @@ def test_multi_switch_light_components_use_channel_names_not_generic_names() -> 
         }
     }
 
-    projections = project_lights(device, domain=DOMAIN)
+    projections = project_lights(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [(item.component_id, item.name, item.power_key) for item in projections] == [
         ("light_1", "回路 1", "1-p"),
@@ -252,7 +253,7 @@ def test_multi_lights_localize_schema_technical_names_without_desc() -> None:
         }
     }
 
-    projections = project_lights(device, domain=DOMAIN)
+    projections = project_lights(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [(item.component_id, item.name) for item in projections] == [
         ("light_1", "色温灯"),
@@ -270,7 +271,7 @@ def test_curtain_projects_cover() -> None:
         component_category="curtain",
     )
 
-    projection = project_cover(device, domain=DOMAIN)
+    projection = project_cover(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert projection is not None
     assert projection.current_cover_position == 20
@@ -340,7 +341,7 @@ def test_multi_curtain_components_project_multiple_covers() -> None:
         },
     ]
 
-    projections = project_covers(device, domain=DOMAIN)
+    projections = project_covers(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [(item.component_id, item.current_cover_position) for item in projections] == [
         ("curtain_1", 10),
@@ -351,7 +352,7 @@ def test_multi_curtain_components_project_multiple_covers() -> None:
         "yeelight_pro_curtain-dual-1_curtain_2",
     ]
     assert [item.target_position_key for item in projections] == ["1-tp", "2-tp"]
-    first_cover = project_cover(device, domain=DOMAIN)
+    first_cover = project_cover(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     assert first_cover is not None
     assert first_cover.component_id == "curtain_1"
 
@@ -366,7 +367,7 @@ def test_temp_control_projects_climate() -> None:
         component_category="air_conditioner",
     )
 
-    projection = project_climate(device, domain=DOMAIN)
+    projection = project_climate(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert projection is not None
     assert projection.current_temperature == 24

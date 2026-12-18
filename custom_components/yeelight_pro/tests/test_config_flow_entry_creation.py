@@ -232,6 +232,7 @@ def test_config_entry_title_does_not_expose_token_fingerprint() -> None:
         "connection_mode": "cloud",
         "cloud_region": "de",
         "house_id": 8,
+        "house_name": "易来家庭",
         "access_token": "secret-access-token",
     })
 

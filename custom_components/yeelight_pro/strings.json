@@ -203,18 +203,152 @@
       "options": {
         "manual": "Enter gateway address manually"
       }
+    },
+    "device_filter_category": {
+      "options": {
+        "light": "Light",
+        "switch": "Switch",
+        "curtain": "Curtain",
+        "climate": "Air conditioner",
+        "sensor": "Sensor",
+        "cover": "Curtain motor",
+        "fan": "Fan",
+        "binary_sensor": "Binary sensor",
+        "event": "Event",
+        "number": "Number",
+        "select": "Selector",
+        "button": "Button"
+      }
     }
   },
   "entity": {
     "select": {
       "active_room": {
-        "name": "Active room"
+        "name": "Active room",
+        "state": {
+          "no_options_available": "No options available"
+        }
       },
       "active_group": {
-        "name": "Active group"
+        "name": "Active group",
+        "state": {
+          "no_options_available": "No options available"
+        }
       },
       "active_scene": {
-        "name": "Active scene"
+        "name": "Active scene",
+        "state": {
+          "no_options_available": "No options available"
+        }
+      },
+      "device_property": {
+        "state": {
+          "no_options_available": "No options available"
+        }
+      },
+      "property_bhm": {
+        "state": {
+          "1": "Dry",
+          "2": "Defog",
+          "3": "Quick defog",
+          "4": "Rapid heat",
+          "5": "Other",
+          "no_options_available": "No options available"
+        }
+      },
+      "property_bp": {
+        "state": {
+          "0": "Previous state",
+          "1": "On",
+          "2": "Off",
+          "no_options_available": "No options available"
+        }
+      },
+      "property_dim_curve": {
+        "state": {
+          "0": "Logarithmic",
+          "1": "Linear",
+          "no_options_available": "No options available"
+        }
+      },
+      "property_dpt": {
+        "state": {
+          "1": "Default",
+          "2": "Brightness",
+          "no_options_available": "No options available"
+        }
+      },
+      "property_fa": {
+        "state": {
+          "0": "Off",
+          "1": "Low",
+          "2": "Medium",
+          "3": "High",
+          "no_options_available": "No options available"
+        }
+      },
+      "property_he": {
+        "state": {
+          "0": "Off",
+          "1": "Low",
+          "2": "Medium",
+          "3": "High",
+          "no_options_available": "No options available"
+        }
+      },
+      "property_open_type": {
+        "state": {
+          "0": "Left",
+          "1": "Right",
+          "2": "Center",
+          "no_options_available": "No options available"
+        }
+      },
+      "property_rd": {
+        "state": {
+          "0": "Forward",
+          "1": "Reverse",
+          "no_options_available": "No options available"
+        }
+      },
+      "property_rrd": {
+        "state": {
+          "0": "Forward",
+          "1": "Reverse",
+          "no_options_available": "No options available"
+        }
+      },
+      "property_rst": {
+        "state": {
+          "0": "Under 4 m²",
+          "1": "4–6 m²",
+          "2": "6–8 m²",
+          "3": "Over 8 m²",
+          "no_options_available": "No options available"
+        }
+      },
+      "property_slisaon": {
+        "state": {
+          "0": "Off",
+          "1": "On",
+          "no_options_available": "No options available"
+        }
+      },
+      "property_ss": {
+        "state": {
+          "0": "Fixed angle",
+          "1": "Swing",
+          "no_options_available": "No options available"
+        }
+      },
+      "property_ve": {
+        "state": {
+          "0": "Off",
+          "1": "Low",
+          "2": "Medium",
+          "3": "High",
+          "no_options_available": "No options available"
+        }
       }
     }
   },
@@ -295,5 +429,413 @@
       "title": "Yeelight Pro device list changed",
       "description": "Yeelight Pro detected a device or topology change and automatically synchronized the Home Assistant device and entity registries.\n\nChange summary: added {added}, removed {removed}, metadata changed {metadata_changed}.\n\nCurrent aggregate counts: devices {devices}, gateways {gateways}, areas {areas}, rooms {rooms}, groups {groups}, houses {houses}, scenes {scenes}.\n\nIf devices or entities do not look right, open the integration page to review the entity list and reload the integration if needed."
     }
+  },
+  "exceptions": {
+    "service_failed": {
+      "message": "Yeelight Pro service failed: {action}: {summary}"
+    },
+    "climate_projection_unavailable": {
+      "message": "Unable to resolve the climate projection"
+    },
+    "climate_target_unavailable": {
+      "message": "The device does not declare a writable target temperature"
+    },
+    "climate_power_unavailable": {
+      "message": "The device does not declare a writable climate power switch"
+    },
+    "climate_mode_unavailable": {
+      "message": "The device does not declare a writable AC mode"
+    },
+    "climate_fan_mode_unavailable": {
+      "message": "The device does not declare a writable AC fan speed"
+    },
+    "cover_projection_unavailable": {
+      "message": "Unable to resolve the curtain projection"
+    },
+    "fan_projection_unavailable": {
+      "message": "Unable to resolve the fresh air projection"
+    },
+    "fan_speed_projection_unavailable": {
+      "message": "Unable to resolve the fresh air speed projection"
+    },
+    "fan_mode_projection_unavailable": {
+      "message": "Unable to resolve the fresh air mode projection"
+    },
+    "fan_direction_projection_unavailable": {
+      "message": "Unable to resolve the fresh air direction projection"
+    },
+    "switch_projection_unavailable": {
+      "message": "Unable to resolve the switch projection"
+    },
+    "select_projection_unavailable": {
+      "message": "Unable to resolve the select projection"
+    },
+    "select_unknown_room_option": {
+      "message": "Unknown room option"
+    },
+    "select_unknown_group_option": {
+      "message": "Unknown light group option"
+    },
+    "select_unknown_scene_option": {
+      "message": "Unknown scene option"
+    },
+    "select_unknown_device_option": {
+      "message": "Unknown device option"
+    },
+    "select_no_options": {
+      "message": "There are no options to select"
+    }
+  },
+  "common": {
+    "analytics_alarm_high_risk_count": "High-risk devices",
+    "analytics_alarm_total": "Total alarms",
+    "analytics_endpoint_success_count": "Available analytics endpoints",
+    "analytics_energy_total": "Energy usage",
+    "analytics_user_action_count": "User actions",
+    "binary_sensor_ac_online": "AC online",
+    "binary_sensor_battery_chargeable": "Battery rechargeable",
+    "binary_sensor_battery_charging": "Battery charging",
+    "binary_sensor_door": "Door",
+    "binary_sensor_motion": "Motion",
+    "binary_sensor_route_calibrated": "Travel calibrated",
+    "binary_sensor_run_speed_ready": "Running speed supported",
+    "binary_sensor_slisaon_ready": "Flash-off supported",
+    "binary_sensor_tamper": "Tamper",
+    "binary_sensor_tilt_route_calibrated": "Tilt travel calibrated",
+    "channel_button": "Button {index}",
+    "channel_left": "Left button",
+    "channel_middle": "Middle button",
+    "channel_output": "Circuit {index}",
+    "channel_right": "Right button",
+    "entity_climate": "Thermostat",
+    "entity_curtain": "Curtain",
+    "entity_fresh_air": "Fresh air",
+    "event_alarm": "Alarm event",
+    "event_channel": "{channel} event",
+    "event_channel_knob": "{channel} knob event",
+    "event_channel_knob_numbered": "{channel} knob event",
+    "event_channel_numbered": "{channel} event",
+    "event_device": "Device event",
+    "event_knob": "Knob event",
+    "event_panel": "Panel event",
+    "group_brightness": "Brightness",
+    "group_color_temperature": "Color temperature",
+    "model_ac_controller": "AC controller",
+    "model_ac_gateway": "AC gateway",
+    "model_bath_heater": "Bathroom heater",
+    "model_binary_sensor": "Binary sensor",
+    "model_climate_device": "Climate device",
+    "model_color_light": "Color light",
+    "model_color_temperature_light": "Color temperature light",
+    "model_combo_controller": "Combo controller",
+    "model_curtain": "Curtain",
+    "model_dimmable_light": "Dimmable light",
+    "model_door_sensor": "Door sensor",
+    "model_floor_heating_controller": "Floor heating controller",
+    "model_fresh_air_controller": "Fresh air controller",
+    "model_full_screen_panel": "Full-screen panel",
+    "model_gateway": "Gateway",
+    "model_home": "Yeelight Pro home",
+    "model_humidity_sensor": "Humidity sensor",
+    "model_hvac_gateway": "HVAC gateway",
+    "model_knob_screen": "Knob screen",
+    "model_knob_switch": "Knob switch",
+    "model_light": "Light",
+    "model_light_sensor": "Light sensor",
+    "model_motion_sensor": "Motion sensor",
+    "model_on_off_light": "On/off light",
+    "model_other_device": "Other device",
+    "model_panoramic_screen": "Panoramic screen",
+    "model_relay_switch": "Relay switch",
+    "model_scene_panel": "Scene panel",
+    "model_sensor": "Sensor",
+    "model_smart_screen": "Smart screen",
+    "model_switch_controller": "Switch controller",
+    "model_temperature_humidity_sensor": "Temperature and humidity sensor",
+    "model_temperature_sensor": "Temperature sensor",
+    "model_thermostat": "Thermostat",
+    "model_tof_sensor": "ToF sensor",
+    "model_yeelight_device": "Yeelight device",
+    "node_area": "Area",
+    "node_house": "Whole home",
+    "node_room": "Room",
+    "placeholder_default_home": "Yeelight home",
+    "placeholder_device": "Yeelight Pro device",
+    "placeholder_fan_speed": "Speed {value}",
+    "placeholder_group": "Group {id}",
+    "placeholder_option": "Option {value}",
+    "placeholder_product_model": "{category} (product {product_id})",
+    "placeholder_scene": "Scene {id}",
+    "placeholder_scene_action": "Scene {id}",
+    "property_3rd_party_sync_bitmask": "Third-party sync",
+    "property_acct": "AC current temperature",
+    "property_acd": "Timer remaining",
+    "property_acdfltr": "AC vane angle",
+    "property_acf": "AC fan speed",
+    "property_acm": "AC mode",
+    "property_aco": "AC online",
+    "property_acp": "AC power",
+    "property_acrc": "Child lock",
+    "property_actt": "AC target temperature",
+    "property_ae": "Total active energy",
+    "property_alm": "Tamper alarm",
+    "property_angle": "Beam angle",
+    "property_ap": "Active power",
+    "property_bc": "Rechargeable",
+    "property_bcg": "Charging",
+    "property_bhm": "Bath heater mode",
+    "property_bl": "Battery level",
+    "property_blp": "Backlight",
+    "property_bp": "Power-on behavior",
+    "property_c": "Color",
+    "property_c_n_c": "Component count setting",
+    "property_ch_num": "Component count",
+    "property_cp": "Current position",
+    "property_cpt": "Connection protocol",
+    "property_cra": "Current tilt angle",
+    "property_ct": "Color temperature",
+    "property_ct_rdy": "Color temperature supported",
+    "property_curp": "Current power",
+    "property_dali_hds_cnt": "DALI motion sensor count",
+    "property_dali_is_cnt": "DALI light sensor count",
+    "property_dali_scb_cnt": "DALI button count",
+    "property_dc": "Contact",
+    "property_dd": "Default transition time",
+    "property_ddt": "DALI device type",
+    "property_dead_time": "Dead time",
+    "property_delay_time": "Delay time",
+    "property_dev_alarm": "Device alarm",
+    "property_device_key": "Device key",
+    "property_dim_curve": "Dimming curve",
+    "property_dntm": "Device night mode",
+    "property_do": "Off delay",
+    "property_dpt": "DALI switch type",
+    "property_dt": "Pull start supported",
+    "property_dver": "DALI version",
+    "property_ebl": "Ambient light level",
+    "property_eip": "Public IP address",
+    "property_ep": "Event priority",
+    "property_esv": "Supply voltage",
+    "property_esvf": "Supply frequency",
+    "property_extend": "Cast settings",
+    "property_fa": "Fan level",
+    "property_fade_rate": "Fade rate",
+    "property_fblck": "Reset lock",
+    "property_fbnum": "Reset count",
+    "property_fm": "Free memory",
+    "property_fv": "Firmware version",
+    "property_gtin": "GTIN",
+    "property_h": "Humidity",
+    "property_hb_interval": "Heartbeat interval",
+    "property_he": "Heating level",
+    "property_height": "Height",
+    "property_hk": "HomeKit paired",
+    "property_hold_timers": "Hold time",
+    "property_hr_all_nodes_sync_state": "Haier device sync status",
+    "property_hr_all_scenes_sync_state": "Haier scene sync status",
+    "property_hr_login": "Haier cloud connected",
+    "property_hrbk": "Haier user token",
+    "property_hrdm": "Haier cloud domain",
+    "property_hrln": "Haier cloud binding",
+    "property_hrpt": "Haier cloud port",
+    "property_hys": "Hysteresis",
+    "property_hys_min": "Minimum hysteresis",
+    "property_icon": "Icon",
+    "property_iec": "Interval energy",
+    "property_io": "I/O type",
+    "property_ip": "IP address",
+    "property_jdef": "Momentary default state",
+    "property_jen": "Momentary mode",
+    "property_jtm": "Momentary duration",
+    "property_keys_visible": "Show buttons",
+    "property_l": "Brightness",
+    "property_lc": "LAN control",
+    "property_level": "Light level",
+    "property_level_limit_rdy": "Power limit supported",
+    "property_lf": "Uptime",
+    "property_li": "Indicator light",
+    "property_life": "Expected lifetime",
+    "property_lsc": "Output current",
+    "property_lsot": "Light on time",
+    "property_lsv": "Output voltage",
+    "property_ltk": "Local key",
+    "property_lumi_setting": "Illuminance setting",
+    "property_luminance": "Illuminance",
+    "property_m": "Mode",
+    "property_mac": "MAC address",
+    "property_max_level": "Maximum output level",
+    "property_mei_all_nodes_sync_state": "Midea device sync status",
+    "property_mei_all_scenes_sync_state": "Midea scene sync status",
+    "property_mei_did": "Midea device ID",
+    "property_mei_info": "Midea device info",
+    "property_mei_login": "Midea cloud signed in",
+    "property_meibk": "Midea bind key",
+    "property_meiln": "Midea cloud linked",
+    "property_mfl": "Matter paired",
+    "property_mibk": "Mi Home bind key",
+    "property_micd": "Mi Home country domain",
+    "property_midk": "Mi Home device key",
+    "property_miid": "Mi Home device ID",
+    "property_miln": "Mi Home linked",
+    "property_mimac": "Xiaomi MAC address",
+    "property_min_level": "Minimum output level",
+    "property_mock": "Emulated device type",
+    "property_mp": "Interlock",
+    "property_mp_buttons": "Panel shortcut settings",
+    "property_mp_devices": "Panel device settings",
+    "property_mp_keys": "Panel scene button settings",
+    "property_mp_nightmode": "Panel night mode",
+    "property_mp_scenes": "Panel scene list",
+    "property_mpml": "Playlist ID",
+    "property_mpmp": "Music play/pause",
+    "property_mpmr": "Music sync",
+    "property_mppm": "Music play mode",
+    "property_mv": "Motion",
+    "property_name": "Name",
+    "property_night_mode": "Night mode settings",
+    "property_nt_delay": "Night mode delay",
+    "property_nt_end": "Night mode end",
+    "property_nt_on": "Night mode",
+    "property_nt_screen_mode": "Screensaver mode",
+    "property_nt_start": "Night mode start",
+    "property_o": "Online",
+    "property_ocp": "Output current percentage",
+    "property_open_type": "Opening direction",
+    "property_ot": "Operating time",
+    "property_p": "Power",
+    "property_pe": "End point set",
+    "property_pf": "Power factor",
+    "property_pi": "Start point set",
+    "property_pl": "Connection type",
+    "property_plugins": "Third-party plugins",
+    "property_power_on_level": "Power-on level",
+    "property_psk": "Wi-Fi password",
+    "property_rd": "Reverse motor direction",
+    "property_report_timers": "Report interval",
+    "property_retrans": "Retransmissions",
+    "property_rfhct": "Floor heating current temperature",
+    "property_rfhp": "Floor heating power",
+    "property_rfhtt": "Floor heating target temperature",
+    "property_rg": "Tilt rotation strength",
+    "property_rl": "Mesh relay",
+    "property_rmt": "Remote controls",
+    "property_rrd": "Reverse tilt direction",
+    "property_rs": "Travel calibrated",
+    "property_rst": "Room size",
+    "property_rt": "Repeat interval",
+    "property_run_power": "Rated power",
+    "property_run_speed": "Running speed",
+    "property_run_speed_rdy": "Running speed supported",
+    "property_sa": "Swing angle",
+    "property_sbp": "Power-on state",
+    "property_sdt": "Connected load type",
+    "property_sens_range": "Detection range",
+    "property_sens_shield": "Masked zones",
+    "property_show_group_devices": "Show group devices",
+    "property_slisaon": "Flash-off",
+    "property_slisaon_rdy": "Flash-off supported",
+    "property_sonos_mgr": "Sonos control",
+    "property_sp": "Switch power",
+    "property_srb": "Auto-return switch",
+    "property_ss": "Swing mode",
+    "property_ssid": "Wi-Fi SSID",
+    "property_st": "Short press time",
+    "property_support_fblck": "Reset lock supported",
+    "property_support_fbnum": "Supported reset lock count",
+    "property_support_rl": "Mesh relay supported",
+    "property_sys_s": "System starts",
+    "property_system_failure_level": "System failure level",
+    "property_t": "Current temperature",
+    "property_temp": "Temperature",
+    "property_temp_hidden": "Hide temperature",
+    "property_tgt": "Target temperature",
+    "property_time_hidden": "Hide time",
+    "property_tp": "Target position",
+    "property_tra": "Target tilt angle",
+    "property_trs": "Tilt travel calibrated",
+    "property_ttl": "Time to live",
+    "property_tx_power": "Transmit power",
+    "property_ve": "Ventilation level",
+    "property_vmcf": "Fresh air fan speed",
+    "property_vmcp": "Fresh air power",
+    "property_vol": "Volume",
+    "property_weather_hidden": "Hide weather",
+    "runtime_acct": "Current temperature",
+    "runtime_acf": "Fan speed",
+    "runtime_acm": "Mode",
+    "runtime_aco": "Online",
+    "runtime_acp": "AC power",
+    "runtime_actt": "Target temperature",
+    "runtime_alm": "Tamper",
+    "runtime_bhm": "Bath heater mode",
+    "runtime_bl": "Battery",
+    "runtime_blp": "Backlight",
+    "runtime_c": "Color",
+    "runtime_cp": "Current position",
+    "runtime_ct": "Color temperature",
+    "runtime_curp": "Current power",
+    "runtime_dc": "Door",
+    "runtime_do": "Off delay",
+    "runtime_fa": "Fan level",
+    "runtime_h": "Humidity",
+    "runtime_he": "Heating level",
+    "runtime_iec": "Interval energy",
+    "runtime_l": "Brightness",
+    "runtime_level": "Level",
+    "runtime_li": "Indicator light",
+    "runtime_luminance": "Illuminance",
+    "runtime_m": "Mode",
+    "runtime_mv": "Motion",
+    "runtime_p": "Power",
+    "runtime_rd": "Reverse direction",
+    "runtime_rfhct": "Floor heating current temperature",
+    "runtime_rfhp": "Floor heating power",
+    "runtime_rfhtt": "Floor heating target temperature",
+    "runtime_rst": "Room size",
+    "runtime_run_speed": "Running speed",
+    "runtime_run_speed_rdy": "Running speed supported",
+    "runtime_sa": "Swing angle",
+    "runtime_slisaon": "Flash-off",
+    "runtime_slisaon_rdy": "Flash-off supported",
+    "runtime_sp": "Soft switch",
+    "runtime_ss": "Swing mode",
+    "runtime_t": "Temperature",
+    "runtime_temp": "Temperature",
+    "runtime_tgt": "Target temperature",
+    "runtime_tp": "Target position",
+    "runtime_ve": "Ventilation level",
+    "runtime_vmcf": "Fresh air fan speed",
+    "runtime_vmcp": "Fresh air power",
+    "sensor_ac_delay_remaining": "AC timer remaining",
+    "sensor_active_energy": "Total active energy",
+    "sensor_active_power": "Active power",
+    "sensor_battery": "Battery",
+    "sensor_channel_count": "Component count",
+    "sensor_connectivity_protocol": "Connection protocol",
+    "sensor_current_power": "Current power",
+    "sensor_current_rotary_angle": "Current tilt angle",
+    "sensor_current_temperature": "Current temperature",
+    "sensor_energy_consumption": "Interval energy",
+    "sensor_environment_brightness_level": "Ambient light level",
+    "sensor_external_supply_frequency": "Supply frequency",
+    "sensor_external_supply_voltage": "Supply voltage",
+    "sensor_firmware_version": "Firmware version",
+    "sensor_floor_heating_temperature": "Floor heating temperature",
+    "sensor_free_memory": "Free memory",
+    "sensor_humidity": "Humidity",
+    "sensor_illuminance": "Illuminance",
+    "sensor_internal_temperature": "Internal temperature",
+    "sensor_light_level": "Light level",
+    "sensor_light_source_current": "Light source current",
+    "sensor_light_source_on_time": "Light on time",
+    "sensor_light_source_voltage": "Light source voltage",
+    "sensor_online_status": "Online",
+    "sensor_operating_time": "Operating time",
+    "sensor_output_current_percent": "Output current percentage",
+    "sensor_physical_link": "Connection type",
+    "sensor_power_factor": "Power factor",
+    "sensor_system_starts": "System starts",
+    "sensor_temperature": "Temperature",
+    "sensor_uptime": "Uptime"
   }
 }

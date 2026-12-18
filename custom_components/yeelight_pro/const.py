@@ -103,7 +103,6 @@ LAN_GATEWAY_PRODUCT_IDS = [
 # 默认域名
 DEFAULT_CLOUD_DOMAIN = "https://api.yeelight.com/apis/iot"
 DEFAULT_PRIVATE_DOMAIN = "https://private.example"
-DEFAULT_HOUSE_NAME = "易来家庭"
 
 # 默认配置
 DEFAULT_SCAN_INTERVAL = 30  # 秒

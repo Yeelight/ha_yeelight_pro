@@ -15,8 +15,10 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .core.analytics_coordinator import AnalyticsSnapshot, YeelightProAnalyticsCoordinator
+from .entity_english_id import EnglishEntityId, house_english_object_id
 from .house_metadata import house_device_info
 from .identity import entity_unique_id
+from .localization import Localizer, analytics_key
 
 _VALUE_EXTRACTOR = Callable[[AnalyticsSnapshot], Any]
 _ATTRIBUTES_EXTRACTOR = Callable[[AnalyticsSnapshot], dict[str, Any]]
@@ -24,7 +26,10 @@ _ATTRIBUTES_EXTRACTOR = Callable[[AnalyticsSnapshot], dict[str, Any]]
 
 @dataclass(frozen=True, slots=True)
 class AnalyticsSensorDescription(SensorEntityDescription):
-    """Metadata for one house-level analytics sensor."""
+    """Metadata for one house-level analytics sensor.
+
+    The name is the translation of ``analytics_<key>``.
+    """
 
     value: _VALUE_EXTRACTOR = lambda snapshot: None
     attributes: _ATTRIBUTES_EXTRACTOR = lambda snapshot: {}
@@ -33,7 +38,6 @@ class AnalyticsSensorDescription(SensorEntityDescription):
 ANALYTICS_SENSOR_DESCRIPTIONS: tuple[AnalyticsSensorDescription, ...] = (
     AnalyticsSensorDescription(
         key="endpoint_success_count",
-        name="数据分析可用端点",
         icon="mdi:api",
         value=lambda snapshot: snapshot.successful_endpoint_count,
         attributes=lambda snapshot: {
@@ -50,7 +54,6 @@ ANALYTICS_SENSOR_DESCRIPTIONS: tuple[AnalyticsSensorDescription, ...] = (
     ),
     AnalyticsSensorDescription(
         key="alarm_total",
-        name="报警总数",
         icon="mdi:alarm-light",
         value=lambda snapshot: _number(
             _nested(snapshot.alarm_analysis, "statInfo", "alarmNum")
@@ -65,7 +68,6 @@ ANALYTICS_SENSOR_DESCRIPTIONS: tuple[AnalyticsSensorDescription, ...] = (
     ),
     AnalyticsSensorDescription(
         key="alarm_high_risk_count",
-        name="高危设备数量",
         icon="mdi:alert-circle",
         value=lambda snapshot: _list_count_or_none(
             snapshot,
@@ -80,7 +82,6 @@ ANALYTICS_SENSOR_DESCRIPTIONS: tuple[AnalyticsSensorDescription, ...] = (
     ),
     AnalyticsSensorDescription(
         key="energy_total",
-        name="用电量",
         icon="mdi:lightning-bolt",
         value=lambda snapshot: _number(
             _nested(snapshot.energy_analysis, "used", "usedCnt")
@@ -99,7 +100,6 @@ ANALYTICS_SENSOR_DESCRIPTIONS: tuple[AnalyticsSensorDescription, ...] = (
     ),
     AnalyticsSensorDescription(
         key="user_action_count",
-        name="用户操作次数",
         icon="mdi:gesture-tap-button",
         value=lambda snapshot: _action_total(snapshot.user_actions.get("summary")),
         attributes=lambda snapshot: {
@@ -115,6 +115,7 @@ ANALYTICS_SENSOR_DESCRIPTIONS: tuple[AnalyticsSensorDescription, ...] = (
 
 
 class YeelightProAnalyticsSensor(
+    EnglishEntityId,
     CoordinatorEntity[YeelightProAnalyticsCoordinator],
     SensorEntity,
 ):
@@ -128,6 +129,8 @@ class YeelightProAnalyticsSensor(
         self,
         coordinator: YeelightProAnalyticsCoordinator,
         description: AnalyticsSensorDescription,
+        *,
+        localizer: Localizer,
     ) -> None:
         """初始化 analytics sensor。"""
         super().__init__(coordinator)
@@ -138,16 +141,23 @@ class YeelightProAnalyticsSensor(
             description.key,
         )
         self._attr_translation_key = f"analytics_{description.key}"
-        self._attr_name = description.name if isinstance(description.name, str) else None
+        self._attr_name = localizer.text(analytics_key(description.key))
+        self._localizer = localizer
+        self._english = localizer.english
         self._attr_icon = description.icon
         self._attr_device_class = description.device_class
         self._attr_native_unit_of_measurement = description.native_unit_of_measurement
         self._attr_state_class = description.state_class
 
+    def english_object_id(self, domain: str) -> str | None:
+        """Return the English object id this entity registers under the first time."""
+        name = self._english.text(analytics_key(self.entity_description.key))
+        return house_english_object_id(self.coordinator, name, english=self._english)
+
     @property
     def device_info(self) -> DeviceInfo:
         """返回关联的家庭设备信息。"""
-        return house_device_info(self.coordinator)
+        return house_device_info(self.coordinator, localizer=self._localizer)
 
     @property
     def available(self) -> bool:
@@ -175,12 +185,14 @@ class YeelightProAnalyticsSensor(
 
 async def async_setup_analytics_sensors(
     analytics_coordinator: YeelightProAnalyticsCoordinator | None,
+    *,
+    localizer: Localizer,
 ) -> list[YeelightProAnalyticsSensor]:
     """Build analytics sensors when cloud analytics is available."""
     if analytics_coordinator is None:
         return []
     return [
-        YeelightProAnalyticsSensor(analytics_coordinator, description)
+        YeelightProAnalyticsSensor(analytics_coordinator, description, localizer=localizer)
         for description in ANALYTICS_SENSOR_DESCRIPTIONS
     ]
 

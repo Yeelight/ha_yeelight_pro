@@ -73,10 +73,8 @@ def openapi_property_model(
 
     return PropertyModel(
         prop_id=prop_id,
-        name=desc
-        or (template.name if template is not None else None)
-        or (spec.display_name if spec is not None else None),
-        desc=desc or (spec.description if spec is not None else None),
+        name=desc,
+        desc=desc,
         semantic=template.semantic if template is not None else (
             spec.full_name if spec is not None else None
         ),
@@ -102,6 +100,7 @@ def openapi_property_model(
         value_list=value_list
         or (template.value_list if template is not None else [])
         or _value_list_from_spec(spec),
+        label_key=template.label_key if template is not None else None,
     )
 
 
@@ -272,10 +271,7 @@ def _value_range_from_spec(spec: IoTPropertySpec | None) -> ValueRangeModel | No
 def _value_list_from_spec(spec: IoTPropertySpec | None) -> list[ValueItemModel]:
     if spec is None or not spec.value_list:
         return []
-    return [
-        ValueItemModel(code=str(code), desc=str(label))
-        for code, label in spec.value_list.items()
-    ]
+    return [ValueItemModel(code=code) for code in spec.value_list]
 
 
 def _access_allows_write(value: str) -> bool:

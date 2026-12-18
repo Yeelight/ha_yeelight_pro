@@ -7,6 +7,7 @@ from typing import Any, Mapping
 from homeassistant.components.fan import FanEntityFeature
 
 from ..canonical.models import ComponentInstanceModel, ComponentModel
+from ..localization import Localizer
 from ..utils import to_bool, to_int, to_str
 from .common import NumericRange, component_display_label, component_index
 from .fan_value_helpers import (
@@ -197,8 +198,10 @@ def _range_from_mapping(payload: Mapping[str, Any]) -> NumericRange | None:
     return NumericRange(min=minimum, max=maximum, step=step)
 
 
-def _project_fan_name(component: ComponentInstanceModel) -> str | None:
+def _project_fan_name(
+    component: ComponentInstanceModel, *, localizer: Localizer
+) -> str | None:
     lowered = component.component_id.lower()
     if lowered == "fresh_air":
-        return "新风"
-    return component_display_label(component)
+        return localizer.text("entity_fresh_air")
+    return component_display_label(component, localizer=localizer)

@@ -9,6 +9,7 @@ from custom_components.yeelight_pro.projector.property_controls import (
 )
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_writable_bool_config_projects_device_switch_control() -> None:
@@ -47,7 +48,7 @@ def test_writable_bool_config_projects_device_switch_control() -> None:
         }
     }
 
-    projections = project_switch_controls(payload, domain=DOMAIN)
+    projections = project_switch_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(projections) == 1
     projection = projections[0]
@@ -128,9 +129,9 @@ def test_climate_main_properties_do_not_project_duplicate_auxiliary_controls() -
         }
     }
 
-    assert project_number_controls(payload, domain=DOMAIN) == []
-    assert project_select_controls(payload, domain=DOMAIN) == []
-    assert [item.prop_id for item in project_switch_controls(payload, domain=DOMAIN)] == [
+    assert project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_select_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert [item.prop_id for item in project_switch_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)] == [
         "acrc"
     ]
 
@@ -166,7 +167,7 @@ def test_writable_auxiliary_bool_schema_projects_switch_control() -> None:
         "component_state_keys": {"human_sensor_1": {"mv": "1-mv", "blp": "1-blp"}}
     }
 
-    projections = project_switch_controls(payload, domain=DOMAIN)
+    projections = project_switch_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(projections) == 1
     projection = projections[0]
@@ -206,7 +207,7 @@ def test_generic_switch_component_label_is_not_prefixed_to_auxiliary_control() -
     ]
     payload["ha_device_instance"]["components"][0]["name"] = "switch"
 
-    projections = project_switch_controls(payload, domain=DOMAIN)
+    projections = project_switch_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(projections) == 1
     assert projections[0].component_id == "switch_blp_switch"
@@ -268,8 +269,8 @@ def test_registry_backed_control_labels_replace_english_spec_names() -> None:
     ]
     payload["ha_device_instance"]["components"][0]["name"] = "彩光灯"
 
-    numbers = project_number_controls(payload, domain=DOMAIN)
-    selects = project_select_controls(payload, domain=DOMAIN)
+    numbers = project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    selects = project_select_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [item.name for item in numbers] == ["默认渐变时长"]
     assert {item.prop_id: item.name for item in selects} == {

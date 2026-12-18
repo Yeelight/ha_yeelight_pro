@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
 
 from .coordinator_helpers import _client_with_payloads, _lamp_schema
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -23,7 +24,7 @@ async def test_product_schema_cache_reuses_schema_between_polls(
         ],
         product_schemas={100: _lamp_schema()},
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
     await coordinator._async_update_data()
@@ -55,7 +56,7 @@ async def test_coordinator_records_property_hydration_diagnostics(
             },
         },
     }
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
 
@@ -89,7 +90,7 @@ async def test_product_schema_manual_refresh_refetches_cached_schema(
         {100: _lamp_schema(100)},
         {100: fresh_schema},
     ]
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
     await coordinator.async_request_product_schema_refresh()
@@ -117,7 +118,7 @@ async def test_product_schema_manual_refresh_falls_back_to_cached_schema_on_erro
         {100: _lamp_schema(100)},
         RuntimeError("schema endpoint down"),
     ]
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
     await coordinator.async_request_product_schema_refresh()
@@ -139,7 +140,7 @@ async def test_product_schema_cache_reuses_persisted_schema_after_restart(
         ],
         product_schemas={100: _lamp_schema()},
     )
-    first = YeelightProCoordinator(hass, client, house_id=12345)
+    first = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
     await first._async_update_data()
     persisted = first._product_schema_cache.as_storage_data()
 
@@ -149,7 +150,7 @@ async def test_product_schema_cache_reuses_persisted_schema_after_restart(
         ],
         product_schemas={},
     )
-    restarted = YeelightProCoordinator(hass, restarted_client, house_id=12345)
+    restarted = YeelightProCoordinator(hass, restarted_client, house_id=12345, localizer=CHINESE_LOCALIZER)
     restarted._product_schema_cache.update(persisted["schemas"])
 
     data = await restarted._async_update_data()
@@ -176,7 +177,7 @@ async def test_product_schema_cache_fetches_only_missing_product_ids(
         {100: _lamp_schema(100)},
         {101: _lamp_schema(101)},
     ]
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
     await coordinator._async_update_data()
@@ -234,7 +235,7 @@ async def test_product_schema_cache_falls_back_to_cached_schema_on_fetch_error(
         {100: _lamp_schema()},
         RuntimeError("schema endpoint down"),
     ]
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
     data = await coordinator._async_update_data()

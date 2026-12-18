@@ -5,6 +5,7 @@ from __future__ import annotations
 from custom_components.yeelight_pro.entity_candidates import iter_device_entity_candidates
 
 from .test_entity_candidates import _light_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def _schema_rich_light_payload() -> dict:
@@ -55,7 +56,7 @@ def test_schema_rich_device_projects_device_page_sections() -> None:
 
     candidates = {
         (item.platform, item.component_id): item
-        for item in iter_device_entity_candidates(payload)
+        for item in iter_device_entity_candidates(payload, localizer=CHINESE_LOCALIZER)
     }
 
     assert candidates[("light", "main_light")].entity_category is None

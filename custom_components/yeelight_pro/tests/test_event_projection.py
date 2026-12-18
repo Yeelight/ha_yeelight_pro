@@ -4,13 +4,11 @@ from __future__ import annotations
 
 from homeassistant.components.event import EventDeviceClass
 
-from custom_components.yeelight_pro.projector.event import (
-    project_device_triggers,
-    project_events,
-)
+from custom_components.yeelight_pro.projector.event import project_device_triggers, project_events
 from custom_components.yeelight_pro.projector.switch import project_switches
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_switch_control_with_declared_panel_events_projects_switch_and_events() -> None:
@@ -30,9 +28,9 @@ def test_switch_control_with_declared_panel_events_projects_switch_and_events() 
     component["cid"] = 20
     component["name"] = "switch control"
 
-    switches = project_switches(device, domain=DOMAIN)
-    events = project_events(device, domain=DOMAIN)
-    triggers = project_device_triggers(device)
+    switches = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    triggers = project_device_triggers(device, localizer=CHINESE_LOCALIZER)
 
     assert [item.component_id for item in switches] == ["relay_switch_1"]
     assert switches[0].control_key == "1-p"
@@ -65,11 +63,11 @@ def test_catalog_relay_switch_events_keep_legacy_event_unique_id() -> None:
     device["ha_product_model"]["components"][0]["cid"] = 20
     device["ha_product_model"]["components"][0]["name"] = "switch control"
 
-    [event] = project_events(device, domain=DOMAIN)
+    [event] = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert event.component_id == "relay_switch_1"
     assert event.unique_id == "yeelight_pro_smart-screen-relay-event-1_switch_1_event"
-    assert [(trigger.type, trigger.subtype) for trigger in project_device_triggers(device)] == [
+    assert [(trigger.type, trigger.subtype) for trigger in project_device_triggers(device, localizer=CHINESE_LOCALIZER)] == [
         ("relay_switch_1", "click"),
         ("relay_switch_1", "hold"),
     ]
@@ -92,8 +90,8 @@ def test_wireless_switch_channel_with_declared_panel_events_projects_both() -> N
     component["cid"] = 16
     component["name"] = "wireless switch channel"
 
-    switches = project_switches(device, domain=DOMAIN)
-    events = project_events(device, domain=DOMAIN)
+    switches = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [item.component_id for item in switches] == ["relay_switch_1"]
     assert switches[0].control_key == "1-sp"
@@ -118,12 +116,12 @@ def test_scene_button_declared_panel_release_projects_trigger() -> None:
     component["cid"] = 18
     component["name"] = "scene control button"
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(events) == 1
     assert events[0].component_id == "scene_button_1"
     assert events[0].event_types == ["release_after_hold"]
-    assert [(trigger.type, trigger.subtype) for trigger in project_device_triggers(device)] == [
+    assert [(trigger.type, trigger.subtype) for trigger in project_device_triggers(device, localizer=CHINESE_LOCALIZER)] == [
         ("scene_button_1", "release_after_hold"),
     ]
 
@@ -144,8 +142,8 @@ def test_schema_declared_sensor_events_project_event_and_trigger() -> None:
         ],
     )
 
-    events = project_events(device, domain=DOMAIN)
-    triggers = project_device_triggers(device)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    triggers = project_device_triggers(device, localizer=CHINESE_LOCALIZER)
 
     assert len(events) == 1
     assert events[0].component_id == "human_body_infrared_sensor"
@@ -172,13 +170,13 @@ def test_occupancy_sensor_motion_events_project_event_and_trigger() -> None:
         ],
     )
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(events) == 1
     assert events[0].component_id == "human_occupancy_sensor"
     assert events[0].event_types == ["motion_detected", "motion_undetected"]
     assert events[0].device_class == EventDeviceClass.MOTION
-    assert [trigger.subtype for trigger in project_device_triggers(device)] == [
+    assert [trigger.subtype for trigger in project_device_triggers(device, localizer=CHINESE_LOCALIZER)] == [
         "motion_detected",
         "motion_undetected",
     ]
@@ -200,7 +198,7 @@ def test_contact_sensor_declared_events_project_event_and_trigger() -> None:
         ],
     )
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(events) == 1
     assert events[0].event_types == [
@@ -209,7 +207,7 @@ def test_contact_sensor_declared_events_project_event_and_trigger() -> None:
         "door_alarm",
         "door_normal",
     ]
-    assert [trigger.subtype for trigger in project_device_triggers(device)] == (
+    assert [trigger.subtype for trigger in project_device_triggers(device, localizer=CHINESE_LOCALIZER)] == (
         events[0].event_types
     )
 
@@ -239,11 +237,11 @@ def test_schema_event_ids_win_over_runtime_display_names() -> None:
         ],
     )
 
-    assert project_events(human, domain=DOMAIN)[0].event_types == [
+    assert project_events(human, domain=DOMAIN, localizer=CHINESE_LOCALIZER)[0].event_types == [
         "motion_detected",
         "motion_undetected",
     ]
-    assert project_events(contact, domain=DOMAIN)[0].event_types == [
+    assert project_events(contact, domain=DOMAIN, localizer=CHINESE_LOCALIZER)[0].event_types == [
         "door_open",
         "door_close",
     ]
@@ -261,7 +259,7 @@ def test_scene_panel_fallback_event_uses_panel_name() -> None:
     device["ha_product_model"]["components"][0]["events"] = []
     device["name"] = "客厅智能面板"
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(events) == 1
     assert events[0].name == "面板事件"
@@ -297,8 +295,8 @@ def test_multi_key_scene_panel_fallback_projects_each_key_event() -> None:
         for index in range(1, 5)
     ]
 
-    events = project_events(device, domain=DOMAIN)
-    triggers = project_device_triggers(device)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    triggers = project_device_triggers(device, localizer=CHINESE_LOCALIZER)
 
     assert [event.component_id for event in events] == [
         "scene_panel_1",
@@ -338,11 +336,11 @@ def test_power_alarm_schema_events_project_without_static_component_claim() -> N
         ],
     )
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(events) == 1
     assert events[0].event_types == ["power_alarm", "power_normal"]
-    assert [trigger.subtype for trigger in project_device_triggers(device)] == [
+    assert [trigger.subtype for trigger in project_device_triggers(device, localizer=CHINESE_LOCALIZER)] == [
         "power_alarm",
         "power_normal",
     ]
@@ -360,8 +358,8 @@ def test_safety_name_without_schema_events_does_not_project_alarm_fallback() -> 
     device["name"] = "厨房烟雾传感器"
     device["ha_product_model"]["components"][0]["events"] = []
 
-    assert project_events(device, domain=DOMAIN) == []
-    assert project_device_triggers(device) == []
+    assert project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_device_triggers(device, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_plain_other_without_events_does_not_project_alarm_fallback() -> None:
@@ -376,8 +374,8 @@ def test_plain_other_without_events_does_not_project_alarm_fallback() -> None:
     device["name"] = "普通扩展设备"
     device["ha_product_model"]["components"][0]["events"] = []
 
-    assert project_events(device, domain=DOMAIN) == []
-    assert project_device_triggers(device) == []
+    assert project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_device_triggers(device, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_relay_switch_without_declared_events_does_not_project_event() -> None:
@@ -393,8 +391,8 @@ def test_relay_switch_without_declared_events_does_not_project_event() -> None:
     component["cid"] = 20
     component["name"] = "switch control"
 
-    assert [item.component_id for item in project_switches(device, domain=DOMAIN)] == [
+    assert [item.component_id for item in project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)] == [
         "relay_switch_1"
     ]
-    assert project_events(device, domain=DOMAIN) == []
-    assert project_device_triggers(device) == []
+    assert project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_device_triggers(device, localizer=CHINESE_LOCALIZER) == []

@@ -5,6 +5,7 @@ from __future__ import annotations
 from custom_components.yeelight_pro.projector.switch import project_switches
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_relay_switch_projects_switch() -> None:
@@ -17,7 +18,7 @@ def test_relay_switch_projects_switch() -> None:
         component_category="switch control",
     )
 
-    projections = project_switches(device, domain=DOMAIN)
+    projections = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(projections) == 1
     assert projections[0].component_id == "switch_control"
@@ -62,7 +63,7 @@ def test_multi_switch_control_components_use_channel_names_not_generic_names() -
         }
     }
 
-    projections = project_switches(device, domain=DOMAIN)
+    projections = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [(item.component_id, item.name, item.control_key) for item in projections] == [
         ("switch_1", "回路 1", "1-p"),
@@ -114,7 +115,7 @@ def test_sparse_subdevice_switch_channels_do_not_share_plain_power_state() -> No
             "events": [],
         })
 
-    projections = project_switches(device, domain=DOMAIN)
+    projections = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [(item.component_id, item.name, item.control_key, item.is_on) for item in projections] == [
         ("switch_1", "按键 1", "1-sp", True),

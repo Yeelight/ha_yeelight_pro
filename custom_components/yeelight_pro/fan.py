@@ -12,7 +12,6 @@ from homeassistant.components.fan import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util.percentage import percentage_to_ranged_value
@@ -22,15 +21,12 @@ from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .dynamic_entities import async_track_dynamic_entities
 from .entity_device_id import source_device_id
-from .entity_errors import raise_service_error
+from .entity_english_id import DeviceEnglishEntityId
+from .entity_errors import raise_service_error, translated_error
 from .identity import device_entity_unique_id
 from .projector.fan import HAFanProjection, NumericRange, project_fans
 
 _LOGGER = logging.getLogger(__name__)
-ERROR_FAN_PROJECTION_UNAVAILABLE = "无法解析新风投影"
-ERROR_FAN_SPEED_PROJECTION_UNAVAILABLE = "无法解析新风风量投影"
-ERROR_FAN_MODE_PROJECTION_UNAVAILABLE = "无法解析新风模式投影"
-ERROR_FAN_DIRECTION_PROJECTION_UNAVAILABLE = "无法解析新风方向投影"
 
 
 async def async_setup_entry(
@@ -56,7 +52,7 @@ def _iter_fan_entities(coordinator: YeelightProCoordinator) -> list["YeelightPro
     fans: list[YeelightProFan] = []
     for device_key, device_data in coordinator.data.items():
         device_id = source_device_id(device_key, device_data)
-        projections = project_fans(device_data, domain=DOMAIN)
+        projections = project_fans(device_data, domain=DOMAIN, localizer=coordinator.localizer)
         for projection in projections:
             fans.append(
                 YeelightProFan(
@@ -68,7 +64,9 @@ def _iter_fan_entities(coordinator: YeelightProCoordinator) -> list["YeelightPro
     return fans
 
 
-class YeelightProFan(CoordinatorEntity[YeelightProCoordinator], FanEntity):
+class YeelightProFan(
+    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], FanEntity
+):
     """Yeelight Pro 新风实体。"""
 
     def __init__(
@@ -96,7 +94,7 @@ class YeelightProFan(CoordinatorEntity[YeelightProCoordinator], FanEntity):
         device = self.coordinator.get_device(self._device_id)
         if not device:
             return None
-        projections = project_fans(device, domain=DOMAIN)
+        projections = project_fans(device, domain=DOMAIN, localizer=self.coordinator.localizer)
         return next(
             (item for item in projections if item.component_id == self._component_id),
             None,
@@ -201,7 +199,7 @@ class YeelightProFan(CoordinatorEntity[YeelightProCoordinator], FanEntity):
         """开启新风。"""
         projection = self._projection
         if projection is None:
-            raise HomeAssistantError(ERROR_FAN_PROJECTION_UNAVAILABLE)
+            raise translated_error("fan_projection_unavailable")
 
         params: dict[str, Any] = {}
         if projection.power_key is not None:
@@ -230,7 +228,7 @@ class YeelightProFan(CoordinatorEntity[YeelightProCoordinator], FanEntity):
         """关闭新风。"""
         projection = self._projection
         if projection is None:
-            raise HomeAssistantError(ERROR_FAN_PROJECTION_UNAVAILABLE)
+            raise translated_error("fan_projection_unavailable")
 
         params: dict[str, Any] = {}
         if projection.power_key is not None:
@@ -250,7 +248,7 @@ class YeelightProFan(CoordinatorEntity[YeelightProCoordinator], FanEntity):
         """设置新风风量百分比。"""
         projection = self._projection
         if projection is None or projection.speed_key is None:
-            raise HomeAssistantError(ERROR_FAN_SPEED_PROJECTION_UNAVAILABLE)
+            raise translated_error("fan_speed_projection_unavailable")
 
         params: dict[str, Any]
         if percentage <= 0:
@@ -278,7 +276,7 @@ class YeelightProFan(CoordinatorEntity[YeelightProCoordinator], FanEntity):
         """设置新风预设模式。"""
         projection = self._projection
         if projection is None or projection.mode_key is None:
-            raise HomeAssistantError(ERROR_FAN_MODE_PROJECTION_UNAVAILABLE)
+            raise translated_error("fan_mode_projection_unavailable")
 
         params: dict[str, Any] = {projection.mode_key: preset_mode}
         if projection.power_key is not None:
@@ -293,11 +291,11 @@ class YeelightProFan(CoordinatorEntity[YeelightProCoordinator], FanEntity):
         """设置新风方向。"""
         projection = self._projection
         if projection is None or projection.direction_key is None:
-            raise HomeAssistantError(ERROR_FAN_DIRECTION_PROJECTION_UNAVAILABLE)
+            raise translated_error("fan_direction_projection_unavailable")
 
         raw_direction = projection.direction_values.get(direction)
         if raw_direction is None:
-            raise HomeAssistantError(ERROR_FAN_DIRECTION_PROJECTION_UNAVAILABLE)
+            raise translated_error("fan_direction_projection_unavailable")
 
         try:
             await self.coordinator.async_control_device(

@@ -5,8 +5,6 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
-from typing import Any
 
 from homeassistant.components.number import NumberEntity
 from homeassistant.config_entries import ConfigEntry
@@ -18,13 +16,18 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
-from .core.group_rows import group_value_range
 from .dynamic_entities import async_track_dynamic_entities
 from .entity_device_id import source_device_id
+from .entity_candidate_topology import group_row_name
 from .entity_category import device_entity_enabled_by_default, ha_entity_category
+from .entity_english_id import DeviceEnglishEntityId
 from .entity_errors import raise_service_error
-from .house_metadata import house_device_info
-from .identity import device_entity_unique_id, entity_unique_id
+from .identity import device_entity_unique_id
+from .number_group import (
+    YeelightProGroupBrightness,
+    YeelightProGroupColorTemp,
+    group_row_id,
+)
 from .projector.property_controls import (
     HANumberControlProjection,
     project_number_controls,
@@ -70,7 +73,9 @@ def _iter_number_entities(coordinator: YeelightProCoordinator) -> list[NumberEnt
 
     for device_key, device_data in coordinator.data.items():
         device_id = source_device_id(device_key, device_data)
-        for projection in project_number_controls(device_data, domain=DOMAIN):
+        for projection in project_number_controls(
+            device_data, domain=DOMAIN, localizer=coordinator.localizer
+        ):
             entities.append(
                 YeelightProDeviceNumber(
                     coordinator,
@@ -80,10 +85,10 @@ def _iter_number_entities(coordinator: YeelightProCoordinator) -> list[NumberEnt
             )
 
     for group in coordinator.groups:
-        group_id = _group_row_id(group)
+        group_id = group_row_id(group)
         if group_id is None:
             continue
-        group_name = _group_row_name(group, group_id)
+        group_name = group_row_name(group, group_id, localizer=coordinator.localizer)
         entities.append(
             YeelightProGroupBrightness(coordinator, group_id, group_name)
         )
@@ -94,7 +99,9 @@ def _iter_number_entities(coordinator: YeelightProCoordinator) -> list[NumberEnt
     return entities
 
 
-class YeelightProDeviceNumber(CoordinatorEntity[YeelightProCoordinator], NumberEntity):
+class YeelightProDeviceNumber(
+    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], NumberEntity
+):
     """设备级可写数值属性实体."""
 
     _attr_has_entity_name = True
@@ -127,7 +134,9 @@ class YeelightProDeviceNumber(CoordinatorEntity[YeelightProCoordinator], NumberE
         return next(
             (
                 item
-                for item in project_number_controls(device, domain=DOMAIN)
+                for item in project_number_controls(
+                    device, domain=DOMAIN, localizer=self._coordinator.localizer
+                )
                 if item.component_id == self._component_id
             ),
             None,
@@ -224,160 +233,3 @@ class YeelightProDeviceNumber(CoordinatorEntity[YeelightProCoordinator], NumberE
             )
         except YeelightProError as err:
             raise_service_error("number.set_device_property", err)
-
-
-class _YeelightProGroupNumber(CoordinatorEntity[YeelightProCoordinator], NumberEntity):
-    """Yeelight Pro 灯组数值实体共享基类."""
-
-    _attr_has_entity_name = True
-    _entity_suffix: str
-    _unique_kind: str
-    _fallback_suffix: str
-    _param_key: str
-
-    def __init__(
-        self,
-        coordinator: YeelightProCoordinator,
-        group_id: str,
-        group_name: str,
-    ) -> None:
-        """初始化灯组数值实体."""
-        super().__init__(coordinator)
-        self._coordinator = coordinator
-        self._group_id = group_id
-        self._group_name = group_name
-        self._attr_unique_id = entity_unique_id(
-            coordinator,
-            self._unique_kind,
-            group_id,
-        )
-
-    @property
-    def _group(self) -> dict[str, Any] | None:
-        """返回当前灯组的最新快照."""
-        return _find_group(self._coordinator, self._group_id)
-
-    @property
-    def name(self) -> str:
-        """返回灯组最新名称与控制后缀."""
-        group = self._group
-        base_name = (
-            _group_row_name(group, self._group_id)
-            if group is not None
-            else self._group_name
-        )
-        return f"{base_name} {self._entity_suffix}"
-
-    @property
-    def native_value(self) -> float | None:
-        """返回灯组当前数值."""
-        value = _group_param(self._coordinator, self._group_id, self._param_key)
-        return float(value) if isinstance(value, int | float) else None
-
-    @property
-    def native_min_value(self) -> float:
-        """返回下限，云端给出规格范围时以其为准."""
-        value_range = group_value_range(self._group, self._param_key)
-        return float(value_range[0]) if value_range else self._attr_native_min_value
-
-    @property
-    def native_max_value(self) -> float:
-        """返回上限，云端给出规格范围时以其为准."""
-        value_range = group_value_range(self._group, self._param_key)
-        return float(value_range[1]) if value_range else self._attr_native_max_value
-
-    @property
-    def available(self) -> bool:
-        """返回灯组数值实体是否可用."""
-        if not super().available:
-            return False
-        group = self._group
-        return bool(group.get("online", True)) if group is not None else False
-
-    @property
-    def device_info(self) -> DeviceInfo:
-        """返回关联的家庭设备信息."""
-        return house_device_info(self._coordinator)
-
-
-
-class YeelightProGroupBrightness(_YeelightProGroupNumber):
-    """Yeelight Pro 灯组亮度调节实体."""
-
-    _attr_native_min_value = 1
-    _attr_native_max_value = 100
-    _attr_native_step = 1
-    _attr_native_unit_of_measurement = "%"
-    _attr_icon = "mdi:brightness-6"
-    _entity_suffix = "亮度"
-    _unique_kind = "group_brightness"
-    _param_key = "l"
-    _fallback_suffix = "brightness"
-
-    async def async_set_native_value(self, value: float) -> None:
-        """设置灯组亮度."""
-        brightness = int(value)
-        try:
-            await self._coordinator.async_control_group(
-                self._group_id,
-                {"l": brightness},
-            )
-            _LOGGER.debug("灯组 %s 亮度已设置为 %s%%", self._group_id, brightness)
-        except YeelightProError as err:
-            raise_service_error("number.set_group_brightness", err)
-
-
-class YeelightProGroupColorTemp(_YeelightProGroupNumber):
-    """Yeelight Pro 灯组色温调节实体."""
-
-    _attr_native_min_value = 2700
-    _attr_native_max_value = 6500
-    _attr_native_step = 100
-    _attr_native_unit_of_measurement = "K"
-    _attr_icon = "mdi:thermometer"
-    _entity_suffix = "色温"
-    _unique_kind = "group_color_temp"
-    _param_key = "ct"
-    _fallback_suffix = "color_temp"
-
-    async def async_set_native_value(self, value: float) -> None:
-        """设置灯组色温."""
-        color_temp = int(value)
-        try:
-            await self._coordinator.async_control_group(
-                self._group_id,
-                {"ct": color_temp},
-            )
-            _LOGGER.debug("灯组 %s 色温已设置为 %sK", self._group_id, color_temp)
-        except YeelightProError as err:
-            raise_service_error("number.set_group_color_temp", err)
-
-def _group_row_id(group: Mapping[str, Any]) -> str | None:
-    """从灯组载荷提取标准化 ID（兼容 id / groupId / group_id）."""
-    for key in ("id", "groupId", "group_id"):
-        if (value := group.get(key)) is not None and (text := str(value).strip()):
-            return text
-    return None
-
-
-def _group_row_name(group: Mapping[str, Any], group_id: str) -> str:
-    """从灯组载荷提取最新展示名称."""
-    for key in ("name", "groupName", "group_name"):
-        if isinstance(value := group.get(key), str) and value.strip():
-            return value.strip()
-    return f"灯组 {group_id}"
-
-
-def _find_group(coordinator: YeelightProCoordinator, group_id: str) -> dict[str, Any] | None:
-    """从最新灯组缓存中查找指定灯组."""
-    return next(
-        (g for g in coordinator.groups if isinstance(g, dict) and _group_row_id(g) == group_id),
-        None,
-    )
-
-
-def _group_param(coordinator: YeelightProCoordinator, group_id: str, key: str) -> Any:
-    """从最新灯组缓存读取指定参数."""
-    group = _find_group(coordinator, group_id)
-    params = group.get("params") if group is not None else None
-    return params.get(key) if isinstance(params, dict) else None

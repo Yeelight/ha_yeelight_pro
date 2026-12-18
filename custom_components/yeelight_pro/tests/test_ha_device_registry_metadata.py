@@ -14,6 +14,7 @@ from custom_components.yeelight_pro.ha_device_registry import (
     async_sync_gateway_devices,
 )
 
+from .localization_helpers import CHINESE_LOCALIZER
 from .ha_device_registry_helpers import (
     DeviceRegistryCoordinator,
     device_payload,
@@ -45,6 +46,7 @@ async def test_sync_gateway_devices_clears_legacy_runtime_model_id() -> None:
         device_info=fallback_device_payload(identifier="304784336")["device_info"],
         identifiers={(DOMAIN, "304784336"), (DOMAIN, "device:304784336")},
         connections=set(),
+        localizer=CHINESE_LOCALIZER,
     )
 
     assert updated.model_id == "YL-201"
@@ -83,6 +85,7 @@ async def test_sync_gateway_devices_drops_runtime_model_id_without_replacement()
         device_info=device_info,
         identifiers={(DOMAIN, "304784337")},
         connections=set(),
+        localizer=CHINESE_LOCALIZER,
     )
 
     assert updated.model_id is None
@@ -116,6 +119,7 @@ async def test_sync_gateway_devices_replaces_generic_model_label_without_model_i
         device_info=device_info,
         identifiers={(DOMAIN, "304784338")},
         connections=set(),
+        localizer=CHINESE_LOCALIZER,
     )
 
     assert updated.model_id is None
@@ -147,6 +151,7 @@ async def test_sync_gateway_devices_does_not_wrap_unknown_generic_model() -> Non
         device_info=device_info,
         identifiers={(DOMAIN, "304784340")},
         connections=set(),
+        localizer=CHINESE_LOCALIZER,
     )
 
     assert updated.model_id is None
@@ -185,19 +190,19 @@ async def test_sync_gateway_devices_prefers_capability_specific_model(
         "contact": device_payload(
             identifier="311930423",
             name="玄关门磁传感器",
-            model="门磁传感器",
+            model="model_door_sensor",
             suggested_area="玄关",
         ),
         "curtain": device_payload(
             identifier="311930424",
             name="客厅窗帘电机",
-            model="窗帘",
+            model="model_curtain",
             suggested_area="客厅",
         ),
         "light": device_payload(
             identifier="311930425",
             name="餐厅吊灯",
-            model="色温灯",
+            model="model_color_temperature_light",
             suggested_area="餐厅",
         ),
     })
@@ -241,6 +246,7 @@ async def test_sync_gateway_devices_uses_screen_name_for_weak_models() -> None:
         device_info=device_info,
         identifiers={(DOMAIN, "40266156")},
         connections=set(),
+        localizer=CHINESE_LOCALIZER,
     )
 
     assert updated.model == "全面屏"
@@ -285,6 +291,7 @@ async def test_sync_gateway_devices_replaces_generic_temp_control_model_from_com
         device_info=device_info,
         identifiers={(DOMAIN, "40266069")},
         connections=set(),
+        localizer=CHINESE_LOCALIZER,
     )
 
     assert updated.model == "空调控制器"
@@ -319,6 +326,7 @@ async def test_sync_gateway_devices_keeps_specific_screen_product_model() -> Non
         device_info=device_info,
         identifiers={(DOMAIN, "40266145")},
         connections=set(),
+        localizer=CHINESE_LOCALIZER,
     )
 
     assert updated.model == "Yeelight Pro S系列AI智慧屏Ultra"

@@ -337,7 +337,7 @@ def test_runtime_builder_catalog_never_overrides_live_property_evidence() -> Non
 
     assert product is not None
     assert product.product.model_id == "YL-854018"
-    assert product.product.model == "照度传感器"
+    assert product.product.model == "model_light_sensor"
     runtime_component = product.components[-1]
     assert runtime_component.component_id == "light_sensor"
     assert runtime_component.category == "light_sensor"
@@ -357,7 +357,7 @@ def test_runtime_builder_contact_capability_name_overrides_conflicting_catalog()
 
     assert product is not None
     assert product.product.model_id == "YL-854018"
-    assert product.product.model == "门磁传感器"
+    assert product.product.model == "model_door_sensor"
     assert [component.component_id for component in product.components] == [
         "contact_sensor"
     ]

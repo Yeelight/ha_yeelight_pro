@@ -7,21 +7,18 @@ from typing import Any, Final
 RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
     "binary_sensor": {
         "mv": {
-            "name": "人体移动",
             "kind": "state",
             "property_type": "apply",
             "format": "boolean",
             "access": "read_only",
         },
         "dc": {
-            "name": "门窗状态",
             "kind": "state",
             "property_type": "apply",
             "format": "boolean",
             "access": "read_only",
         },
         "alm": {
-            "name": "防拆",
             "kind": "state",
             "property_type": "apply",
             "format": "boolean",
@@ -30,21 +27,18 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
     },
     "contact_sensor": {
         "dc": {
-            "name": "门窗状态",
             "kind": "state",
             "property_type": "apply",
             "format": "boolean",
             "access": "read_only",
         },
         "alm": {
-            "name": "防拆",
             "kind": "state",
             "property_type": "apply",
             "format": "boolean",
             "access": "read_only",
         },
         "bl": {
-            "name": "电量",
             "kind": "state",
             "property_type": "apply",
             "format": "uint8",
@@ -55,21 +49,18 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
     },
     "human_sensor": {
         "mv": {
-            "name": "人体移动",
             "kind": "state",
             "property_type": "apply",
             "format": "boolean",
             "access": "read_only",
         },
         "alm": {
-            "name": "防拆",
             "kind": "state",
             "property_type": "apply",
             "format": "boolean",
             "access": "read_only",
         },
         "luminance": {
-            "name": "照度",
             "kind": "state",
             "property_type": "apply",
             "format": "float",
@@ -77,7 +68,6 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
             "access": "read_only",
         },
         "bl": {
-            "name": "电量",
             "kind": "state",
             "property_type": "apply",
             "format": "uint8",
@@ -86,14 +76,12 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
             "value_range": (0, 100, 1),
         },
         "blp": {
-            "name": "背光",
             "kind": "config",
             "property_type": "config",
             "format": "boolean",
             "access": "read_write",
         },
         "li": {
-            "name": "指示灯",
             "kind": "config",
             "property_type": "config",
             "format": "uint8",
@@ -102,7 +90,6 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
     },
     "light_sensor": {
         "luminance": {
-            "name": "照度",
             "kind": "state",
             "property_type": "apply",
             "format": "float",
@@ -110,14 +97,12 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
             "access": "read_only",
         },
         "level": {
-            "name": "等级",
             "kind": "state",
             "property_type": "apply",
             "format": "int",
             "access": "read_only",
         },
         "bl": {
-            "name": "电量",
             "kind": "state",
             "property_type": "apply",
             "format": "uint8",
@@ -126,14 +111,12 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
             "value_range": (0, 100, 1),
         },
         "blp": {
-            "name": "背光",
             "kind": "config",
             "property_type": "config",
             "format": "boolean",
             "access": "read_write",
         },
         "li": {
-            "name": "指示灯",
             "kind": "config",
             "property_type": "config",
             "format": "uint8",
@@ -142,7 +125,6 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
     },
     "sensor": {
         "t": {
-            "name": "温度",
             "kind": "state",
             "property_type": "apply",
             "format": "float",
@@ -150,7 +132,6 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
             "access": "read_only",
         },
         "h": {
-            "name": "湿度",
             "kind": "state",
             "property_type": "apply",
             "format": "float",
@@ -158,7 +139,6 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
             "access": "read_only",
         },
         "luminance": {
-            "name": "照度",
             "kind": "state",
             "property_type": "apply",
             "format": "float",
@@ -166,7 +146,6 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
             "access": "read_only",
         },
         "level": {
-            "name": "等级",
             "kind": "state",
             "property_type": "apply",
             "format": "int",
@@ -175,7 +154,6 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
     },
     "other": {
         "t": {
-            "name": "温度",
             "kind": "state",
             "property_type": "apply",
             "format": "float",
@@ -183,7 +161,6 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
             "access": "read_only",
         },
         "h": {
-            "name": "湿度",
             "kind": "state",
             "property_type": "apply",
             "format": "float",
@@ -191,7 +168,6 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
             "access": "read_only",
         },
         "temp": {
-            "name": "温度",
             "kind": "state",
             "property_type": "apply",
             "format": "float",
@@ -199,7 +175,6 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
             "access": "read_only",
         },
         "luminance": {
-            "name": "照度",
             "kind": "state",
             "property_type": "apply",
             "format": "float",
@@ -207,7 +182,6 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
             "access": "read_only",
         },
         "curp": {
-            "name": "当前功率",
             "kind": "state",
             "property_type": "apply",
             "format": "float",
@@ -215,7 +189,6 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
             "access": "read_only",
         },
         "iec": {
-            "name": "阶段电量",
             "kind": "state",
             "property_type": "apply",
             "format": "float",
@@ -223,7 +196,6 @@ RUNTIME_SENSOR_TEMPLATES: Final[dict[str, dict[str, dict[str, Any]]]] = {
             "access": "read_only",
         },
         "bl": {
-            "name": "电量",
             "kind": "state",
             "property_type": "apply",
             "format": "uint8",

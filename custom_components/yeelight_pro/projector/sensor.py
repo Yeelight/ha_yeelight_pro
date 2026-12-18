@@ -20,12 +20,14 @@ from ..canonical.models import (
 from ..const import DEFAULT_HIDE_UNKNOWN_ENTITIES
 from ..device_display import channel_name_label
 from ..identity import payload_entity_unique_id_prefix
+from ..localization import Localizer
 from .common import (
     component_display_label,
     component_property_value,
     load_instance,
     load_product_model,
     payload_available,
+    yeelight_component_name,
 )
 from .device import project_payload_device_info
 from .platform_evidence import component_has_climate_evidence
@@ -73,6 +75,7 @@ def project_sensors(
     device_payload: Mapping[str, Any],
     *,
     domain: str,
+    localizer: Localizer,
     hide_unknown_entities: bool | None = None,
 ) -> list[HASensorProjection]:
     """将协调器载荷投影为一组 sensor 视图。"""
@@ -99,7 +102,7 @@ def project_sensors(
     event_style_device = is_event_style_device(device_payload)
 
     projections: list[HASensorProjection] = []
-    specs = sensor_specs(params)
+    specs = sensor_specs(params, localizer=localizer)
     occurrences = _sensor_property_occurrences(
         device_payload,
         instance,
@@ -111,7 +114,7 @@ def project_sensors(
         _log_sensor_missing_evidence(device_payload, instance, product_model, params)
     occurrence_counts = _property_occurrence_counts(occurrences)
     for key, component, value in occurrences:
-        spec = specs.get(key) or registry_sensor_spec(key)
+        spec = specs.get(key) or registry_sensor_spec(key, localizer=localizer)
         if spec is None:
             _log_sensor_skip(
                 device_payload,
@@ -154,7 +157,9 @@ def project_sensors(
             HASensorProjection(
                 component_id=component_id,
                 unique_id=f"{unique_id_prefix}_{device_id}_{component_id}",
-                name=_scoped_projection_name(component, spec.label, scoped=scoped),
+                name=_scoped_projection_name(
+                    component, spec.label, scoped=scoped, localizer=localizer
+                ),
                 available=projection_available(
                     base_available,
                     component,
@@ -287,24 +292,19 @@ def _scoped_projection_name(
     label: str | None,
     *,
     scoped: bool,
+    localizer: Localizer,
 ) -> str | None:
     """Return a readable name for duplicate per-component telemetry entities."""
     if not scoped:
         return projection_name(None, label)
-    channel = channel_name_label(index=None, component=component)
+    channel = channel_name_label(index=None, component=component, localizer=localizer)
     if channel is None and component is not None:
-        channel = _component_instance_label(component) or component_display_label(component)
+        channel = yeelight_component_name(
+            component, localizer=localizer
+        ) or component_display_label(component, localizer=localizer)
     if channel and label:
         return f"{channel} {label}"
     return label or channel
-
-
-def _component_instance_label(component: ComponentInstanceModel) -> str | None:
-    """Return the component's explicit runtime label before type-level fallbacks."""
-    for value in (component.name, component.desc):
-        if isinstance(value, str) and value.strip():
-            return value.strip()
-    return None
 
 
 def _log_sensor_missing_evidence(

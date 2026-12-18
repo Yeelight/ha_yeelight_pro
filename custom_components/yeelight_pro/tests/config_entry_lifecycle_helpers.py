@@ -20,6 +20,8 @@ from custom_components.yeelight_pro.const import (
 from custom_components.yeelight_pro.core.client import YeelightProClient
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
 
+from .localization_helpers import CHINESE_LOCALIZER
+
 
 def make_config_entry() -> MagicMock:
     """Build a config entry test double."""
@@ -111,6 +113,7 @@ def make_setup_coordinator() -> MagicMock:
     coordinator.analytics_enabled = False
     coordinator.analytics_data = None
     coordinator.scenes = []
+    coordinator.localizer = CHINESE_LOCALIZER
     coordinator.get_gateway_devices = MagicMock(return_value={})
     coordinator.topology_generation = 0
     coordinator.async_add_listener = MagicMock(return_value=MagicMock())

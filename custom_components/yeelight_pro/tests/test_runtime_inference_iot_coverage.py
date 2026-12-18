@@ -9,6 +9,7 @@ from custom_components.yeelight_pro.capabilities.models import IoTComponentSpec
 from custom_components.yeelight_pro.capabilities.registry import property_spec
 from custom_components.yeelight_pro.core.device_payload import DevicePayloadBuilder
 from custom_components.yeelight_pro.entity_candidates import iter_device_entity_candidates
+from .localization_helpers import CHINESE_LOCALIZER
 
 PRIMARY_RUNTIME_PLATFORMS = frozenset({
     "binary_sensor",
@@ -35,7 +36,7 @@ SAMPLE_SKIPPED_PROPS = frozenset({
 
 def _attach(payload: dict) -> dict:
     """Attach runtime-inferred canonical models for one payload."""
-    DevicePayloadBuilder().attach_canonical_models_if_available(payload)
+    DevicePayloadBuilder(localizer=CHINESE_LOCALIZER).attach_canonical_models_if_available(payload)
     return payload
 
 
@@ -113,7 +114,7 @@ def test_documented_runtime_component_projects_primary_platform(
 
     candidates = {
         (item.platform, item.component_id, item.entity_category)
-        for item in iter_device_entity_candidates(payload)
+        for item in iter_device_entity_candidates(payload, localizer=CHINESE_LOCALIZER)
     }
 
     assert len(_documented_primary_components()) >= 28
@@ -155,7 +156,7 @@ def test_runtime_component_identity_keeps_switch_light_as_light() -> None:
 
     candidates = {
         (item.platform, item.component_id, item.entity_category)
-        for item in iter_device_entity_candidates(payload)
+        for item in iter_device_entity_candidates(payload, localizer=CHINESE_LOCALIZER)
     }
     product_component = payload["ha_product_model"]["components"][0]
 
@@ -182,7 +183,7 @@ def test_runtime_floor_heating_projects_climate_from_iot_props() -> None:
 
     candidates = {
         (item.platform, item.component_id, item.entity_category)
-        for item in iter_device_entity_candidates(payload)
+        for item in iter_device_entity_candidates(payload, localizer=CHINESE_LOCALIZER)
     }
     product_component = payload["ha_product_model"]["components"][0]
 
@@ -216,7 +217,7 @@ def test_runtime_temp_control_projects_climate_and_config_controls() -> None:
 
     candidates = {
         (item.platform, item.component_id, item.entity_category)
-        for item in iter_device_entity_candidates(payload)
+        for item in iter_device_entity_candidates(payload, localizer=CHINESE_LOCALIZER)
     }
 
     assert ("climate", "temp_control", None) in candidates

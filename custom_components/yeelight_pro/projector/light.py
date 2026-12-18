@@ -1,21 +1,18 @@
-"""Yeelight Pro 灯光投影模块.
-
-将设备运行时数据投影为 Home Assistant 灯光实体视图。
-"""
+"""Yeelight Pro 灯光投影模块：将设备运行时数据投影为 Home Assistant 灯光实体视图。"""
 
 from __future__ import annotations
-
-from homeassistant.helpers.device_registry import DeviceInfo
 
 from dataclasses import dataclass
 import logging
 from typing import Any, Mapping
 
 from homeassistant.components.light import ColorMode
+from homeassistant.helpers.device_registry import DeviceInfo
 
 from ..canonical.models import ComponentInstanceModel, HADeviceInstanceModel
 from ..core.device_runtime_capabilities import state_blocks_light_projection
 from ..identity import payload_entity_unique_id_prefix
+from ..localization import Localizer
 from ..utils import to_bool, to_category
 from .common import (
     NumericRange,
@@ -87,13 +84,17 @@ class HALightProjection:
     rgb_key: str = "c"
 
 
-def project_light(device_payload: Mapping[str, Any], *, domain: str) -> HALightProjection | None:
+def project_light(
+    device_payload: Mapping[str, Any], *, domain: str, localizer: Localizer
+) -> HALightProjection | None:
     """将协调器设备载荷投影为 Home Assistant 灯光视图。"""
-    lights = project_lights(device_payload, domain=domain)
+    lights = project_lights(device_payload, domain=domain, localizer=localizer)
     return lights[0] if lights else None
 
 
-def project_lights(device_payload: Mapping[str, Any], *, domain: str) -> list[HALightProjection]:
+def project_lights(
+    device_payload: Mapping[str, Any], *, domain: str, localizer: Localizer
+) -> list[HALightProjection]:
     """将协调器设备载荷投影为一个或多个 Home Assistant 灯光视图。"""
     instance = load_instance(device_payload)
     if instance is None:
@@ -104,11 +105,7 @@ def project_lights(device_payload: Mapping[str, Any], *, domain: str) -> list[HA
     total = len(components)
     return [
         _project_instance_light(
-            device_payload,
-            instance,
-            component,
-            total=total,
-            domain=domain,
+            device_payload, instance, component, total=total, domain=domain, localizer=localizer
         )
         for component in components
     ]
@@ -186,6 +183,7 @@ def _project_instance_light(
     *,
     total: int,
     domain: str,
+    localizer: Localizer,
 ) -> HALightProjection:
     """投影单个 canonical light component。"""
     product_model = load_product_model(device_payload)
@@ -225,7 +223,7 @@ def _project_instance_light(
     return HALightProjection(
         component_id=component.component_id,
         unique_id=f"{unique_id_prefix}_{instance.device_id}_{component.component_id}",
-        name=_project_light_name(component, total=total),
+        name=_project_light_name(component, total=total, localizer=localizer),
         available=schema_backed_component_available(
             payload_available(device_payload, instance),
             component,

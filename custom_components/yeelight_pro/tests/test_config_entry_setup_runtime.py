@@ -37,6 +37,7 @@ from .config_entry_lifecycle_helpers import (
 @pytest.mark.asyncio
 async def test_setup_entry_keeps_cloud_runtime_when_lan_start_fails(
     hass: HomeAssistant,
+    enable_custom_integrations: None,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """本地网关启动失败时，云端轮询和控制 fallback 仍应可用."""
@@ -96,6 +97,7 @@ async def test_setup_entry_keeps_cloud_runtime_when_lan_start_fails(
 @pytest.mark.asyncio
 async def test_setup_entry_keeps_polling_when_live_runtime_initial_connect_fails(
     hass: HomeAssistant,
+    enable_custom_integrations: None,
 ) -> None:
     """WebSocket 初始网络失败不能阻断集成回退到轮询运行."""
     hass.data.setdefault(DOMAIN, {})
@@ -137,6 +139,7 @@ async def test_setup_entry_keeps_polling_when_live_runtime_initial_connect_fails
 @pytest.mark.asyncio
 async def test_lan_entry_waits_for_property_ready_without_fixed_sleep(
     hass: HomeAssistant,
+    enable_custom_integrations: None,
 ) -> None:
     """LAN-only setup 收到属性同步后应立即继续，不再固定 sleep(1)。"""
     hass.data.setdefault(DOMAIN, {})
@@ -266,6 +269,7 @@ async def test_lan_entry_start_failure_raises_not_ready_and_cleans_runtime(
 @pytest.mark.asyncio
 async def test_lan_entry_uses_saved_wifi_panel_endpoint_kind(
     hass: HomeAssistant,
+    enable_custom_integrations: None,
 ) -> None:
     """LAN-only setup 必须使用 entry 保存的 pid=2 来选择全面屏方法族。"""
     hass.data.setdefault(DOMAIN, {})
@@ -331,6 +335,7 @@ async def test_lan_entry_uses_saved_wifi_panel_endpoint_kind(
 @pytest.mark.asyncio
 async def test_lan_entry_cleans_runtime_when_platform_forward_fails(
     hass: HomeAssistant,
+    enable_custom_integrations: None,
 ) -> None:
     """LAN-only 平台加载失败时应关闭 TCP runtime 并清除 runtime data."""
     hass.data.setdefault(DOMAIN, {})

@@ -17,6 +17,7 @@ from .climate_helpers import (
     state_key,
     state_value,
 )
+from ..localization import Localizer
 from ..utils import to_float
 
 
@@ -35,6 +36,7 @@ def build_climate_projection(
     current_temperature_key: str | None,
     schema_component: Any | None,
     device_info: DeviceInfo | None,
+    localizer: Localizer,
 ) -> Any:
     """根据运行时状态构造 Home Assistant climate projection."""
     supported_features = ClimateEntityFeature(0)
@@ -65,10 +67,12 @@ def build_climate_projection(
         target_temperature_key=target_temperature_key,
         mode_key=mode_key,
         fan_mode_key=fan_mode_key,
-        fan_mode=climate_fan_mode(state, fan_mode_key),
-        fan_modes=climate_fan_modes(schema_component, fan_key=fan_mode_key),
+        fan_mode=climate_fan_mode(state, fan_mode_key, localizer=localizer),
+        fan_modes=climate_fan_modes(
+            schema_component, fan_key=fan_mode_key, localizer=localizer
+        ),
         fan_mode_values=(
-            climate_fan_mode_values(schema_component)
+            climate_fan_mode_values(schema_component, localizer=localizer)
             if fan_mode_key is not None
             else {}
         ),

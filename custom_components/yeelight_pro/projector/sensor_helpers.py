@@ -10,6 +10,7 @@ from ..canonical.models import (
     HADeviceInstanceModel,
     HAProductModel,
 )
+from ..localization import Localizer
 from ..utils import matches_category, to_category
 from .common import schema_backed_component_available
 from .device import flatten_instance_state
@@ -23,7 +24,7 @@ from .sensor_metadata import (
     DALI_ENERGY_COMPONENT,
     DALI_ENERGY_PROJECTED_PROPS,
     REGISTRY_SENSOR_PROPS,
-    SENSOR_LABELS,
+    SENSOR_COMPONENT_IDS,
     SensorSpec,
     icon_for_property,
     registry_sensor_spec,
@@ -36,13 +37,15 @@ from .sensor_metadata import (
 UNSUPPORTED_SENSOR_TOKENS = ("vacuum",)
 
 
-def sensor_specs(params: Mapping[str, Any]) -> dict[str, SensorSpec]:
+def sensor_specs(
+    params: Mapping[str, Any], *, localizer: Localizer
+) -> dict[str, SensorSpec]:
     """返回当前 payload 可投影的明确 sensor 规格."""
     specs: dict[str, SensorSpec] = {}
     for key in REGISTRY_SENSOR_PROPS:
         if key not in params:
             continue
-        spec = registry_sensor_spec(key)
+        spec = registry_sensor_spec(key, localizer=localizer)
         if spec is not None:
             specs[key] = spec
     return specs
@@ -272,7 +275,7 @@ __all__ = [
     "EVENT_INPUT_CATEGORIES",
     "EVENT_STYLE_PRODUCT_TYPES",
     "REGISTRY_SENSOR_PROPS",
-    "SENSOR_LABELS",
+    "SENSOR_COMPONENT_IDS",
     "SensorSpec",
     "bool_value",
     "component_for_prop",

@@ -6,9 +6,7 @@ from typing import Any, Mapping
 
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
-from ..core.device_classification import is_generic_model_label
 from ..canonical.models import DeviceInfoModel, HADeviceInstanceModel
-from ..device_display import device_model_name
 
 
 def project_device_info(instance: HADeviceInstanceModel) -> DeviceInfo | None:
@@ -37,6 +35,8 @@ def project_device_info_model(device_info: DeviceInfoModel | None) -> DeviceInfo
 
     不投影 via_device：新版 HA 已弃用实体 device_info 中的该字段，
     网关父子关系由设备注册表同步（``ha_device_registry``）写入。
+    Nor ``model``: device_info holds a language-neutral model choice, and the
+    registry sync is its only writer, so the model line renders in one place.
     """
     if device_info is None:
         return None
@@ -58,7 +58,6 @@ def project_device_info_model(device_info: DeviceInfoModel | None) -> DeviceInfo
     _assign_device_info_scalars(
         projected,
         manufacturer=device_info.manufacturer,
-        model=device_info.model,
         model_id=device_info.model_id,
         name=device_info.name,
         serial_number=device_info.serial_number,
@@ -69,17 +68,11 @@ def project_device_info_model(device_info: DeviceInfoModel | None) -> DeviceInfo
         suggested_area=device_info.suggested_area,
     )
 
-    source: dict[str, Any] = dict(projected)
-    source["name"] = device_info.name
-    source["model"] = device_info.model
-    source["model_id"] = device_info.model_id
-    _normalize_projected_model(projected, source)
-
     return projected or None
 
 
 def _project_mapping_device_info(device_info: Mapping[str, Any]) -> DeviceInfo | None:
-    """将 JSON 风格 device_info fallback 规范化为 HA DeviceInfo 结构."""
+    """将 JSON 风格 device_info fallback 规范化为 HA DeviceInfo 结构（不含 model）."""
     projected: DeviceInfo = {}
 
     if identifiers := _project_pair_set(device_info.get("identifiers")):
@@ -90,7 +83,6 @@ def _project_mapping_device_info(device_info: Mapping[str, Any]) -> DeviceInfo |
     _assign_device_info_scalars(
         projected,
         manufacturer=device_info.get("manufacturer"),
-        model=device_info.get("model"),
         model_id=device_info.get("model_id"),
         name=device_info.get("name"),
         serial_number=device_info.get("serial_number"),
@@ -101,8 +93,6 @@ def _project_mapping_device_info(device_info: Mapping[str, Any]) -> DeviceInfo |
         suggested_area=device_info.get("suggested_area"),
     )
 
-    _normalize_projected_model(projected, device_info)
-
     return projected or None
 
 
@@ -110,7 +100,6 @@ def _assign_device_info_scalars(
     projected: DeviceInfo,
     *,
     manufacturer: Any,
-    model: Any,
     model_id: Any,
     name: Any,
     serial_number: Any,
@@ -123,8 +112,6 @@ def _assign_device_info_scalars(
     """按 DeviceInfo TypedDict 精确字段赋值。"""
     if manufacturer is not None:
         projected["manufacturer"] = manufacturer
-    if model is not None:
-        projected["model"] = model
     if model_id is not None:
         projected["model_id"] = model_id
     if name is not None:
@@ -164,22 +151,6 @@ def _project_pair(value: Any) -> tuple[str, str] | None:
     if isinstance(value, (list, tuple)) and len(value) == 2:
         return (str(value[0]), str(value[1]))
     return None
-
-
-def _normalize_projected_model(
-    projected: DeviceInfo,
-    source: Mapping[str, Any],
-) -> None:
-    """Replace broad fallback model labels before they reach device registry."""
-    model = projected.get("model")
-    if model is None or not is_generic_model_label(model):
-        return
-
-    normalized = device_model_name(source)
-    if normalized and not is_generic_model_label(normalized):
-        projected["model"] = normalized
-        return
-    projected.pop("model", None)
 
 
 def flatten_instance_state(instance: HADeviceInstanceModel | None) -> dict[str, Any]:

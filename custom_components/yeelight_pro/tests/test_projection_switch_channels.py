@@ -6,6 +6,7 @@ from custom_components.yeelight_pro.core.device_payload import DevicePayloadBuil
 from custom_components.yeelight_pro.projector.switch import project_switches
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_relay_switch_legacy_indexed_keys_still_project_switches() -> None:
@@ -19,7 +20,7 @@ def test_relay_switch_legacy_indexed_keys_still_project_switches() -> None:
         "params": {"1-p": True, "2-sp": False},
     }
 
-    projections = project_switches(device, domain=DOMAIN)
+    projections = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [item.component_id for item in projections] == ["switch_1", "switch_2"]
     assert [item.control_key for item in projections] == ["1-p", "2-sp"]
@@ -43,7 +44,7 @@ def test_raw_sp_switch_channels_use_key_labels_without_changing_ids() -> None:
         },
     }
 
-    projections = project_switches(device, domain=DOMAIN)
+    projections = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [item.component_id for item in projections] == [
         "switch_1",
@@ -82,7 +83,7 @@ def test_schema_backed_sp_switch_channels_use_key_labels_without_changing_ids() 
         properties=("sp",),
     )
 
-    projections = project_switches(device, domain=DOMAIN)
+    projections = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert projections[0].component_id == "switch_1"
     assert projections[0].control_key == "1-sp"
@@ -109,7 +110,7 @@ def test_openapi_wireless_switch_subdevices_use_key_labels_without_pid() -> None
             for index in range(1, 5)
         ],
     }
-    devices, _gateways = DevicePayloadBuilder().build_runtime_payloads(
+    devices, _gateways = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER).build_runtime_payloads(
         devices=[raw_device],
         gateways=[],
         product_schemas={},
@@ -117,7 +118,7 @@ def test_openapi_wireless_switch_subdevices_use_key_labels_without_pid() -> None
         rooms=[],
         areas=[],
     )
-    projections = project_switches(devices[40266116], domain=DOMAIN)
+    projections = project_switches(devices[40266116], domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [item.component_id for item in projections] == [
         "switch_1",
@@ -171,7 +172,7 @@ def test_schema_backed_catalog_wireless_switch_keeps_legacy_switch_identity() ->
             for index in range(1, 5)
         ],
     }
-    devices, _gateways = DevicePayloadBuilder().build_runtime_payloads(
+    devices, _gateways = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER).build_runtime_payloads(
         devices=[raw_device],
         gateways=[],
         product_schemas={854041: schema},
@@ -181,7 +182,7 @@ def test_schema_backed_catalog_wireless_switch_keeps_legacy_switch_identity() ->
     )
 
     device = devices[50018395]
-    projections = project_switches(device, domain=DOMAIN)
+    projections = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [
         component["component_id"]
@@ -240,7 +241,7 @@ def test_schema_backed_catalog_dual_relay_keeps_power_control_keys() -> None:
             for index in range(1, 3)
         ],
     }
-    devices, _gateways = DevicePayloadBuilder().build_runtime_payloads(
+    devices, _gateways = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER).build_runtime_payloads(
         devices=[raw_device],
         gateways=[],
         product_schemas={460800: schema},
@@ -249,7 +250,7 @@ def test_schema_backed_catalog_dual_relay_keeps_power_control_keys() -> None:
         areas=[],
     )
 
-    projections = project_switches(devices[460800], domain=DOMAIN)
+    projections = project_switches(devices[460800], domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [item.control_key for item in projections] == ["1-p", "2-p"]
     assert [item.is_on for item in projections] == [True, False]
@@ -278,7 +279,7 @@ def test_relay_switch_event_component_with_power_still_projects_primary_switch()
         {"prop_id": "sp", "access": "read_write"},
     ]
 
-    projections = project_switches(device, domain=DOMAIN)
+    projections = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [(item.component_id, item.control_key, item.is_on) for item in projections] == [
         ("switch", "p", True)
@@ -298,7 +299,7 @@ def test_scene_panel_event_component_with_power_does_not_project_switch() -> Non
         properties=("p",),
     )
 
-    assert project_switches(device, domain=DOMAIN) == []
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_repeated_schema_sp_components_map_to_indexed_key_labels() -> None:
@@ -330,7 +331,7 @@ def test_repeated_schema_sp_components_map_to_indexed_key_labels() -> None:
             "component_id": f"switch_{index}",
         })
 
-    projections = project_switches(device, domain=DOMAIN)
+    projections = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [item.component_id for item in projections] == [
         "switch_1",

@@ -15,6 +15,7 @@ from custom_components.yeelight_pro.push_transport import (
 from custom_components.yeelight_pro.switch import YeelightProSwitch
 
 from .push_transport_helpers import FakeMessage, FakeSession, FakeWebSocket
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -85,6 +86,7 @@ async def test_private_subscribe_snapshot_state_refreshes_switch_entity(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228233: {

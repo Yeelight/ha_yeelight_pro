@@ -8,6 +8,7 @@ from custom_components.yeelight_pro.projector.property_controls import (
 )
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_runtime_other_music_controls_use_documented_property_names() -> None:
@@ -37,8 +38,8 @@ def test_runtime_other_music_controls_use_documented_property_names() -> None:
         },
     ]
 
-    numbers = project_number_controls(payload, domain=DOMAIN)
-    switches = project_switch_controls(payload, domain=DOMAIN)
+    numbers = project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    switches = project_switch_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert numbers[0].name == "音乐播放器播放模式"
     assert switches[0].name == "音乐播放器播放/暂停"
@@ -72,7 +73,7 @@ def test_runtime_other_music_bool_controls_preserve_unknown_state() -> None:
         },
     ]
 
-    switches = project_switch_controls(payload, domain=DOMAIN)
+    switches = project_switch_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [(item.prop_id, item.is_on) for item in switches] == [
         ("mpmp", None),
@@ -111,8 +112,8 @@ def test_runtime_other_global_music_controls_keep_public_other_identity() -> Non
         },
     ]
 
-    switches = project_switch_controls(payload, domain=DOMAIN)
-    numbers = project_number_controls(payload, domain=DOMAIN)
+    switches = project_switch_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    numbers = project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [(item.component_id, item.unique_id, item.control_key) for item in switches] == [
         (
@@ -168,8 +169,8 @@ def test_runtime_other_music_schema_type_overrides_registry_bool() -> None:
         },
     ]
 
-    numbers = project_number_controls(payload, domain=DOMAIN)
-    switches = project_switch_controls(payload, domain=DOMAIN)
+    numbers = project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    switches = project_switch_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [(item.prop_id, item.native_range.min, item.native_range.max) for item in numbers] == [
         ("mpml", 0, 65535),
@@ -205,6 +206,6 @@ def test_structural_component_controls_use_chinese_component_label() -> None:
         },
     ]
 
-    switches = project_switch_controls(payload, domain=DOMAIN)
+    switches = project_switch_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert switches[0].name == "空调控制器 空调遥控器使能"

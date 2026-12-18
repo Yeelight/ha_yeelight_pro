@@ -15,6 +15,8 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.yeelight_pro.const import DOMAIN
 
+from .localization_helpers import CHINESE_LOCALIZER
+
 pytest_plugins = ("custom_components.yeelight_pro.tests.config_flow_helpers",)
 
 
@@ -68,6 +70,7 @@ def mock_coordinator():
     coordinator.areas = []
     coordinator.analytics_enabled = False
     coordinator.analytics_data = None
+    coordinator.localizer = CHINESE_LOCALIZER
     coordinator.async_execute_scene = AsyncMock()
     coordinator.async_control_device = AsyncMock()
     coordinator.async_control_group = AsyncMock()

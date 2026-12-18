@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from custom_components.yeelight_pro.core.device_payload import DevicePayloadBuilder
+from .localization_helpers import CHINESE_LOCALIZER, chinese_model
 
 
 def test_runtime_payload_light_sensor_bundle_ignores_user_device_name() -> None:
     """设备名不能覆盖易来物模型能力组合，光照传感器属性应显示为照度设备。"""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[
@@ -37,5 +38,5 @@ def test_runtime_payload_light_sensor_bundle_ignores_user_device_name() -> None:
     assert device["iot_category"] == "light_sensor"
     assert device["ha_platform"] == "sensor"
     assert device["ha_platform_candidates"] == ["sensor", "binary_sensor"]
-    assert device["device_info"]["model"] == "照度传感器"
+    assert chinese_model(device["device_info"]) == "照度传感器"
     assert device["device_info"]["suggested_area"] == "厨房"

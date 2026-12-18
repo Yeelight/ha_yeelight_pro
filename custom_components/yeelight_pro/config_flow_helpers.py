@@ -49,6 +49,7 @@ from .deployment_urls import deployment_iot_base_url
 from .scan_login_contract import iot_base_url
 from .house_metadata import house_name_from_choice
 from .house_metadata import friendly_house_name
+from .localization import Localizer, async_load_localizer
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -63,7 +64,11 @@ def flow_error_from_exception(stage: str, err: Exception) -> str:
     return "unknown"
 
 
-def house_choices(houses: list[dict[str, Any]]) -> dict[Any, str]:
+def house_choices(
+    houses: list[dict[str, Any]],
+    *,
+    localizer: Localizer,
+) -> dict[Any, str]:
     """归一化开放平台不同字段形态的家庭选择项."""
     choices: dict[Any, str] = {}
     unnamed_count = 0
@@ -83,11 +88,8 @@ def house_choices(houses: list[dict[str, Any]]) -> dict[Any, str]:
             label = friendly_name
         else:
             unnamed_count += 1
-            label = (
-                house_name_from_choice({}, house_id)
-                if unnamed_count == 1
-                else f"{house_name_from_choice({}, house_id)} {unnamed_count}"
-            )
+            placeholder = house_name_from_choice({}, house_id, localizer=localizer)
+            label = placeholder if unnamed_count == 1 else f"{placeholder} {unnamed_count}"
         choices[house_id] = label
     return dict(sorted(choices.items(), key=lambda item: str(item[1])))
 
@@ -237,7 +239,10 @@ async def async_load_house_choices(
         access_token=access_token,
         client_id=client_id,
     )
-    return house_choices(await client.get_houses())
+    return house_choices(
+        await client.get_houses(),
+        localizer=await async_load_localizer(hass),
+    )
 
 
 def _client(
@@ -295,7 +300,7 @@ def lan_discovered_schema(
     options.append(
         selector.SelectOptionDict(
             value="manual",
-            label="Enter gateway address manually",
+            label="manual",
         )
     )
     return vol.Schema({

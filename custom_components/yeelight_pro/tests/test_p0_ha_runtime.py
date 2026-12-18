@@ -23,6 +23,7 @@ from custom_components.yeelight_pro.core.exceptions import (
     ConnectionError as YeelightConnectionError,
     TokenExpiredError,
 )
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -134,9 +135,7 @@ async def test_coordinator_refresh_auth_failure_raises_config_entry_auth_failed(
     mock_client.get_devices.side_effect = auth_error
 
     coordinator = YeelightProCoordinator(
-        hass=hass,
-        client=mock_client,
-        house_id=12345,
+        hass=hass, client=mock_client, house_id=12345, localizer=CHINESE_LOCALIZER
     )
 
     with pytest.raises(ConfigEntryAuthFailed):
@@ -150,9 +149,7 @@ async def test_coordinator_control_methods_pass_configured_house_id(
     """coordinator 写接口必须把配置条目的 house_id 传给 client."""
     mock_client = AsyncMock(spec=YeelightProClient)
     coordinator = YeelightProCoordinator(
-        hass=hass,
-        client=mock_client,
-        house_id=12345,
+        hass=hass, client=mock_client, house_id=12345, localizer=CHINESE_LOCALIZER
     )
     coordinator.devices = {67890: {"id": 67890, "name": "客厅灯"}}
     coordinator.async_request_refresh = AsyncMock()
@@ -205,9 +202,7 @@ async def test_coordinator_control_device_updates_state_before_cloud_ack(
     mock_client = AsyncMock(spec=YeelightProClient)
     mock_client.control_device.side_effect = _slow_control_device
     coordinator = YeelightProCoordinator(
-        hass=hass,
-        client=mock_client,
-        house_id=12345,
+        hass=hass, client=mock_client, house_id=12345, localizer=CHINESE_LOCALIZER
     )
     device = _device_with_switch_state(False)
     coordinator.devices = {67890: device}
@@ -240,9 +235,7 @@ async def test_coordinator_control_device_rolls_back_failed_cloud_update(
     mock_client = AsyncMock(spec=YeelightProClient)
     mock_client.control_device.side_effect = CommandError("rejected")
     coordinator = YeelightProCoordinator(
-        hass=hass,
-        client=mock_client,
-        house_id=12345,
+        hass=hass, client=mock_client, house_id=12345, localizer=CHINESE_LOCALIZER
     )
     device = _device_with_switch_state(False)
     coordinator.devices = {67890: device}
@@ -268,9 +261,7 @@ async def test_coordinator_control_device_uses_connected_lan_runtime(
     """本地网关已连接时，设备属性控制应走 LAN gateway_set.prop。"""
     mock_client = AsyncMock(spec=YeelightProClient)
     coordinator = YeelightProCoordinator(
-        hass=hass,
-        client=mock_client,
-        house_id=12345,
+        hass=hass, client=mock_client, house_id=12345, localizer=CHINESE_LOCALIZER
     )
     coordinator.devices = {67890: {"id": 67890, "name": "客厅灯"}}
     lan_runtime = _connected_lan_runtime()
@@ -295,9 +286,7 @@ async def test_coordinator_control_device_falls_back_to_cloud_when_lan_disconnec
     """LAN runtime 未连接时保持既有云端控制路径。"""
     mock_client = AsyncMock(spec=YeelightProClient)
     coordinator = YeelightProCoordinator(
-        hass=hass,
-        client=mock_client,
-        house_id=12345,
+        hass=hass, client=mock_client, house_id=12345, localizer=CHINESE_LOCALIZER
     )
     coordinator.devices = {67890: {"id": 67890, "name": "客厅灯"}}
     lan_runtime = _connected_lan_runtime(connected=False)
@@ -325,9 +314,7 @@ async def test_coordinator_lan_control_error_is_redacted(
     """LAN 控制失败只暴露异常类型，不泄漏 host/token/device 文本。"""
     mock_client = AsyncMock(spec=YeelightProClient)
     coordinator = YeelightProCoordinator(
-        hass=hass,
-        client=mock_client,
-        house_id=12345,
+        hass=hass, client=mock_client, house_id=12345, localizer=CHINESE_LOCALIZER
     )
     coordinator.devices = {67890: {"id": 67890, "name": "客厅灯"}}
     lan_runtime = _connected_lan_runtime()

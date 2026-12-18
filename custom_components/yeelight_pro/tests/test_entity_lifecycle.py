@@ -11,11 +11,13 @@ from custom_components.yeelight_pro.entity_lifecycle import (
 from custom_components.yeelight_pro.identity import entry_identity_scope, scoped_entity_unique_id
 
 from .entity_lifecycle_helpers import lifecycle_coordinator
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_collect_active_entity_keys_projects_cloud_scenes_as_buttons_only() -> None:
     """云端情景只作为 button active key，旧 scene 实体应进入 stale 审计."""
     coordinator = SimpleNamespace(
+        localizer=CHINESE_LOCALIZER,
         data={},
         scenes=[{"id": "scene_1"}],
         groups=[{"id": "group_1"}],
@@ -57,6 +59,7 @@ def test_collect_active_entity_keys_excludes_unsupported_vacuum_payload() -> Non
 def test_collect_active_entity_unique_ids_preserves_legacy_unique_id_view() -> None:
     """The compatibility helper still exposes the unique-id-only set."""
     coordinator = SimpleNamespace(
+        localizer=CHINESE_LOCALIZER,
         data={},
         scenes=[{"id": "scene_1"}],
         groups=[],
@@ -72,6 +75,7 @@ def test_collect_active_entity_unique_ids_preserves_legacy_unique_id_view() -> N
 def test_entity_registry_reconcile_diagnostics_ignores_foreign_summary() -> None:
     """Only lifecycle-owned summary objects may enter diagnostics."""
     coordinator = SimpleNamespace(
+        localizer=CHINESE_LOCALIZER,
         _yeelight_pro_last_entity_registry_reconcile_summary=SimpleNamespace(
             as_diagnostics=lambda: {"unique_id": "yeelight_pro_scene_secret"}
         )

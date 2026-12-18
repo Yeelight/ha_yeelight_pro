@@ -16,6 +16,7 @@ from custom_components.yeelight_pro.core.exceptions import ConnectionError
 from custom_components.yeelight_pro.core.poll_wakeups import DYNAMIC_ENTITY_CONTEXT
 
 from .coordinator_helpers import _client_with_payloads
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def _lamp(device_id: int, *, power: bool = False, name: str | None = None) -> dict[str, Any]:
@@ -78,7 +79,7 @@ async def _polled(
     client: MagicMock,
 ) -> tuple[YeelightProCoordinator, _Listeners]:
     """Return a cloud coordinator after its first poll, with listeners attached."""
-    coordinator = YeelightProCoordinator(hass, client, house_id=1)
+    coordinator = YeelightProCoordinator(hass, client, house_id=1, localizer=CHINESE_LOCALIZER)
     await coordinator.async_refresh()
     listeners = _Listeners(coordinator)
     return coordinator, listeners
@@ -207,7 +208,7 @@ async def test_repeated_lan_topology_does_not_refresh_cloud_again(
         "method": "gateway_post.topology",
         "nodes": [{"id": 1001, "nt": 2, "type": 3, "n": "Local Light"}],
     }
-    coordinator = YeelightProCoordinator(hass=hass, client=MagicMock(), house_id=1)
+    coordinator = YeelightProCoordinator(hass=hass, client=MagicMock(), house_id=1, localizer=CHINESE_LOCALIZER)
     refreshes: list[None] = []
 
     async def _refresh() -> None:
@@ -242,7 +243,7 @@ async def test_same_lan_topology_retries_only_after_a_failed_cloud_refresh(
         "method": "gateway_post.topology",
         "nodes": [{"id": 1001, "nt": 2, "type": 3, "n": "Local Light"}],
     }
-    coordinator = YeelightProCoordinator(hass=hass, client=MagicMock(), house_id=1)
+    coordinator = YeelightProCoordinator(hass=hass, client=MagicMock(), house_id=1, localizer=CHINESE_LOCALIZER)
     refreshes: list[None] = []
     real_sleep = asyncio.sleep
 

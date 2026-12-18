@@ -10,6 +10,7 @@ from custom_components.yeelight_pro.projector.property_controls import (
 )
 
 from .openapi_subdevice_helpers import build_openapi_device, openapi_prop
+from .localization_helpers import CHINESE_LOCALIZER, chinese_model
 
 
 def test_top_level_light_sensor_config_properties_project_from_openapi_metadata() -> None:
@@ -60,10 +61,10 @@ def test_top_level_light_sensor_config_properties_project_from_openapi_metadata(
 
     candidates = {
         (item.platform, item.component_id, item.entity_category)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     }
-    numbers = {item.prop_id: item for item in project_number_controls(device, domain="yeelight_pro")}
-    switches = {item.prop_id: item for item in project_switch_controls(device, domain="yeelight_pro")}
+    numbers = {item.prop_id: item for item in project_number_controls(device, domain="yeelight_pro", localizer=CHINESE_LOCALIZER)}
+    switches = {item.prop_id: item for item in project_switch_controls(device, domain="yeelight_pro", localizer=CHINESE_LOCALIZER)}
 
     assert device["iot_category"] == "light_sensor"
     assert ("binary_sensor", "motion", None) in candidates
@@ -79,7 +80,7 @@ def test_top_level_light_sensor_config_properties_project_from_openapi_metadata(
     assert numbers["lumi_setting"].native_range.max == 1000
     assert numbers["delay_time"].native_range.max == 3600
     assert switches["blp"].is_on is True
-    assert device["device_info"]["model"] == "照度传感器"
+    assert chinese_model(device["device_info"]) == "照度传感器"
 
 
 def test_top_level_registry_value_list_projects_select_without_product_schema() -> None:
@@ -98,20 +99,20 @@ def test_top_level_registry_value_list_projects_select_without_product_schema() 
         }
     )
 
-    selects = {item.prop_id: item for item in project_select_controls(device, domain="yeelight_pro")}
-    numbers = {item.prop_id: item for item in project_number_controls(device, domain="yeelight_pro")}
+    selects = {item.prop_id: item for item in project_select_controls(device, domain="yeelight_pro", localizer=CHINESE_LOCALIZER)}
+    numbers = {item.prop_id: item for item in project_number_controls(device, domain="yeelight_pro", localizer=CHINESE_LOCALIZER)}
     candidates = {
         (item.platform, item.component_id, item.entity_category)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     }
 
     assert ("light", "light", None) in candidates
     assert ("select", "light_bp_select", "config") in candidates
     assert ("number", "light_dd_number", "config") in candidates
-    assert [(item.value, item.label) for item in selects["bp"].options] == [
-        ("0", "断电前状态"),
-        ("1", "开启"),
-        ("2", "关闭"),
+    assert [(item.option, item.value) for item in selects["bp"].options] == [
+        ("0", "0"),
+        ("1", "1"),
+        ("2", "2"),
     ]
     assert numbers["dd"].native_range.min == 0
     assert numbers["dd"].native_range.max == 10000

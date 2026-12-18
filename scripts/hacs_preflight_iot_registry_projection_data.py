@@ -161,7 +161,7 @@ IOT_PROJECTION_CONTRACT_TEST_TOKENS: dict[str, dict[str, str]] = {
         "test_scene_select_uses_latest_coordinator_scenes": (
             "scene select dynamic options coverage"
         ),
-        "EMPTY_OPTION": "empty select option fallback coverage",
+        "no_options_available": "empty select option fallback coverage",
         "assert_not_awaited": "unknown scene select does not execute",
     },
 }

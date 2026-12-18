@@ -17,6 +17,7 @@ from custom_components.yeelight_pro.const import (
 )
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
 from custom_components.yeelight_pro.entity_candidates import iter_device_entity_candidates
+from .localization_helpers import CHINESE_LOCALIZER, chinese_model
 
 
 @pytest.mark.asyncio
@@ -28,6 +29,7 @@ async def test_coordinator_dispatches_lan_event_payload(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         331915: {
@@ -94,6 +96,7 @@ async def test_coordinator_infers_lan_event_component_without_node_type(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         331916: {
@@ -146,6 +149,7 @@ async def test_coordinator_infers_wifi_panel_device_event_component(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         7919: {
@@ -208,6 +212,7 @@ async def test_lan_key_event_routes_to_catalog_button_of_lan_built_panel(
         hass=hass,
         client=None,
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     await coordinator.async_handle_lan_payload(
         {
@@ -247,6 +252,7 @@ async def test_lan_catalog_panel_keeps_six_buttons_after_prop_push_and_topology_
         hass=hass,
         client=None,
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     topology = {
         "id": 13815,
@@ -267,7 +273,7 @@ async def test_lan_catalog_panel_keeps_six_buttons_after_prop_push_and_topology_
 
     event_component_ids = [
         item.component_id
-        for item in iter_device_entity_candidates(coordinator.devices[331917])
+        for item in iter_device_entity_candidates(coordinator.devices[331917], localizer=CHINESE_LOCALIZER)
         if item.platform == "event"
     ]
 
@@ -284,6 +290,7 @@ async def test_coordinator_applies_lan_topology_auxiliary_nodes(
         hass=hass,
         client=None,
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     listener = MagicMock()
     remove_listener = coordinator.async_add_listener(listener)
@@ -307,7 +314,7 @@ async def test_coordinator_applies_lan_topology_auxiliary_nodes(
     assert device["name"] == "客厅灯"
     assert device["iot_category"] == "light"
     assert device["ha_platform"] == "light"
-    assert device["device_info"]["model"] == "色温灯"
+    assert chinese_model(device["device_info"]) == "色温灯"
     assert device["device_info"]["suggested_area"] == "客厅"
     assert coordinator.rooms == [
         {"id": 2001, "name": "客厅", "type": None, "node_type": 1}

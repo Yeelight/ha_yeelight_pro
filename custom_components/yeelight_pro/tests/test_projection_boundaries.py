@@ -12,6 +12,7 @@ from custom_components.yeelight_pro.projector.sensor import project_sensors
 from custom_components.yeelight_pro.projector.switch import project_switches
 
 from .projection_helpers import DOMAIN, LifecycleCoordinator, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 def test_unknown_capability_hidden_by_default_from_ordinary_platforms() -> None:
     """默认隐藏未知能力，不应从未知组合生成普通实体。"""
@@ -24,11 +25,11 @@ def test_unknown_capability_hidden_by_default_from_ordinary_platforms() -> None:
         component_category="vendor private component",
     )
 
-    assert project_light(device, domain=DOMAIN) is None
-    assert project_switches(device, domain=DOMAIN) == []
-    assert project_binary_sensors(device, domain=DOMAIN) == []
-    assert project_sensors(device, domain=DOMAIN) == []
-    assert project_events(device, domain=DOMAIN) == []
+    assert project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) is None
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_binary_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
     assert collect_active_entity_keys(LifecycleCoordinator(data={"unknown": device})) == set()
 
 
@@ -43,7 +44,7 @@ def test_unknown_power_like_component_hidden_from_switch_when_hiding_enabled() -
         component_category="vendor private output",
     )
 
-    assert project_switches(device, domain=DOMAIN) == []
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
     assert collect_active_entity_keys(LifecycleCoordinator(data={"unknown": device})) == set()
 
 
@@ -64,11 +65,11 @@ def test_component_labels_do_not_create_main_platform_entities() -> None:
     schema_component["name"] = "空调窗帘新风开关彩光灯"
     schema_component["desc"] = "空调窗帘新风开关彩光灯"
 
-    assert project_light(device, domain=DOMAIN) is None
-    assert project_switches(device, domain=DOMAIN) == []
-    assert project_cover(device, domain=DOMAIN) is None
-    assert project_climate(device, domain=DOMAIN) is None
-    assert project_fans(device, domain=DOMAIN) == []
+    assert project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) is None
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_cover(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) is None
+    assert project_climate(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) is None
+    assert project_fans(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_official_properties_override_misleading_component_labels() -> None:
@@ -86,9 +87,9 @@ def test_official_properties_override_misleading_component_labels() -> None:
     device["ha_device_instance"]["components"][0]["name"] = "空调"
     device["ha_product_model"]["components"][0]["name"] = "空调"
 
-    assert project_light(device, domain=DOMAIN) is not None
-    assert project_climate(device, domain=DOMAIN) is None
-    assert project_switches(device, domain=DOMAIN) == []
+    assert project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) is not None
+    assert project_climate(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) is None
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_non_light_sensor_payload_does_not_fallback_to_light() -> None:
@@ -111,7 +112,7 @@ def test_non_light_sensor_payload_does_not_fallback_to_light() -> None:
     ):
         device["type"] = "light"
 
-        assert project_light(device, domain=DOMAIN) is None
+        assert project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) is None
 
 
 def test_legacy_type_light_power_only_payload_does_not_project_light() -> None:
@@ -123,7 +124,7 @@ def test_legacy_type_light_power_only_payload_does_not_project_light() -> None:
         "params": {"p": True},
     }
 
-    assert project_light(device, domain=DOMAIN) is None
+    assert project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) is None
 
 
 def test_unknown_indexed_power_keys_do_not_project_writable_switches() -> None:
@@ -138,7 +139,7 @@ def test_unknown_indexed_power_keys_do_not_project_writable_switches() -> None:
         "hide_unknown_entities": False,
     }
 
-    assert project_switches(device, domain=DOMAIN) == []
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
     coordinator = LifecycleCoordinator(
         data={"unknown": device},
         hide_unknown_entities=False,
@@ -156,7 +157,7 @@ def test_unsupported_outlet_on_payload_does_not_project_switch() -> None:
         "params": {"on": True},
     }
 
-    assert project_switches(device, domain=DOMAIN) == []
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_non_switch_parent_category_blocks_indexed_switch_fallback() -> None:
@@ -178,6 +179,6 @@ def test_non_switch_parent_category_blocks_indexed_switch_fallback() -> None:
             "params": params,
         }
 
-        assert project_switches(device, domain=DOMAIN) == []
+        assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 

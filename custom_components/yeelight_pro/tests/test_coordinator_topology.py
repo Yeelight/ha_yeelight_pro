@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
 
 from .coordinator_helpers import _client_with_payloads, _lamp_schema
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -43,7 +44,7 @@ async def test_topology_generation_ignores_state_only_changes(
             ],
         ]
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
     first_generation = coordinator.topology_generation
@@ -91,7 +92,7 @@ async def test_schema_aware_topology_generation_ignores_state_only_changes(
         ],
         product_schemas={100: schema},
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
     first_generation = coordinator.topology_generation
@@ -120,7 +121,7 @@ async def test_topology_generation_changes_when_entities_change(
             [{"id": "scene_1", "name": "Evening"}],
         ],
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
     first_generation = coordinator.topology_generation
@@ -150,7 +151,7 @@ async def test_topology_generation_tracks_area_changes(
             [{"id": "area-secret", "name": "Area 1"}],
         ],
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
     await coordinator._async_update_data()

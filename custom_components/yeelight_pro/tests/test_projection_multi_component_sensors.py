@@ -6,6 +6,7 @@ from custom_components.yeelight_pro.projector.binary_sensor import project_binar
 from custom_components.yeelight_pro.projector.sensor import project_sensors
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_multi_component_sensor_properties_keep_component_scope() -> None:
@@ -39,7 +40,7 @@ def test_multi_component_sensor_properties_keep_component_scope() -> None:
     device["ha_product_model"]["components"][0]["name"] = "左侧"
     device["ha_product_model"]["components"][0]["desc"] = "左侧"
 
-    sensors = project_sensors(device, domain=DOMAIN)
+    sensors = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [
         (item.component_id, item.unique_id, item.name, item.native_value)
@@ -81,7 +82,7 @@ def test_multi_component_binary_sensor_properties_keep_component_scope() -> None
     device["ha_product_model"]["components"][0]["name"] = "左侧"
     device["ha_product_model"]["components"][0]["desc"] = "左侧"
 
-    sensors = project_binary_sensors(device, domain=DOMAIN)
+    sensors = project_binary_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [
         (item.component_id, item.unique_id, item.name, item.is_on)

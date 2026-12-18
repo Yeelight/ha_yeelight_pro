@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
+from functools import cache
 import logging
 from typing import Any
 
@@ -132,7 +133,15 @@ async def async_reconcile_entity_registry(
     coordinator: EntityLifecycleCoordinator,
 ) -> set[str]:
     """Record stale integration registry entries without mutating user registries."""
-    active_entity_candidates = collect_entity_candidates(coordinator)
+    localizer = coordinator.localizer
+    active_entity_candidates = collect_entity_candidates(coordinator, localizer=localizer)
+
+    @cache
+    def migration_target_candidates() -> dict[EntityKey, EntityCandidate]:
+        if localizer.is_chinese:
+            return active_entity_candidates
+        return collect_entity_candidates(coordinator, localizer=localizer.chinese)
+
     active_entity_keys = set(active_entity_candidates)
     (
         registry_entries,
@@ -158,6 +167,7 @@ async def async_reconcile_entity_registry(
         hass,
         registry_entries,
         active_entity_candidates,
+        migration_target_candidates,
     )
     disabled = _disable_stale_entries(hass, auto_disable_stale_entries)
     pending_stale_keys.difference_update(auto_disable_stale_entries)

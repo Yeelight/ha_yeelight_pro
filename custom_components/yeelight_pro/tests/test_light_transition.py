@@ -33,6 +33,7 @@ from custom_components.yeelight_pro.node_light import YeelightProNodeLight
 
 from .lan_control_helpers import _connected_lan_runtime
 from .projection_helpers import projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def _device_light(coordinator: Any) -> YeelightProLight:
@@ -118,6 +119,7 @@ def _lan_coordinator(hass: HomeAssistant) -> tuple[YeelightProCoordinator, Any]:
         hass=hass,
         client=AsyncMock(spec=YeelightProClient),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {67890: {"id": 67890, "name": "Light"}}
     coordinator.groups = [{"id": 146, "params": {"p": False}}]
@@ -137,7 +139,7 @@ def _cloud_coordinator(
     )
     request = AsyncMock(return_value={})
     monkeypatch.setattr(client, "_request", request)
-    coordinator = YeelightProCoordinator(hass=hass, client=client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass=hass, client=client, house_id=12345, localizer=CHINESE_LOCALIZER)
     coordinator.devices = {67890: {"id": 67890, "name": "Light"}}
     return coordinator, request
 

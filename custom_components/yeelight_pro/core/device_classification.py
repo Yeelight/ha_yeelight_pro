@@ -20,14 +20,25 @@ from .device_runtime_capabilities import (
     normalize_iot_category,
     runtime_property_keys,
 )
+from .model_keys import CATEGORY_MODEL_KEYS
 from .device_structural_models import (
     component_categories,
     is_weak_display_model_label,
     structural_model_label,
 )
 
+# Chinese entries match Yeelight input and models stored by earlier versions.
 GENERIC_MODEL_LABELS = frozenset({
     "",
+    "model_binary_sensor",
+    "model_climate_device",
+    "model_curtain",
+    "model_gateway",
+    "model_light",
+    "model_relay_switch",
+    "model_scene_panel",
+    "model_sensor",
+    "model_yeelight_device",
     "binary_sensor",
     "climate",
     "contact_sensor",
@@ -68,29 +79,20 @@ GENERIC_MODEL_LABELS = frozenset({
     "风扇",
 })
 
-_CATEGORY_LABELS = {
-    "binary_sensor": "二元传感器",
-    "light": "灯具",
-    "sensor": "传感器",
-    "relay_switch": "继电器开关",
-    "contact_sensor": "门磁传感器",
-    "human_sensor": "人体传感器",
-    "light_sensor": "照度传感器",
-    "curtain": "窗帘",
-    "temp_control": "温控设备",
-    "scene_panel": "情景面板",
-    "knob_switch": "旋钮开关",
-    "gateway": "网关",
-    "other": "易来设备",
+_CATEGORY_MODEL_KEYS = {
+    **CATEGORY_MODEL_KEYS,
+    "binary_sensor": "model_binary_sensor",
+    "sensor": "model_sensor",
+    "other": "model_yeelight_device",
 }
 
-_BROAD_CATEGORY_MODEL_LABELS = frozenset({
-    "二元传感器",
-    "灯具",
-    "传感器",
-    "继电器开关",
-    "温控设备",
-    "易来设备",
+_BROAD_CATEGORY_MODEL_KEYS = frozenset({
+    "model_binary_sensor",
+    "model_light",
+    "model_sensor",
+    "model_relay_switch",
+    "model_climate_device",
+    "model_yeelight_device",
 })
 
 def infer_iot_category(payload: Mapping[str, Any]) -> str | None:
@@ -135,7 +137,7 @@ def ha_platform_for_payload(payload: Mapping[str, Any]) -> str | None:
 
 
 def friendly_model_name(payload: Mapping[str, Any]) -> str:
-    """Return a user-facing product/model label for HA's device registry."""
+    """Return a neutral model choice: Yeelight's own text or a ``model_*`` key."""
     explicit = _first_text(
         payload,
         (
@@ -174,15 +176,13 @@ def friendly_model_name(payload: Mapping[str, Any]) -> str:
         return property_label
 
     category = infer_iot_category(payload)
-    if category in _CATEGORY_LABELS:
-        return _CATEGORY_LABELS[category]
-    return "易来设备"
+    return _CATEGORY_MODEL_KEYS.get(category or "", "model_yeelight_device")
 
 
 def friendly_specific_model_name(payload: Mapping[str, Any]) -> str:
-    """Return a registry-safe model label that is never a broad category word."""
+    """Return a neutral model choice that is never a broad category."""
     model = friendly_model_name(payload)
-    if model not in _BROAD_CATEGORY_MODEL_LABELS:
+    if model not in _BROAD_CATEGORY_MODEL_KEYS:
         return model
     return ""
 
@@ -216,47 +216,47 @@ def _category_from_props(keys: set[str]) -> str | None:
 
 
 def _property_model_label(payload: Mapping[str, Any], keys: set[str]) -> str | None:
-    """Return a concrete model label only from property evidence."""
+    """Return a concrete model key only from property evidence."""
     component_category = _category_from_components(payload)
     if component_category == "relay_switch" and keys & {"p", "sp"}:
-        return "开关控制器"
+        return "model_switch_controller"
     category = _category_from_props(runtime_property_keys(payload)) or _category_from_props(keys)
     category = category or _category_text(payload.get("category")) or _category_text(payload.get("type"))
     if keys & LIGHT_SENSOR_CONFIG_PROPS and keys & {"luminance", "mv"}:
-        return "照度传感器"
+        return "model_light_sensor"
     if keys & {"dc"}:
-        return "门磁传感器"
+        return "model_door_sensor"
     if keys & {"mv"}:
-        return "人体传感器"
+        return "model_motion_sensor"
     if keys & {"cp", "tp", "rd"}:
-        return "窗帘"
+        return "model_curtain"
     if keys & {"acp", "acm", "actt", "acct", "acf", "aco", "acdfltr"}:
-        return "空调控制器"
+        return "model_ac_controller"
     if keys & {"rfhp", "rfhct", "rfhtt"}:
-        return "地暖控制器"
+        return "model_floor_heating_controller"
     if keys & {"vmcp", "vmcf"}:
-        return "新风控制器"
+        return "model_fresh_air_controller"
     if keys & {"bhm", "do", "ve", "tgt", "fa", "he"}:
-        return "温控器"
+        return "model_thermostat"
     if (keys & {"t", "temp"}) and keys & {"h"}:
-        return "温湿度传感器"
+        return "model_temperature_humidity_sensor"
     if keys & {"t", "temp"}:
-        return "温度传感器"
+        return "model_temperature_sensor"
     if keys & {"h"}:
-        return "湿度传感器"
+        return "model_humidity_sensor"
     if keys & {"luminance", "level"}:
-        return "照度传感器"
+        return "model_light_sensor"
     if category == "light":
         if keys & {"c"}:
-            return "彩光灯"
+            return "model_color_light"
         if keys & {"ct"}:
-            return "色温灯"
+            return "model_color_temperature_light"
         if keys & {"l"}:
-            return "亮度灯"
+            return "model_dimmable_light"
         if keys & {"p"}:
-            return "开关灯"
+            return "model_on_off_light"
     if category in {"relay_switch", "switch"} and keys & {"p", "sp"}:
-        return "开关控制器"
+        return "model_switch_controller"
     return None
 
 

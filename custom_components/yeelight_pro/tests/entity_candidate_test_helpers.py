@@ -5,6 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
+from custom_components.yeelight_pro.localization import Localizer
+
+from .localization_helpers import CHINESE_LOCALIZER
+
 from custom_components.yeelight_pro.identity import scoped_entity_unique_id
 
 
@@ -22,6 +26,7 @@ class EntityCandidateTestCoordinator:
     analytics_enabled: bool = False
     analytics_data: object | None = None
     hide_unknown_entities: bool = True
+    localizer: Localizer = CHINESE_LOCALIZER
     options: dict[str, Any] = field(default_factory=dict)
     entry_data: dict[str, Any] = field(default_factory=dict)
 

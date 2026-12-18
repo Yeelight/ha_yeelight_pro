@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
+import pytest
+
 from custom_components.yeelight_pro.device_display import (
     device_name_label,
     registry_model_value,
     device_type_label,
+    render_model,
     suggested_entity_object_id,
 )
 from custom_components.yeelight_pro.core.device_classification import (
@@ -15,11 +21,51 @@ from custom_components.yeelight_pro.core.device_classification import (
     is_generic_model_label,
     structural_model_label,
 )
+from custom_components.yeelight_pro.localization import Localizer
+
+from .localization_helpers import CHINESE_LOCALIZER, ENGLISH_LOCALIZER
+
+
+def _type_text(
+    payload: Mapping[str, Any],
+    localizer: Localizer = CHINESE_LOCALIZER,
+) -> str | None:
+    """Return the picker type text a payload shows in the given language."""
+    return render_model(device_type_label(payload), payload, localizer=localizer)
+
+
+def _registry_text(
+    payload: Mapping[str, Any],
+    current: str | None,
+    localizer: Localizer = CHINESE_LOCALIZER,
+) -> str | None:
+    """Return the registry model line a payload shows in the given language."""
+    return render_model(
+        registry_model_value(payload, current), payload, localizer=localizer
+    )
+
+
+def _specific_text(
+    payload: Mapping[str, Any],
+    localizer: Localizer = CHINESE_LOCALIZER,
+) -> str | None:
+    """Return the specific model text a payload shows in the given language."""
+    return render_model(
+        friendly_specific_model_name(payload) or None, payload, localizer=localizer
+    )
+
+
+def _structural_text(
+    payload: Mapping[str, Any],
+    localizer: Localizer = CHINESE_LOCALIZER,
+) -> str | None:
+    """Return the structural model text a payload shows in the given language."""
+    return render_model(structural_model_label(payload), payload, localizer=localizer)
 
 
 def test_device_type_label_prefers_specific_product_model() -> None:
     """设备类型摘要应优先使用官方产品型号/名称."""
-    assert device_type_label({
+    assert _type_text({
         "category": "light",
         "model": "light",
         "productName": "公开测试射灯",
@@ -28,32 +74,32 @@ def test_device_type_label_prefers_specific_product_model() -> None:
 
 def test_device_type_label_replaces_broad_categories() -> None:
     """粗 category 只能作为最终大类兜底，不包装成伪具体型号."""
-    assert device_type_label({"category": "relay_switch"}) == "继电器开关"
-    assert device_type_label({"category": "light"}) == "灯具"
+    assert _type_text({"category": "relay_switch"}) == "继电器开关"
+    assert _type_text({"category": "light"}) == "灯具"
 
 
 def test_device_type_label_normalizes_cloud_category_aliases() -> None:
     """云端大小写/空格 category 不能直接污染设备类型展示."""
-    assert device_type_label({"category": "Light"}) == "灯具"
-    assert device_type_label({"category": "Relay Switch"}) == "继电器开关"
-    assert device_type_label({"category": "relay-switch"}) == "继电器开关"
-    assert device_type_label({"category": "灯具"}) == "灯具"
-    assert device_type_label({"category": "继电器开关"}) == "继电器开关"
+    assert _type_text({"category": "Light"}) == "灯具"
+    assert _type_text({"category": "Relay Switch"}) == "继电器开关"
+    assert _type_text({"category": "relay-switch"}) == "继电器开关"
+    assert _type_text({"category": "灯具"}) == "灯具"
+    assert _type_text({"category": "继电器开关"}) == "继电器开关"
 
 
 def test_device_type_label_uses_iot_category_not_ha_sensor_platform() -> None:
     """传感器类摘要应显示易来设备品类，而不是 HA sensor/binary_sensor 平台词."""
-    assert device_type_label({"category": "contact_sensor"}) == "门磁传感器"
-    assert device_type_label({"category": "human_sensor"}) == "人体传感器"
-    assert device_type_label({"category": "light_sensor"}) == "照度传感器"
+    assert _type_text({"category": "contact_sensor"}) == "门磁传感器"
+    assert _type_text({"category": "human_sensor"}) == "人体传感器"
+    assert _type_text({"category": "light_sensor"}) == "照度传感器"
 
 
 def test_sensor_registry_models_require_category_or_property_evidence() -> None:
     """Registry model 不能只凭用户设备名推断传感器类型。"""
     assert not is_generic_model_label("人体传感器")
-    assert registry_model_value({"name": "客厅人体传感器"}, "Yeelight Pro 设备") is None
-    assert registry_model_value({"category": "human_sensor"}, "Yeelight Pro 设备") == "人体传感器"
-    assert registry_model_value({"params": {"dc": True}}, "Yeelight Pro 设备") == "门磁传感器"
+    assert _registry_text({"name": "客厅人体传感器"}, "Yeelight Pro 设备") is None
+    assert _registry_text({"category": "human_sensor"}, "Yeelight Pro 设备") == "人体传感器"
+    assert _registry_text({"params": {"dc": True}}, "Yeelight Pro 设备") == "门磁传感器"
 
 
 def test_friendly_specific_model_name_exposes_only_specific_evidence() -> None:
@@ -69,7 +115,7 @@ def test_friendly_specific_model_name_exposes_only_specific_evidence() -> None:
 
 def test_structural_screen_components_override_single_property_model_labels() -> None:
     """屏类全局组件是整机结构证据，不能被 p/l 等属性压成开关灯。"""
-    assert friendly_specific_model_name(
+    assert _specific_text(
         {
             "category": "light",
             "model": "开关灯",
@@ -82,7 +128,7 @@ def test_structural_screen_components_override_single_property_model_labels() ->
             },
         }
     ) == "全面屏"
-    assert friendly_specific_model_name(
+    assert _specific_text(
         {
             "category": "relay_switch",
             "params": {"1-p": True},
@@ -93,7 +139,7 @@ def test_structural_screen_components_override_single_property_model_labels() ->
             },
         }
     ) == "旋钮屏"
-    assert friendly_specific_model_name(
+    assert _specific_text(
         {
             "category": "relay_switch",
             "params": {"1-p": True},
@@ -110,18 +156,18 @@ def test_registry_model_can_use_official_screen_words_without_projecting_capabil
     """设备详情型号可用官方屏类名称兜底，但类型和投影不能被名称带偏."""
     payload = {"category": "relay_switch", "model": "开关灯", "name": "S全面屏"}
 
-    assert registry_model_value(payload, "开关灯") == "全面屏"
-    assert device_type_label(payload) == "继电器开关"
+    assert _registry_text(payload, "开关灯") == "全面屏"
+    assert _type_text(payload) == "继电器开关"
     assert infer_iot_category(payload) == "relay_switch"
 
 
 def test_registry_model_screen_name_fallback_is_limited_to_official_markers() -> None:
     """普通用户设备名仍不能决定 HA 设备型号."""
-    assert registry_model_value(
+    assert _registry_text(
         {"category": "relay_switch", "model": "开关灯", "name": "厨房智能开关"},
         "开关灯",
     ) == "开关灯"
-    assert registry_model_value(
+    assert _registry_text(
         {"category": "binary_sensor", "name": "客厅人体传感器"},
         "Yeelight Pro 设备",
     ) is None
@@ -129,7 +175,7 @@ def test_registry_model_screen_name_fallback_is_limited_to_official_markers() ->
 
 def test_registry_model_screen_name_fallback_does_not_override_specific_model() -> None:
     """官方具体型号应优先于设备名里的结构词."""
-    assert registry_model_value(
+    assert _registry_text(
         {
             "category": "relay_switch",
             "model": "Yeelight Pro S系列AI智慧屏Ultra",
@@ -141,18 +187,18 @@ def test_registry_model_screen_name_fallback_does_not_override_specific_model() 
 
 def test_registry_model_uses_official_product_name_over_weak_screen_label() -> None:
     """官方产品名可替换结构兜底型号，普通用户别名仍不能污染 model."""
-    assert registry_model_value(
+    assert _registry_text(
         {
             "category": "relay_switch",
-            "model": "智慧屏",
+            "model": "model_smart_screen",
             "name": "Yeelight Pro S系列AI智慧屏Ultra",
         },
         "智慧屏",
     ) == "Yeelight Pro S系列AI智慧屏Ultra"
-    assert registry_model_value(
+    assert _registry_text(
         {
             "category": "relay_switch",
-            "model": "智慧屏",
+            "model": "model_smart_screen",
             "name": "客厅智慧屏",
         },
         "智慧屏",
@@ -173,26 +219,26 @@ def test_composite_sensor_switch_components_use_composite_model_label() -> None:
         },
     }
 
-    assert structural_model_label(payload) == "复合控制器"
-    assert friendly_specific_model_name(payload) == "复合控制器"
+    assert _structural_text(payload) == "复合控制器"
+    assert _specific_text(payload) == "复合控制器"
 
 
 def test_device_type_label_uses_category_not_user_name() -> None:
     """设备类型展示不能被用户自定义名称改写。"""
-    assert device_type_label({"category": "light", "name": "书房台灯"}) == "灯具"
-    assert device_type_label({"category": "relay_switch", "name": "厨房智能开关"}) == "继电器开关"
-    assert device_type_label({"category": "temp_control", "name": "卫生间暖风机"}) == "温控设备"
+    assert _type_text({"category": "light", "name": "书房台灯"}) == "灯具"
+    assert _type_text({"category": "relay_switch", "name": "厨房智能开关"}) == "继电器开关"
+    assert _type_text({"category": "temp_control", "name": "卫生间暖风机"}) == "温控设备"
 
 
 def test_device_type_label_omits_unknown_generic_device() -> None:
     """没有可推断型号或品类时，picker 只显示设备名/房间."""
-    assert device_type_label({"name": "Unnamed"}) is None
+    assert _type_text({"name": "Unnamed"}) is None
 
 
 def test_chinese_generic_model_labels_fall_back_to_category() -> None:
     """中文泛化型号不能触发设备名推断。"""
-    assert device_type_label({"category": "light", "model": "灯具", "name": "卫生间镜前灯"}) == "灯具"
-    assert device_type_label({"category": "relay_switch", "model": "继电器开关", "name": "厨房智能开关"}) == "继电器开关"
+    assert _type_text({"category": "light", "model": "灯具", "name": "卫生间镜前灯"}) == "灯具"
+    assert _type_text({"category": "relay_switch", "model": "继电器开关", "name": "厨房智能开关"}) == "继电器开关"
 
 
 def test_generic_ha_platform_category_does_not_become_iot_category() -> None:
@@ -204,7 +250,7 @@ def test_generic_ha_platform_category_does_not_become_iot_category() -> None:
         {"category": "传感器", "name": "主卧人体传感器"},
     ):
         assert infer_iot_category(payload) is None
-        assert device_type_label(payload) is None
+        assert _type_text(payload) is None
 
 
 def test_safety_sensor_name_does_not_affect_display_type() -> None:
@@ -212,7 +258,7 @@ def test_safety_sensor_name_does_not_affect_display_type() -> None:
     payload = {"category": "light", "name": "厨房烟雾传感器"}
 
     assert infer_iot_category(payload) == "light"
-    assert device_type_label(payload) == "灯具"
+    assert _type_text(payload) == "灯具"
 
 
 def test_friendly_model_id_replaces_runtime_category_when_pid_exists() -> None:
@@ -238,10 +284,50 @@ def test_suggested_entity_object_id_uses_friendly_device_name() -> None:
         entity_name="左键",
     ) == "厨房智能开关 左键"
     assert suggested_entity_object_id(
-        {"device_id": "304784333", "name": "厨房操作台灯"},
-        entity_name="照明",
-    ) == "厨房操作台灯"
-    assert suggested_entity_object_id(
         {"device_id": "304784333", "name": "彩光灯"},
         entity_name="彩光灯 默认渐变时长",
     ) == "彩光灯 默认渐变时长"
+
+
+@pytest.mark.parametrize(
+    ("payload", "expected"),
+    [
+        ({"category": "relay_switch"}, "Relay switch"),
+        ({"category": "Light"}, "Light"),
+        ({"category": "contact_sensor"}, "Door sensor"),
+        ({"category": "light", "name": "书房台灯"}, "Light"),
+        ({"category": "light", "productName": "公开测试射灯", "pid": 5011}, "Light (product 5011)"),
+        ({"category": "light", "productName": "Yeelight Pro Desk Lamp"}, "Yeelight Pro Desk Lamp"),
+        ({"name": "Unnamed"}, None),
+    ],
+)
+def test_type_text_on_english_systems(payload: dict[str, Any], expected: str | None) -> None:
+    """English systems show catalog text, and Yeelight Chinese names become category text."""
+    assert _type_text(payload, ENGLISH_LOCALIZER) == expected
+
+
+def test_registry_model_on_english_systems() -> None:
+    """The same neutral choice renders English text on non-Chinese systems."""
+    assert _registry_text({"category": "human_sensor"}, None, ENGLISH_LOCALIZER) == "Motion sensor"
+    assert _registry_text(
+        {"category": "relay_switch", "model": "model_on_off_light", "name": "S全面屏"},
+        "开关灯",
+        ENGLISH_LOCALIZER,
+    ) == "Full-screen panel"
+    assert _registry_text(
+        {"category": "relay_switch", "model": "Yeelight Pro S系列AI智慧屏Ultra", "pid": 30001},
+        None,
+        ENGLISH_LOCALIZER,
+    ) == "Relay switch (product 30001)"
+
+
+def test_merged_models_render_each_part() -> None:
+    """A merged LAN model line renders each catalogued part in the system language."""
+    payload = {"model": "model_color_temperature_light / model_relay_switch"}
+
+    assert render_model(payload["model"], payload, localizer=ENGLISH_LOCALIZER) == (
+        "Color temperature light / Relay switch"
+    )
+    assert render_model(payload["model"], payload, localizer=CHINESE_LOCALIZER) == (
+        "色温灯 / 继电器开关"
+    )

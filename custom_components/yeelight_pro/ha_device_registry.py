@@ -14,11 +14,12 @@ from homeassistant.helpers import (
 )
 
 from .const import DOMAIN
-from .device_display import registry_model_value
+from .device_display import registry_model_value, render_model
 from .ha_device_area_sync import apply_area_floor_plan, sync_existing_area
 from .ha_house_registry import sync_house_device
 from .ha_registry_compat import added_identity_kwargs, method_supports
-from .house_metadata import house_device_fields
+from .house_metadata import house_device_identifiers
+from .localization import Localizer
 from .ha_device_registry_source import (
     source_device_id_from_unique_id,
     source_device_ids as payload_source_device_ids,
@@ -38,6 +39,7 @@ class DeviceRegistryCoordinator(Protocol):
 
     areas: Any
     rooms: Any
+    localizer: Localizer
 
     def get_gateway_devices(self) -> Mapping[Any, Mapping[str, Any]]:
         """Return normalized gateway payloads for registry topology."""
@@ -112,7 +114,7 @@ async def async_sync_gateway_devices(
         ):
             value = device_info.get(key)
             if key == "model":
-                value = registry_model_value(device_info, value)
+                value = _registry_model_text(device_info, value, coordinator.localizer)
             if value is not None:
                 kwargs[key] = value
         if method_supports(device_registry.async_get_or_create, "model_id"):
@@ -127,6 +129,7 @@ async def async_sync_gateway_devices(
             device_info=device_info,
             identifiers=identifiers,
             connections=connections,
+            localizer=coordinator.localizer,
         )
         device_entry = sync_existing_area(
             device_registry,
@@ -189,9 +192,7 @@ def active_device_identifiers(
     identifiers: set[tuple[str, str]] = set()
 
     if coordinator.house_id is not None:
-        identifiers.update(normalize_registry_pairs(
-            house_device_fields(coordinator)["identifiers"]
-        ))
+        identifiers.update(house_device_identifiers(coordinator))
 
     for device_payload in coordinator.get_gateway_devices().values():
         identifiers.update(device_payload_identifiers(device_payload))
@@ -214,6 +215,7 @@ def _sync_house_device(
         coordinator,
         normalize_registry_pairs=normalize_registry_pairs,
         sync_metadata=_sync_existing_device_metadata,
+        localizer=coordinator.localizer,
     )
 
 
@@ -273,6 +275,7 @@ def _sync_existing_device_metadata(
     device_info: Mapping[str, Any],
     identifiers: set[tuple[str, str]],
     connections: set[tuple[str, str]],
+    localizer: Localizer,
 ) -> dr.DeviceEntry:
     """Update metadata on existing devices without touching user-owned fields."""
     kwargs: dict[str, Any] = {}
@@ -286,7 +289,9 @@ def _sync_existing_device_metadata(
         ("configuration_url", "configuration_url"),
     ):
         value = (
-            registry_model_value(device_info, getattr(device_entry, target_key, None))
+            _registry_model_text(
+                device_info, getattr(device_entry, target_key, None), localizer
+            )
             if source_key == "model"
             else device_info.get(source_key)
         )
@@ -314,6 +319,19 @@ def _sync_existing_device_metadata(
         return device_entry
     updated = device_registry.async_update_device(device_entry.id, **kwargs)
     return updated or device_entry
+
+
+def _registry_model_text(
+    device_info: Mapping[str, Any],
+    current_model: Any,
+    localizer: Localizer,
+) -> str | None:
+    """Return the model line the registry shows, in the system language."""
+    return render_model(
+        registry_model_value(device_info, current_model),
+        device_info,
+        localizer=localizer,
+    )
 
 
 def _sync_entity_device_links(

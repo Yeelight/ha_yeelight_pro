@@ -15,6 +15,7 @@ from custom_components.yeelight_pro.const import (
     DEVICE_EVENT_TYPE,
 )
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -26,6 +27,7 @@ async def test_coordinator_dispatches_push_event_payload(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228215: {
@@ -309,6 +311,7 @@ def _scene_panel_push_coordinator(hass: HomeAssistant) -> YeelightProCoordinator
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228215: {

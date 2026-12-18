@@ -9,10 +9,7 @@ import pytest
 from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.yeelight_pro.core.exceptions import YeelightProError
-from custom_components.yeelight_pro.switch import (
-    ERROR_SWITCH_PROJECTION_UNAVAILABLE,
-    YeelightProSwitch,
-)
+from custom_components.yeelight_pro.switch import YeelightProSwitch
 
 from .projection_helpers import DOMAIN, projection_payload
 
@@ -46,15 +43,18 @@ def _sensitive_error() -> YeelightProError:
 
 def _assert_redacted(error: HomeAssistantError, *, action: str) -> None:
     """Assert user-facing and traceback text omit vendor details."""
-    message = str(error)
-    formatted = "".join(
-        traceback.format_exception(type(error), error, error.__traceback__)
-    )
+    formatted = "".join(traceback.format_tb(error.__traceback__))
+    visible = repr(error.translation_placeholders)
 
     assert error.__cause__ is None
-    assert message == f"Yeelight Pro service failed: {action}: YeelightProError"
+    assert error.translation_domain == "yeelight_pro"
+    assert error.translation_key == "service_failed"
+    assert error.translation_placeholders == {
+        "action": action,
+        "summary": "YeelightProError",
+    }
     for value in SENSITIVE_VALUES:
-        assert value not in message
+        assert value not in visible
         assert value not in formatted
 
 
@@ -238,16 +238,12 @@ async def test_service_without_projection_raises_ha_error_without_echoing_compon
     with pytest.raises(HomeAssistantError) as exc_info:
         await method()
 
-    message = str(exc_info.value)
-    formatted = "".join(
-        traceback.format_exception(
-            type(exc_info.value),
-            exc_info.value,
-            exc_info.value.__traceback__,
-        )
+    formatted = "".join(traceback.format_tb(exc_info.value.__traceback__))
+    assert exc_info.value.translation_domain == "yeelight_pro"
+    assert exc_info.value.translation_key == "switch_projection_unavailable"
+    assert "secret-token-switch-control" not in repr(
+        exc_info.value.translation_placeholders
     )
-    assert ERROR_SWITCH_PROJECTION_UNAVAILABLE in message
-    assert "secret-token-switch-control" not in message
     assert "secret-token-switch-control" not in formatted
     mock_coordinator.async_control_device.assert_not_awaited()
 

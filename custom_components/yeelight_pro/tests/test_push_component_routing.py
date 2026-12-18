@@ -18,6 +18,7 @@ from custom_components.yeelight_pro.const import (
 )
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
 from custom_components.yeelight_pro.switch import YeelightProSwitch
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -29,6 +30,7 @@ async def test_coordinator_applies_indexed_push_data_rows_to_switch_entities(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228218: {
@@ -92,6 +94,7 @@ async def test_coordinator_applies_gateway_post_prop_push_to_switch_entity(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228225: {
@@ -153,6 +156,7 @@ async def test_gateway_post_prop_push_notifies_real_switch_entity_context(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228225: {
@@ -209,6 +213,7 @@ async def test_coordinator_applies_gateway_post_prop_push_with_res_id_alias(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228226: {
@@ -276,6 +281,7 @@ async def test_coordinator_routes_multi_key_push_event_by_params_key(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228220: {

@@ -7,7 +7,6 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -18,7 +17,8 @@ from .core.exceptions import YeelightProError
 from .dynamic_entities import async_track_dynamic_entities
 from .entity_device_id import source_device_id
 from .entity_category import ha_entity_category
-from .entity_errors import raise_service_error
+from .entity_english_id import DeviceEnglishEntityId
+from .entity_errors import raise_service_error, translated_error
 from .identity import device_entity_unique_id
 from .projector.property_controls import (
     HASwitchControlProjection,
@@ -27,7 +27,6 @@ from .projector.property_controls import (
 from .projector.switch import HASwitchProjection, project_switches
 
 _LOGGER = logging.getLogger(__name__)
-ERROR_SWITCH_PROJECTION_UNAVAILABLE = "无法解析 switch 投影"
 _SwitchProjection = HASwitchProjection | HASwitchControlProjection
 
 
@@ -55,8 +54,8 @@ def _iter_switch_entities(coordinator: YeelightProCoordinator) -> list["Yeelight
     for device_key, device_data in coordinator.data.items():
         device_id = source_device_id(device_key, device_data)
         projections: list[_SwitchProjection] = [
-            *project_switches(device_data, domain=DOMAIN),
-            *project_switch_controls(device_data, domain=DOMAIN),
+            *project_switches(device_data, domain=DOMAIN, localizer=coordinator.localizer),
+            *project_switch_controls(device_data, domain=DOMAIN, localizer=coordinator.localizer),
         ]
         for projection in projections:
             switches.append(
@@ -69,7 +68,9 @@ def _iter_switch_entities(coordinator: YeelightProCoordinator) -> list["Yeelight
     return switches
 
 
-class YeelightProSwitch(CoordinatorEntity[YeelightProCoordinator], SwitchEntity):
+class YeelightProSwitch(
+    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], SwitchEntity
+):
     """Yeelight Pro 开关实体."""
 
     _attr_has_entity_name = True
@@ -99,8 +100,8 @@ class YeelightProSwitch(CoordinatorEntity[YeelightProCoordinator], SwitchEntity)
         if device is None:
             return None
         projections: list[_SwitchProjection] = [
-            *project_switches(device, domain=DOMAIN),
-            *project_switch_controls(device, domain=DOMAIN),
+            *project_switches(device, domain=DOMAIN, localizer=self.coordinator.localizer),
+            *project_switch_controls(device, domain=DOMAIN, localizer=self.coordinator.localizer),
         ]
         return next(
             (item for item in projections if item.component_id == self._component_id),
@@ -159,7 +160,7 @@ class YeelightProSwitch(CoordinatorEntity[YeelightProCoordinator], SwitchEntity)
         """开启开关."""
         projection = self._projection
         if projection is None:
-            raise HomeAssistantError(ERROR_SWITCH_PROJECTION_UNAVAILABLE)
+            raise translated_error("switch_projection_unavailable")
         try:
             await self.coordinator.async_control_device(
                 self._device_id,
@@ -172,7 +173,7 @@ class YeelightProSwitch(CoordinatorEntity[YeelightProCoordinator], SwitchEntity)
         """关闭开关."""
         projection = self._projection
         if projection is None:
-            raise HomeAssistantError(ERROR_SWITCH_PROJECTION_UNAVAILABLE)
+            raise translated_error("switch_projection_unavailable")
         try:
             await self.coordinator.async_control_device(
                 self._device_id,

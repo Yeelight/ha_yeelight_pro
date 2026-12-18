@@ -6,6 +6,7 @@ from typing import Any, Mapping
 
 from ..canonical.models import ComponentInstanceModel
 from ..device_display import channel_name_label
+from ..localization import Localizer
 from ..utils import to_int
 from .common import component_index
 from .switch_helper_constants import RAW_SWITCH_KEY_RE
@@ -17,6 +18,7 @@ def _build_switch_name(
     component: ComponentInstanceModel | None = None,
     *,
     device_payload: Mapping[str, Any] | None = None,
+    localizer: Localizer,
 ) -> str | None:
     """构建 switch 显示名称，避免裸数字通道名."""
     index = component_index(component_id)
@@ -40,6 +42,7 @@ def _build_switch_name(
         index=index,
         component=label_component,
         device_payload=device_payload,
+        localizer=localizer,
     )
 
 
