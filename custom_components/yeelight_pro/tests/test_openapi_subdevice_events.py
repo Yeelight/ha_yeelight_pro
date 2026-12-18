@@ -13,6 +13,7 @@ from homeassistant.components.event import EventDeviceClass
 
 from .openapi_subdevice_helpers import build_openapi_device as _build_device
 from .openapi_subdevice_helpers import openapi_prop as _prop
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_openapi_user_component_name_does_not_override_relay_switch_category() -> None:
@@ -36,12 +37,12 @@ def test_openapi_user_component_name_does_not_override_relay_switch_category() -
 
     candidates = [
         (item.platform, item.component_id, item.name)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     ]
 
     assert device["ha_product_model"]["schema_version"] == "runtime-v1"
     assert candidates == [("switch", "switch_1", "按键 1")]
-    assert project_events(device, domain=DOMAIN) == []
+    assert project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_openapi_scene_panel_numeric_channels_are_humanized() -> None:
@@ -66,7 +67,7 @@ def test_openapi_scene_panel_numeric_channels_are_humanized() -> None:
 
     candidates = [
         (item.platform, item.component_id, item.name)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     ]
 
     assert candidates == [
@@ -95,7 +96,7 @@ def test_openapi_subdevice_scene_panel_events_are_scoped_by_key_index() -> None:
         }
     )
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     by_component = {event.component_id: event for event in events}
 
     assert set(by_component) == {"scene_panel_1", "scene_panel_2"}
@@ -142,7 +143,7 @@ def test_openapi_eight_key_scene_panel_uses_friendly_event_names() -> None:
         }
     )
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [event.component_id for event in events] == [
         f"scene_panel_{index}" for index in range(1, 9)
@@ -199,12 +200,12 @@ def test_openapi_scene_panel_projects_events_and_battery_without_switch_leak() -
 
     candidates = [
         (item.platform, item.component_id, item.name, item.entity_category)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     ]
 
     assert device["category"] == "scene_panel"
     assert device["effective_category"] == "scene_panel"
-    assert project_switches(device, domain=DOMAIN) == []
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
     assert {
         ("sensor", "online_status", "在线状态", "diagnostic"),
         ("sensor", "battery", "电量", "diagnostic"),
@@ -240,14 +241,14 @@ def test_openapi_occupancy_subdevice_uses_registry_events_without_payload_events
         }
     )
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(events) == 1
     assert events[0].component_id == "binary_sensor_1"
     assert events[0].event_types == ["motion_detected", "motion_undetected"]
     assert events[0].device_class == EventDeviceClass.MOTION
     assert events[0].icon == "mdi:motion-sensor"
-    assert [trigger.subtype for trigger in project_device_triggers(device)] == [
+    assert [trigger.subtype for trigger in project_device_triggers(device, localizer=CHINESE_LOCALIZER)] == [
         "motion_detected",
         "motion_undetected",
     ]
@@ -274,7 +275,7 @@ def test_openapi_contact_subdevice_uses_unique_registry_category_events() -> Non
         }
     )
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(events) == 1
     assert events[0].event_types == [
@@ -304,4 +305,4 @@ def test_openapi_human_category_without_component_identity_does_not_guess_events
         }
     )
 
-    assert project_events(device, domain=DOMAIN) == []
+    assert project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []

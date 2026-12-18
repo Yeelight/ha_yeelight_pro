@@ -63,7 +63,12 @@ private deployment, and LAN gateway connection modes through one config flow.
 - Debug services guarded by the `debug_mode` option
 - Read-only manual refresh service that refreshes loaded coordinators and
   reconciles Home Assistant device/entity registries
-- English and Simplified Chinese translations
+- English and Simplified Chinese text that follows the Home Assistant system
+  language: entity names, device model lines, option names and messages show
+  Simplified Chinese when the system language is `zh-Hans`, and English for
+  every other language. Names chosen in the Yeelight app show as typed.
+- New entities get English entity IDs in every system language; existing
+  entity IDs are kept on upgrade
 
 ## Installation
 
@@ -279,6 +284,10 @@ entities through Home Assistant's entity registry.
   the relevant option allows them.
 - Device import filtering does not clean, remove, disable, hide, or migrate
   existing entities or devices.
+- Integration text follows the Home Assistant system language, not each
+  user's profile language. Only select option names follow the profile
+  language. Languages other than English and Simplified Chinese, including
+  Traditional Chinese, show English.
 - Debug services are disabled unless `debug_mode` is enabled.
 - Guarded production probes require explicit confirmation flags and must remain
   fail-closed without them.

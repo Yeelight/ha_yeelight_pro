@@ -203,18 +203,152 @@
       "options": {
         "manual": "手动输入网关地址"
       }
+    },
+    "device_filter_category": {
+      "options": {
+        "light": "灯具",
+        "switch": "开关",
+        "curtain": "窗帘",
+        "climate": "空调",
+        "sensor": "传感器",
+        "cover": "窗帘电机",
+        "fan": "风扇",
+        "binary_sensor": "二进制传感器",
+        "event": "事件",
+        "number": "数值",
+        "select": "选择器",
+        "button": "按钮"
+      }
     }
   },
   "entity": {
     "select": {
       "active_room": {
-        "name": "当前房间"
+        "name": "当前房间",
+        "state": {
+          "no_options_available": "无可用选项"
+        }
       },
       "active_group": {
-        "name": "当前灯组"
+        "name": "当前灯组",
+        "state": {
+          "no_options_available": "无可用选项"
+        }
       },
       "active_scene": {
-        "name": "当前场景"
+        "name": "当前场景",
+        "state": {
+          "no_options_available": "无可用选项"
+        }
+      },
+      "device_property": {
+        "state": {
+          "no_options_available": "无可用选项"
+        }
+      },
+      "property_bhm": {
+        "state": {
+          "1": "干燥",
+          "2": "除雾",
+          "3": "快速除雾",
+          "4": "极速加热",
+          "5": "其他模式",
+          "no_options_available": "无可用选项"
+        }
+      },
+      "property_bp": {
+        "state": {
+          "0": "断电前状态",
+          "1": "开启",
+          "2": "关闭",
+          "no_options_available": "无可用选项"
+        }
+      },
+      "property_dim_curve": {
+        "state": {
+          "0": "对数",
+          "1": "线性",
+          "no_options_available": "无可用选项"
+        }
+      },
+      "property_dpt": {
+        "state": {
+          "1": "默认模式",
+          "2": "亮度模式",
+          "no_options_available": "无可用选项"
+        }
+      },
+      "property_fa": {
+        "state": {
+          "0": "关闭",
+          "1": "低档",
+          "2": "中档",
+          "3": "高档",
+          "no_options_available": "无可用选项"
+        }
+      },
+      "property_he": {
+        "state": {
+          "0": "关闭",
+          "1": "低档",
+          "2": "中档",
+          "3": "高档",
+          "no_options_available": "无可用选项"
+        }
+      },
+      "property_open_type": {
+        "state": {
+          "0": "左开",
+          "1": "右开",
+          "2": "中开",
+          "no_options_available": "无可用选项"
+        }
+      },
+      "property_rd": {
+        "state": {
+          "0": "正向",
+          "1": "反向",
+          "no_options_available": "无可用选项"
+        }
+      },
+      "property_rrd": {
+        "state": {
+          "0": "正向",
+          "1": "反向",
+          "no_options_available": "无可用选项"
+        }
+      },
+      "property_rst": {
+        "state": {
+          "0": "小于4平",
+          "1": "4-6平",
+          "2": "6-8平",
+          "3": "大于8平",
+          "no_options_available": "无可用选项"
+        }
+      },
+      "property_slisaon": {
+        "state": {
+          "0": "关闭",
+          "1": "开启",
+          "no_options_available": "无可用选项"
+        }
+      },
+      "property_ss": {
+        "state": {
+          "0": "固定角度",
+          "1": "循环摆动",
+          "no_options_available": "无可用选项"
+        }
+      },
+      "property_ve": {
+        "state": {
+          "0": "关闭",
+          "1": "低档",
+          "2": "中档",
+          "3": "高档",
+          "no_options_available": "无可用选项"
+        }
       }
     }
   },
@@ -295,5 +429,413 @@
       "title": "Yeelight Pro 设备清单已更新",
       "description": "Yeelight Pro 检测到设备或拓扑信息发生变化，并已自动同步 Home Assistant 设备和实体注册表。\n\n本次变化摘要：新增 {added}，移除 {removed}，元数据变化 {metadata_changed}。\n\n当前聚合数量：设备 {devices}，网关 {gateways}，区域 {areas}，房间 {rooms}，灯组 {groups}，整屋 {houses}，场景 {scenes}。\n\n如果设备或实体显示不符合预期，请进入该集成页面检查实体列表，必要时重新加载集成。"
     }
+  },
+  "exceptions": {
+    "service_failed": {
+      "message": "Yeelight Pro 服务调用失败：{action}：{summary}"
+    },
+    "climate_projection_unavailable": {
+      "message": "无法解析温控投影"
+    },
+    "climate_target_unavailable": {
+      "message": "设备未声明可写目标温度"
+    },
+    "climate_power_unavailable": {
+      "message": "设备未声明可写温控开关"
+    },
+    "climate_mode_unavailable": {
+      "message": "设备未声明可写空调模式"
+    },
+    "climate_fan_mode_unavailable": {
+      "message": "设备未声明可写空调风速"
+    },
+    "cover_projection_unavailable": {
+      "message": "无法解析窗帘投影"
+    },
+    "fan_projection_unavailable": {
+      "message": "无法解析新风投影"
+    },
+    "fan_speed_projection_unavailable": {
+      "message": "无法解析新风风量投影"
+    },
+    "fan_mode_projection_unavailable": {
+      "message": "无法解析新风模式投影"
+    },
+    "fan_direction_projection_unavailable": {
+      "message": "无法解析新风方向投影"
+    },
+    "switch_projection_unavailable": {
+      "message": "无法解析 switch 投影"
+    },
+    "select_projection_unavailable": {
+      "message": "无法解析 select 投影"
+    },
+    "select_unknown_room_option": {
+      "message": "未知房间选项"
+    },
+    "select_unknown_group_option": {
+      "message": "未知灯组选项"
+    },
+    "select_unknown_scene_option": {
+      "message": "未知场景选项"
+    },
+    "select_unknown_device_option": {
+      "message": "未知设备选项"
+    },
+    "select_no_options": {
+      "message": "没有可选择的选项"
+    }
+  },
+  "common": {
+    "analytics_alarm_high_risk_count": "高危设备数量",
+    "analytics_alarm_total": "报警总数",
+    "analytics_endpoint_success_count": "数据分析可用端点",
+    "analytics_energy_total": "用电量",
+    "analytics_user_action_count": "用户操作次数",
+    "binary_sensor_ac_online": "空调在线",
+    "binary_sensor_battery_chargeable": "电池可充电",
+    "binary_sensor_battery_charging": "电池充电",
+    "binary_sensor_door": "门窗",
+    "binary_sensor_motion": "人体移动",
+    "binary_sensor_route_calibrated": "行程已校准",
+    "binary_sensor_run_speed_ready": "支持运行速度",
+    "binary_sensor_slisaon_ready": "支持闪断",
+    "binary_sensor_tamper": "防拆",
+    "binary_sensor_tilt_route_calibrated": "调光行程已校准",
+    "channel_button": "按键 {index}",
+    "channel_left": "左键",
+    "channel_middle": "中键",
+    "channel_output": "回路 {index}",
+    "channel_right": "右键",
+    "entity_climate": "温控",
+    "entity_curtain": "窗帘",
+    "entity_fresh_air": "新风",
+    "event_alarm": "报警事件",
+    "event_channel": "{channel}事件",
+    "event_channel_knob": "{channel}旋钮事件",
+    "event_channel_knob_numbered": "{channel} 旋钮事件",
+    "event_channel_numbered": "{channel} 事件",
+    "event_device": "设备事件",
+    "event_knob": "旋钮事件",
+    "event_panel": "面板事件",
+    "group_brightness": "亮度",
+    "group_color_temperature": "色温",
+    "model_ac_controller": "空调控制器",
+    "model_ac_gateway": "空调网关",
+    "model_bath_heater": "浴霸加热器",
+    "model_binary_sensor": "二元传感器",
+    "model_climate_device": "温控设备",
+    "model_color_light": "彩光灯",
+    "model_color_temperature_light": "色温灯",
+    "model_combo_controller": "复合控制器",
+    "model_curtain": "窗帘",
+    "model_dimmable_light": "亮度灯",
+    "model_door_sensor": "门磁传感器",
+    "model_floor_heating_controller": "地暖控制器",
+    "model_fresh_air_controller": "新风控制器",
+    "model_full_screen_panel": "全面屏",
+    "model_gateway": "网关",
+    "model_home": "Yeelight Pro 家庭",
+    "model_humidity_sensor": "湿度传感器",
+    "model_hvac_gateway": "HVAC网关",
+    "model_knob_screen": "旋钮屏",
+    "model_knob_switch": "旋钮开关",
+    "model_light": "灯具",
+    "model_light_sensor": "照度传感器",
+    "model_motion_sensor": "人体传感器",
+    "model_on_off_light": "开关灯",
+    "model_other_device": "其他设备",
+    "model_panoramic_screen": "全景屏",
+    "model_relay_switch": "继电器开关",
+    "model_scene_panel": "情景面板",
+    "model_sensor": "传感器",
+    "model_smart_screen": "智慧屏",
+    "model_switch_controller": "开关控制器",
+    "model_temperature_humidity_sensor": "温湿度传感器",
+    "model_temperature_sensor": "温度传感器",
+    "model_thermostat": "温控器",
+    "model_tof_sensor": "TOF传感器",
+    "model_yeelight_device": "易来设备",
+    "node_area": "区域",
+    "node_house": "整屋",
+    "node_room": "房间",
+    "placeholder_default_home": "易来家庭",
+    "placeholder_device": "Yeelight Pro 设备",
+    "placeholder_fan_speed": "风速 {value}",
+    "placeholder_group": "灯组 {id}",
+    "placeholder_option": "选项 {value}",
+    "placeholder_product_model": "{category}（产品 {product_id}）",
+    "placeholder_scene": "场景 {id}",
+    "placeholder_scene_action": "情景 {id}",
+    "property_3rd_party_sync_bitmask": "同步三方设定",
+    "property_acct": "空调当前温度",
+    "property_acd": "延时开关剩余时间",
+    "property_acdfltr": "空调挡风板角度",
+    "property_acf": "空调风速",
+    "property_acm": "空调模式",
+    "property_aco": "是否在线",
+    "property_acp": "空调开关",
+    "property_acrc": "儿童锁",
+    "property_actt": "空调设定目标温度",
+    "property_ae": "总有功",
+    "property_alm": "告警",
+    "property_angle": "光束角",
+    "property_ap": "有功功率",
+    "property_bc": "是否可充电",
+    "property_bcg": "电池正在充电",
+    "property_bhm": "浴霸模式",
+    "property_bl": "当前电量",
+    "property_blp": "背光灯开关",
+    "property_bp": "上电后状态",
+    "property_c": "颜色",
+    "property_c_n_c": "组件数目设置",
+    "property_ch_num": "组件数目",
+    "property_cp": "当前开合度",
+    "property_cpt": "当前接入协议",
+    "property_cra": "当前旋转角度",
+    "property_ct": "色温",
+    "property_ct_rdy": "是否支持色温",
+    "property_curp": "当前功率",
+    "property_dali_hds_cnt": "dali设备的人感组件数量",
+    "property_dali_is_cnt": "dali设备的光感组件数量",
+    "property_dali_scb_cnt": "dali设备的按键组件数量",
+    "property_dc": "是否接触",
+    "property_dd": "默认渐变时长",
+    "property_ddt": "dali dt",
+    "property_dead_time": "死区时间",
+    "property_delay_time": "延时时间",
+    "property_dev_alarm": "设备异常告警信息 具体内容网关自行设置",
+    "property_device_key": "设备key",
+    "property_dim_curve": "功率亮度曲线",
+    "property_dntm": "夜间模式",
+    "property_do": "延时关闭",
+    "property_dpt": "dali开关类型 1 默认模式",
+    "property_dt": "是否支持手拉",
+    "property_dver": "DALI版本",
+    "property_ebl": "环境亮度等级",
+    "property_eip": "外网ip",
+    "property_ep": "事件优先级",
+    "property_esv": "供电电压 单位0.1V",
+    "property_esvf": "供电电压频率 单位Hz",
+    "property_extend": "投射配置",
+    "property_fa": "风扇档位",
+    "property_fade_rate": "渐变步长",
+    "property_fblck": "重置锁定开关",
+    "property_fbnum": "重置次数",
+    "property_fm": "剩余内存",
+    "property_fv": "固件版本号",
+    "property_gtin": "gtin",
+    "property_h": "湿度",
+    "property_hb_interval": "心跳间隔",
+    "property_he": "加热档位",
+    "property_height": "高度",
+    "property_hk": "当前网关是否已入网绑定到HomeKit",
+    "property_hold_timers": "保持时间",
+    "property_hr_all_nodes_sync_state": "三方同步到海尔设备状态",
+    "property_hr_all_scenes_sync_state": "三方情景同步到海尔状态",
+    "property_hr_login": "海尔云是否连接",
+    "property_hrbk": "通过海尔智家oauth获取到的用户token",
+    "property_hrdm": "海尔云平台连接域名",
+    "property_hrln": "设备绑定到海尔云状态",
+    "property_hrpt": "海尔云平台连接端口",
+    "property_hys": "迟滞",
+    "property_hys_min": "最小迟滞",
+    "property_icon": "图标",
+    "property_iec": "阶段电量",
+    "property_io": "是否为输入/输出组件",
+    "property_ip": "ip地址",
+    "property_jdef": "点动默认状态",
+    "property_jen": "是否开启点动",
+    "property_jtm": "点动持续时间",
+    "property_keys_visible": "按键是否显示",
+    "property_l": "亮度",
+    "property_lc": "局域网控制开关",
+    "property_level": "光感等级",
+    "property_level_limit_rdy": "是否支持功率限制",
+    "property_lf": "上电时间",
+    "property_li": "指示灯开关",
+    "property_life": "设备预期寿命 单位小时",
+    "property_lsc": "输出电流 单位mA",
+    "property_lsot": "开灯时长 单位秒",
+    "property_lsv": "输出电压 单位0.1V",
+    "property_ltk": "本地key",
+    "property_lumi_setting": "照度设置",
+    "property_luminance": "照度",
+    "property_m": "模式",
+    "property_mac": "mac地址",
+    "property_max_level": "设备的最大输出等级",
+    "property_mei_all_nodes_sync_state": "网关同步时子设备同步状态",
+    "property_mei_all_scenes_sync_state": "美的情景同步状态",
+    "property_mei_did": "美的设备id",
+    "property_mei_info": "美的设备身份信息",
+    "property_mei_login": "当前网关是否已登录到美的云",
+    "property_meibk": "bindkey",
+    "property_meiln": "当前网关是否已入网绑定到美的云",
+    "property_mfl": "当前网关是否已入网绑定到matter",
+    "property_mibk": "mi bind key",
+    "property_micd": "mi country domain",
+    "property_midk": "mi device key",
+    "property_miid": "mi did",
+    "property_miln": "mi linked",
+    "property_mimac": "小米mac地址",
+    "property_min_level": "设备的最小输出等级",
+    "property_mock": "mock成什么",
+    "property_mp": "互斥锁",
+    "property_mp_buttons": "多功能屏的主屏快捷键配置信息",
+    "property_mp_devices": "多功能屏中投射的子设备配置信息",
+    "property_mp_keys": "多功能屏的情景按键配置信息",
+    "property_mp_nightmode": "多功能屏-复杂逻辑使用",
+    "property_mp_scenes": "多功能屏设备情景按键列表",
+    "property_mpml": "音乐播放器歌单ID",
+    "property_mpmp": "音乐播放器播放/暂停",
+    "property_mpmr": "音乐播放器音乐律动",
+    "property_mppm": "音乐播放器播放模式",
+    "property_mv": "有人经过",
+    "property_name": "名称",
+    "property_night_mode": "夜间模式配置",
+    "property_nt_delay": "夜间模式延时",
+    "property_nt_end": "夜间模式结束时间",
+    "property_nt_on": "是否开启夜间",
+    "property_nt_screen_mode": "屏保模式",
+    "property_nt_start": "夜间模式开启时间",
+    "property_o": "是否在线",
+    "property_ocp": "输出电流百分比",
+    "property_open_type": "开启方向",
+    "property_ot": "系统运行时间 单位秒",
+    "property_p": "开关",
+    "property_pe": "终点是否设定",
+    "property_pf": "功率因数",
+    "property_pi": "起点是否设定",
+    "property_pl": "有线/wifi",
+    "property_plugins": "网关三方插件信息",
+    "property_power_on_level": "上电默认亮度的配置",
+    "property_psk": "wifi密码",
+    "property_rd": "电机方向是否反转",
+    "property_report_timers": "上报间隔",
+    "property_retrans": "重传次数",
+    "property_rfhct": "地暖当前温度",
+    "property_rfhp": "地暖开关",
+    "property_rfhtt": "地暖设定目标温度",
+    "property_rg": "角度旋转力度",
+    "property_rl": "是否开启relay",
+    "property_rmt": "遥控器信息",
+    "property_rrd": "角度是否反转",
+    "property_rs": "开关方向是否已校准",
+    "property_rst": "房间大小",
+    "property_rt": "重复间隔",
+    "property_run_power": "设备运行功率 单位瓦",
+    "property_run_speed": "运行速度",
+    "property_run_speed_rdy": "是否支持运行速度",
+    "property_sa": "摆动角度",
+    "property_sbp": "上电状态",
+    "property_sdt": "继电器后边所接的设备类型",
+    "property_sens_range": "感应范围",
+    "property_sens_shield": "识别范围",
+    "property_show_group_devices": "是否显示组内设备",
+    "property_slisaon": "是否开启闪断",
+    "property_slisaon_rdy": "是否支持闪断",
+    "property_sonos_mgr": "sonos开启关闭命令",
+    "property_sp": "开关",
+    "property_srb": "开关自回弹",
+    "property_ss": "摆动类型",
+    "property_ssid": "wifi",
+    "property_st": "短按时间",
+    "property_support_fblck": "是否支持重置锁定",
+    "property_support_fbnum": "支持重置锁定的数量",
+    "property_support_rl": "是否支持relay",
+    "property_sys_s": "系统启动次数",
+    "property_system_failure_level": "设备异常时灯亮度",
+    "property_t": "当前温度",
+    "property_temp": "温度",
+    "property_temp_hidden": "temperature_hidden",
+    "property_tgt": "目标温度",
+    "property_time_hidden": "time_hidden 在屏幕上隐藏时间信息",
+    "property_tp": "目标开合度",
+    "property_tra": "目标旋转角度",
+    "property_trs": "调光方向上是否校准",
+    "property_ttl": "time to live",
+    "property_tx_power": "发射功率",
+    "property_ve": "换气档位",
+    "property_vmcf": "风速",
+    "property_vmcp": "开关",
+    "property_vol": "音量",
+    "property_weather_hidden": "weather_hidden 在屏幕上隐藏天气信息",
+    "runtime_acct": "当前温度",
+    "runtime_acf": "风速",
+    "runtime_acm": "模式",
+    "runtime_aco": "在线",
+    "runtime_acp": "空调开关",
+    "runtime_actt": "目标温度",
+    "runtime_alm": "防拆",
+    "runtime_bhm": "浴霸模式",
+    "runtime_bl": "电量",
+    "runtime_blp": "背光",
+    "runtime_c": "颜色",
+    "runtime_cp": "当前位置",
+    "runtime_ct": "色温",
+    "runtime_curp": "当前功率",
+    "runtime_dc": "门窗状态",
+    "runtime_do": "延时关闭",
+    "runtime_fa": "风扇档位",
+    "runtime_h": "湿度",
+    "runtime_he": "加热档位",
+    "runtime_iec": "阶段电量",
+    "runtime_l": "亮度",
+    "runtime_level": "等级",
+    "runtime_li": "指示灯",
+    "runtime_luminance": "照度",
+    "runtime_m": "模式",
+    "runtime_mv": "人体移动",
+    "runtime_p": "开关",
+    "runtime_rd": "反向",
+    "runtime_rfhct": "地暖当前温度",
+    "runtime_rfhp": "地暖开关",
+    "runtime_rfhtt": "地暖目标温度",
+    "runtime_rst": "房间面积",
+    "runtime_run_speed": "运行速度",
+    "runtime_run_speed_rdy": "是否支持运行速度",
+    "runtime_sa": "摆动角度",
+    "runtime_slisaon": "是否开启闪断",
+    "runtime_slisaon_rdy": "是否支持闪断",
+    "runtime_sp": "软开关",
+    "runtime_ss": "摆动模式",
+    "runtime_t": "温度",
+    "runtime_temp": "温度",
+    "runtime_tgt": "目标温度",
+    "runtime_tp": "目标位置",
+    "runtime_ve": "换气档位",
+    "runtime_vmcf": "新风风速",
+    "runtime_vmcp": "新风开关",
+    "sensor_ac_delay_remaining": "空调延时剩余",
+    "sensor_active_energy": "总有功",
+    "sensor_active_power": "有功功率",
+    "sensor_battery": "电量",
+    "sensor_channel_count": "组件数",
+    "sensor_connectivity_protocol": "接入协议",
+    "sensor_current_power": "当前功率",
+    "sensor_current_rotary_angle": "当前旋转角度",
+    "sensor_current_temperature": "当前温度",
+    "sensor_energy_consumption": "阶段电量",
+    "sensor_environment_brightness_level": "环境亮度等级",
+    "sensor_external_supply_frequency": "外部供电频率",
+    "sensor_external_supply_voltage": "外部供电电压",
+    "sensor_firmware_version": "固件版本",
+    "sensor_floor_heating_temperature": "地暖温度",
+    "sensor_free_memory": "剩余内存",
+    "sensor_humidity": "湿度",
+    "sensor_illuminance": "光照",
+    "sensor_internal_temperature": "内部温度",
+    "sensor_light_level": "光感等级",
+    "sensor_light_source_current": "光源电流",
+    "sensor_light_source_on_time": "光源点亮时长",
+    "sensor_light_source_voltage": "光源电压",
+    "sensor_online_status": "在线状态",
+    "sensor_operating_time": "运行时长",
+    "sensor_output_current_percent": "输出电流百分比",
+    "sensor_physical_link": "物理连接",
+    "sensor_power_factor": "功率因数",
+    "sensor_system_starts": "系统启动次数",
+    "sensor_temperature": "温度",
+    "sensor_uptime": "运行时间"
   }
 }

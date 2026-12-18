@@ -21,6 +21,7 @@ from custom_components.yeelight_pro.number import (
 )
 
 from .coordinator_helpers import _client_with_payloads
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 class _Clock:
@@ -74,7 +75,7 @@ def _cloud_group(*, power: bool = False, online: bool = True) -> dict[str, Any]:
 async def _polled(hass: HomeAssistant, *rows: dict[str, Any]) -> YeelightProCoordinator:
     """Return a coordinator after one cloud poll that returned the given group rows."""
     client = _client_with_payloads(devices=[[], [], []])
-    coordinator = YeelightProCoordinator(hass, client, house_id=1)
+    coordinator = YeelightProCoordinator(hass, client, house_id=1, localizer=CHINESE_LOCALIZER)
     _set_cloud_groups(coordinator, *rows)
     await coordinator.async_refresh()
     return coordinator

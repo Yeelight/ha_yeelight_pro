@@ -13,6 +13,14 @@ from custom_components.yeelight_pro.capabilities.mapping import (
     platform_for_category,
 )
 from custom_components.yeelight_pro.capabilities.properties import property_capability
+from custom_components.yeelight_pro.localization import option_key
+
+from .localization_helpers import CHINESE_LOCALIZER
+
+
+def _chinese_options(prop_id: str, codes: tuple[str, ...]) -> dict[str, str | None]:
+    """Return the zh-Hans option names of a spec's option codes."""
+    return {code: CHINESE_LOCALIZER.get(option_key(prop_id, code)) for code in codes}
 
 
 CORE_IOT_CATEGORIES = {
@@ -303,12 +311,13 @@ def test_config_control_specs_keep_explicit_projection_metadata() -> None:
     assert indicator.readable is True
     assert indicator.writable is True
     assert indicator.value_range is None
-    assert indicator.value_list == {}
+    assert indicator.value_list == ()
     assert reverse is not None
     assert reverse.full_name == "reverse direction"
     assert reverse.readable is True
     assert reverse.writable is True
-    assert dict(reverse.value_list) == {"0": "正向", "1": "反向"}
+    assert reverse.value_list == ("0", "1")
+    assert _chinese_options("rd", reverse.value_list) == {"0": "正向", "1": "反向"}
 
 
 def test_extended_iot_property_specs_cover_documented_control_and_status() -> None:
@@ -327,13 +336,13 @@ def test_extended_iot_property_specs_cover_documented_control_and_status() -> No
     assert bath_mode.readable is True
     assert bath_mode.writable is True
     assert bath_mode.category == "application"
-    assert dict(bath_mode.value_list)["4"] == "极速加热"
+    assert _chinese_options("bhm", bath_mode.value_list)["4"] == "极速加热"
     assert delay_off is not None
     assert delay_off.value_range == (1, 120, 1)
     assert delay_off.unit == "min"
     assert flash is not None
     assert flash.category == "config"
-    assert dict(flash.value_list) == {"0": "关闭", "1": "开启"}
+    assert _chinese_options("slisaon", flash.value_list) == {"0": "关闭", "1": "开启"}
     assert open_type is not None
     assert open_type.category == "config"
     assert open_type.writable is True

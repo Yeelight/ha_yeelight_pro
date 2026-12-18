@@ -7,6 +7,7 @@ import re
 from typing import Any
 
 from .device_channel_catalog import (
+    is_catalog_channel_component_name,
     is_channel_component_name,
     is_input_channel_component_name,
     payload_product_spec,
@@ -22,48 +23,27 @@ from .device_channel_semantics import (
     is_channel_component,
     uses_output_channel_label,
 )
+from .localization import Localizer, english_label
 from .utils import to_str
 
-_CHANNEL_LABELS = {
-    1: "按键 1",
-    2: "按键 2",
-    3: "按键 3",
-    4: "按键 4",
-    5: "按键 5",
-    6: "按键 6",
-    7: "按键 7",
-    8: "按键 8",
-    9: "按键 9",
-    10: "按键 10",
-    11: "按键 11",
-    12: "按键 12",
-}
-_OUTPUT_CHANNEL_LABELS = {
-    1: "回路 1",
-    2: "回路 2",
-    3: "回路 3",
-    4: "回路 4",
-    5: "回路 5",
-    6: "回路 6",
-    7: "回路 7",
-    8: "回路 8",
-    9: "回路 9",
-    10: "回路 10",
-    11: "回路 11",
-    12: "回路 12",
-}
-_POSITIONAL_CHANNEL_LABELS = {
+_POSITIONAL_CHANNEL_KEYS = {
     2: {
-        1: "左键",
-        2: "右键",
+        1: "channel_left",
+        2: "channel_right",
     },
     3: {
-        1: "左键",
-        2: "中键",
-        3: "右键",
+        1: "channel_left",
+        2: "channel_middle",
+        3: "channel_right",
     },
 }
+_POSITIONAL_LABEL_KEYS = {
+    "左键": "channel_left",
+    "中键": "channel_middle",
+    "右键": "channel_right",
+}
 _CHANNEL_NAME_KEYS = ("desc", "componentName", "component_name", "name")
+_COMPONENT_ID_KEYS = ("component_id", "componentId", "id")
 _COMPONENT_INDEX_SUFFIX_RE = re.compile(r"_(?P<index>\d+)$")
 
 
@@ -72,8 +52,15 @@ def channel_name_label(
     index: int | None,
     component: Any | None = None,
     device_payload: Mapping[str, Any] | None = None,
+    localizer: Localizer,
 ) -> str | None:
-    """Return a readable sub-entity label for indexed controls."""
+    """Return a readable sub-entity label for indexed controls.
+
+    A name the user typed for a channel is shown as typed. Text Yeelight
+    supplies (the component identifier, its key position words and catalogued
+    component names) is shown only on Simplified Chinese; other languages get
+    the position or numbered label, else a label built from the identifier.
+    """
     inferred_index = index if index is not None else _component_index(component)
     explicit = component_text(component, _CHANNEL_NAME_KEYS)
     has_positional_context = False
@@ -104,17 +91,22 @@ def channel_name_label(
         inferred_index,
         positional_context=has_positional_context,
     ):
-        return explicit
+        if localizer.is_chinese or not _is_yeelight_channel_text(explicit, component):
+            return explicit
+        if key := _POSITIONAL_LABEL_KEYS.get(explicit.strip()):
+            return localizer.text(key)
+        if inferred_index is None:
+            identifier = component_text(component, _COMPONENT_ID_KEYS)
+            return english_label(identifier) if identifier else None
     if inferred_index is None:
         return None
     uses_output_label = _uses_output_channel_label(component, device_payload)
     if count is not None:
-        label = _POSITIONAL_CHANNEL_LABELS.get(count, {}).get(inferred_index)
-        if label is not None:
-            return label
-    labels = _OUTPUT_CHANNEL_LABELS if uses_output_label else _CHANNEL_LABELS
-    prefix = "回路" if labels is _OUTPUT_CHANNEL_LABELS else "按键"
-    return labels.get(inferred_index, f"{prefix} {inferred_index}")
+        key = _POSITIONAL_CHANNEL_KEYS.get(count, {}).get(inferred_index)
+        if key is not None:
+            return localizer.text(key)
+    key = "channel_output" if uses_output_label else "channel_button"
+    return localizer.text(key, index=inferred_index)
 
 
 def _non_channel_component_uses_channel_label(
@@ -140,7 +132,16 @@ def _non_channel_component_uses_channel_label(
 
 
 def _is_positional_channel_label(value: str) -> bool:
-    return value.strip() in {"左键", "中键", "右键"}
+    return value.strip() in _POSITIONAL_LABEL_KEYS
+
+
+def _is_yeelight_channel_text(text: str, component: Any | None) -> bool:
+    """Return true for channel text Yeelight supplies rather than the user."""
+    return (
+        text == component_text(component, _COMPONENT_ID_KEYS)
+        or _is_positional_channel_label(text)
+        or is_catalog_channel_component_name(text)
+    )
 
 
 def switch_channel_count_hint(payload: Mapping[str, Any]) -> int | None:

@@ -73,8 +73,6 @@ def registry_property_model(prop_id: str, registry: Any) -> PropertyModel | None
         return None
     return PropertyModel(
         prop_id=spec.prop,
-        name=spec.display_name,
-        desc=spec.description,
         semantic=spec.full_name,
         kind="control" if spec.writable else "state",
         property_type="apply" if spec.category == "application" else "config",
@@ -90,10 +88,7 @@ def registry_property_model(prop_id: str, registry: Any) -> PropertyModel | None
             if spec.value_range is not None
             else None
         ),
-        value_list=[
-            ValueItemModel(code=str(code), desc=str(label))
-            for code, label in spec.value_list.items()
-        ],
+        value_list=[ValueItemModel(code=code) for code in spec.value_list],
     )
 
 

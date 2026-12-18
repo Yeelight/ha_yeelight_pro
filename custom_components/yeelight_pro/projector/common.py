@@ -16,6 +16,7 @@ from ..canonical.models import (
 from ..capabilities.registry import format_component_property_key
 from ..core.device_structural_models import structural_component_label
 from ..device_channel_catalog import payload_product_spec, product_channel_count
+from ..localization import Localizer, english_label
 from ..utils import to_bool, to_int
 
 COMPONENT_INDEX_RE = re.compile(r"_(?P<index>\d+)$")
@@ -185,21 +186,49 @@ def component_state_view(
     return merged
 
 
-def humanize_component_id(component_id: str) -> str | None:
-    """将组件 ID 转换为人类可读名称。"""
+def humanize_component_id(component_id: str, *, localizer: Localizer) -> str | None:
+    """Return a readable name built from a component identifier.
+
+    Simplified Chinese keeps the identifier with spaces for underscores; other
+    languages get an English label such as ``Switch 1``.
+    """
+    if not localizer.is_chinese:
+        return english_label(component_id) or None
     text = component_id.replace("_", " ").strip()
     return text or None
 
 
-def component_display_label(component: ComponentInstanceModel) -> str | None:
+def yeelight_component_name(
+    component: ComponentInstanceModel | ComponentModel,
+    *,
+    localizer: Localizer,
+    fields: tuple[str, ...] = ("name", "desc"),
+) -> str | None:
+    """Return Yeelight's own name for a component, on Simplified Chinese only.
+
+    Yeelight's catalog names components in Chinese (色温灯, 开关), so other
+    languages get None and show a catalogued or identifier-based label.
+    """
+    if not localizer.is_chinese:
+        return None
+    for field in fields:
+        if text := _display_text(getattr(component, field, None)):
+            return text
+    return None
+
+
+def component_display_label(
+    component: ComponentInstanceModel,
+    *,
+    localizer: Localizer,
+) -> str | None:
     """Return a user-facing label for a component without leaking raw aliases."""
     structural = structural_component_label(_component_label_payload(component))
     if structural is not None:
-        return structural
-    for value in (component.name, component.desc):
-        if text := _display_text(value):
-            return text
-    return humanize_component_id(component.component_id)
+        return localizer.text(structural)
+    return yeelight_component_name(
+        component, localizer=localizer
+    ) or humanize_component_id(component.component_id, localizer=localizer)
 
 
 def _component_label_payload(component: ComponentInstanceModel) -> dict[str, Any]:

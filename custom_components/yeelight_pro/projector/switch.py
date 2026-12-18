@@ -15,6 +15,7 @@ from typing import Any, Mapping
 from ..canonical.models import ComponentInstanceModel, HADeviceInstanceModel
 from ..entity_category import entity_category_for_property
 from ..identity import payload_entity_unique_id_prefix
+from ..localization import Localizer
 from ..utils import to_bool, to_str
 from .common import (
     component_index,
@@ -62,17 +63,19 @@ class HASwitchProjection:
 
 
 def project_switches(
-    device_payload: Mapping[str, Any], *, domain: str
+    device_payload: Mapping[str, Any], *, domain: str, localizer: Localizer
 ) -> list[HASwitchProjection]:
     """将协调器 payload 投影为一个或多个 Home Assistant switch 实体.
 
     优先基于实例模型投影，若无匹配则回退到原始参数投影。
     """
     instance = _load_instance(device_payload)
-    projections = _project_instance_switches(device_payload, instance, domain=domain)
+    projections = _project_instance_switches(
+        device_payload, instance, domain=domain, localizer=localizer
+    )
     if projections:
         return projections
-    return _project_raw_switches(device_payload, instance, domain=domain)
+    return _project_raw_switches(device_payload, instance, domain=domain, localizer=localizer)
 
 
 # ---------------------------------------------------------------------------
@@ -85,6 +88,7 @@ def _project_instance_switches(
     instance: HADeviceInstanceModel | None,
     *,
     domain: str,
+    localizer: Localizer,
 ) -> list[HASwitchProjection]:
     """基于 HADeviceInstanceModel 投影 switch 组件."""
     if instance is None:
@@ -189,6 +193,7 @@ def _project_instance_switches(
                     control_key,
                     component,
                     device_payload=device_payload,
+                    localizer=localizer,
                 ),
                 available=schema_backed_component_available(
                     payload_available(device_payload, instance),
@@ -289,6 +294,7 @@ def _project_raw_switches(
     instance: HADeviceInstanceModel | None,
     *,
     domain: str,
+    localizer: Localizer,
 ) -> list[HASwitchProjection]:
     """基于原始 params 投影 switch（无实例模型时的回退路径）."""
     params = _params(device_payload)
@@ -325,6 +331,7 @@ def _project_raw_switches(
                         component_id,
                         raw_key,
                         device_payload=device_payload,
+                        localizer=localizer,
                     ),
                     available=available,
                     is_on=bool(params.get(raw_key)),

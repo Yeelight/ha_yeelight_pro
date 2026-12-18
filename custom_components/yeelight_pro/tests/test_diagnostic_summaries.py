@@ -9,10 +9,13 @@ from custom_components.yeelight_pro.diagnostic_summaries import (
     entity_import_filter_preview_diagnostics,
 )
 
+from .localization_helpers import CHINESE_LOCALIZER
+
 
 def test_entity_candidate_diagnostics_are_aggregate_only() -> None:
     """实体候选诊断只返回聚合计数，不返回 unique_id 或设备标识."""
     coordinator = SimpleNamespace(
+        localizer=CHINESE_LOCALIZER,
         data={
             1: {
                 "device_id": "device-secret-1",
@@ -68,6 +71,7 @@ def test_entity_candidate_diagnostics_are_aggregate_only() -> None:
 def test_entity_import_filter_preview_counts_visible_device_entities_only() -> None:
     """实体过滤预览只影响设备候选，保留 scene/group/select 等拓扑候选。"""
     coordinator = SimpleNamespace(
+        localizer=CHINESE_LOCALIZER,
         data={
             1: {
                 "id": "dev-1",
@@ -144,6 +148,7 @@ def test_entity_import_filter_preview_counts_visible_device_entities_only() -> N
 def test_entity_candidate_diagnostics_count_duplicate_keys_safely() -> None:
     """重复候选只输出聚合数量，不泄露构成重复的原始标识。"""
     coordinator = SimpleNamespace(
+        localizer=CHINESE_LOCALIZER,
         data={
             1: {
                 "device_id": "duplicate-secret-device",

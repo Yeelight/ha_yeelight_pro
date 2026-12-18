@@ -21,7 +21,7 @@ from custom_components.yeelight_pro.projector.property_control_ownership import 
 )
 from custom_components.yeelight_pro.projector.sensor_metadata import (
     REGISTRY_SENSOR_PROPS,
-    SENSOR_LABELS,
+    SENSOR_COMPONENT_IDS,
 )
 from scripts.private_house_audit.projection_runtime import (
     device_category,
@@ -68,13 +68,13 @@ _AUDIT_RUNTIME_BACKED_CONFIG_PROPS = frozenset({
 def _init_component_prop_map() -> dict[str, frozenset[str]]:
     """Build component_id -> possible property ids for audit reverse lookup."""
     grouped: dict[str, set[str]] = defaultdict(set)
-    for prop_id, (component_id, _label) in SENSOR_LABELS.items():
+    for prop_id, component_id in SENSOR_COMPONENT_IDS.items():
         grouped[str(component_id)].add(str(prop_id))
     for prop_id, spec in BINARY_SENSOR_SPECS.items():
         component_id = str(spec["component_id"])
         grouped[component_id].add(str(prop_id))
         grouped[f"_{component_id}"].add(str(prop_id))
-    grouped["internal_temperature"].add("temp")
+    grouped["temperature"].add("temp")
     grouped["online_status"].add("o")
     grouped["tilt_route_calibrated"].add("trs")
     return {key: frozenset(values) for key, values in grouped.items()}

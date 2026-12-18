@@ -7,6 +7,7 @@ from custom_components.yeelight_pro.projector.sensor import project_sensors
 from custom_components.yeelight_pro.projector.switch import project_switches
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_contact_sensor_projects_door_binary_sensor() -> None:
@@ -19,7 +20,7 @@ def test_contact_sensor_projects_door_binary_sensor() -> None:
         component_category="contact sensor",
     )
 
-    projections = project_binary_sensors(device, domain=DOMAIN)
+    projections = project_binary_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(projections) == 1
     assert projections[0].component_id == "door"
@@ -37,7 +38,7 @@ def test_human_sensor_projects_motion_binary_sensor() -> None:
         component_category="human detection sensor",
     )
 
-    projections = project_binary_sensors(device, domain=DOMAIN)
+    projections = project_binary_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(projections) == 1
     assert projections[0].component_id == "motion"
@@ -56,7 +57,7 @@ def test_light_sensor_projects_luminance_sensor() -> None:
         component_category="ambient light sensor",
     )
 
-    projections = project_sensors(device, domain=DOMAIN)
+    projections = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(projections) == 1
     assert projections[0].component_id == "illuminance"
@@ -98,8 +99,8 @@ def test_state_projectors_use_top_level_fallback_device_info() -> None:
         },
     }
 
-    sensor = project_sensors(sensor_payload, domain=DOMAIN)[0]
-    switch = project_switches(switch_payload, domain=DOMAIN)[0]
+    sensor = project_sensors(sensor_payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)[0]
+    switch = project_switches(switch_payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)[0]
 
     assert sensor.device_info is not None
     assert sensor.device_info["name"] == "门厅照度"
@@ -121,7 +122,7 @@ def test_power_meter_projects_power_and_energy_sensors() -> None:
         component_category="power meter",
     )
 
-    projections = project_sensors(device, domain=DOMAIN)
+    projections = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     by_component = {projection.component_id: projection for projection in projections}
 
     assert set(by_component) == {"current_power", "energy_consumption"}
@@ -143,7 +144,7 @@ def test_contact_sensor_projects_battery_sensor_alongside_binary_state() -> None
         component_category="contact sensor",
     )
 
-    sensors = project_sensors(device, domain=DOMAIN)
+    sensors = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [(item.component_id, item.native_value) for item in sensors] == [
         ("battery", 86),
@@ -163,7 +164,7 @@ def test_temperature_humidity_payload_projects_two_sensors() -> None:
         component_category="temperature humidity sensor",
     )
 
-    sensors = project_sensors(device, domain=DOMAIN)
+    sensors = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     by_component = {item.component_id: item for item in sensors}
 
     assert set(by_component) == {"temperature", "humidity"}
@@ -193,7 +194,7 @@ def test_climate_main_properties_do_not_project_duplicate_sensors() -> None:
         properties=("acp", "acm", "acf", "actt", "acct", "o", "acd", "acdfltr"),
     )
 
-    sensors = project_sensors(device, domain=DOMAIN)
+    sensors = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [(item.component_id, item.name, item.native_value) for item in sensors] == [
         ("ac_delay_remaining", "空调延时剩余", 30),
@@ -211,7 +212,7 @@ def test_sensor_schema_projects_unknown_entity_without_runtime_value() -> None:
         properties=("t", "h"),
     )
 
-    sensors = project_sensors(device, domain=DOMAIN)
+    sensors = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     by_component = {item.component_id: item for item in sensors}
 
     assert set(by_component) == {"temperature", "humidity"}
@@ -234,7 +235,7 @@ def test_binary_sensor_schema_projects_unknown_entity_without_runtime_value() ->
         properties=("mv", "alm"),
     )
 
-    sensors = project_binary_sensors(device, domain=DOMAIN)
+    sensors = project_binary_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     by_component = {item.component_id: item for item in sensors}
 
     assert set(by_component) == {"motion", "tamper"}
@@ -256,7 +257,7 @@ def test_documented_safe_registry_properties_project_diagnostic_sensors() -> Non
         properties=("hb_interval", "ttl", "retrans", "tx_power"),
     )
 
-    sensors = project_sensors(device, domain=DOMAIN)
+    sensors = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     by_component = {item.component_id: item for item in sensors}
 
     assert set(by_component) == {
@@ -286,7 +287,7 @@ def test_sensitive_or_structured_registry_properties_do_not_project_sensors() ->
         properties=("ip", "mac", "deviceKey", "psk", "nightMode"),
     )
 
-    assert project_sensors(device, domain=DOMAIN) == []
+    assert project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_raw_params_and_component_state_merge_without_losing_unmodeled_params() -> None:
@@ -299,7 +300,7 @@ def test_raw_params_and_component_state_merge_without_losing_unmodeled_params() 
         params={"mv": True},
         component_category="human detection sensor",
     )
-    projections = project_binary_sensors(device, domain=DOMAIN)
+    projections = project_binary_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     values = {projection.component_id: projection.is_on for projection in projections}
     assert values == {"motion": False, "tamper": False}
 
@@ -313,7 +314,7 @@ def test_raw_params_and_component_state_merge_without_losing_unmodeled_params() 
     )
     raw_only_values = {
         projection.component_id: projection.is_on
-        for projection in project_binary_sensors(raw_only, domain=DOMAIN)
+        for projection in project_binary_sensors(raw_only, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     }
     assert raw_only_values == {"motion": True, "tamper": False}
 
@@ -335,8 +336,8 @@ def test_other_category_degrades_to_known_sensor_only_when_properties_match() ->
         component_category="unknown",
     )
 
-    assert [item.component_id for item in project_sensors(known, domain=DOMAIN)] == [
+    assert [item.component_id for item in project_sensors(known, domain=DOMAIN, localizer=CHINESE_LOCALIZER)] == [
         "illuminance"
     ]
-    assert project_sensors(unknown, domain=DOMAIN) == []
-    assert project_switches(unknown, domain=DOMAIN) == []
+    assert project_sensors(unknown, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_switches(unknown, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []

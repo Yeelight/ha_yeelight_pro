@@ -15,6 +15,7 @@ from custom_components.yeelight_pro.core.runtime_bridge import (
     runtime_event_dedupe_key,
 )
 from custom_components.yeelight_pro.projector.sensor import project_sensors
+from .localization_helpers import CHINESE_LOCALIZER
 
 @pytest.mark.asyncio
 async def test_lan_runtime_update_rebuilds_scaled_canonical_state(
@@ -25,6 +26,7 @@ async def test_lan_runtime_update_rebuilds_scaled_canonical_state(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228218: {
@@ -39,7 +41,7 @@ async def test_lan_runtime_update_rebuilds_scaled_canonical_state(
             "params": {"curp": 10, "iec": 1000},
         }
     }
-    DevicePayloadBuilder().attach_canonical_models_if_available(
+    DevicePayloadBuilder(localizer=CHINESE_LOCALIZER).attach_canonical_models_if_available(
         coordinator.devices[228218]
     )
     coordinator.data = coordinator.devices
@@ -66,7 +68,7 @@ async def test_lan_runtime_update_rebuilds_scaled_canonical_state(
     }
     by_component = {
         projection.component_id: projection
-        for projection in project_sensors(refreshed, domain=DOMAIN)
+        for projection in project_sensors(refreshed, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     }
     assert by_component["current_power"].native_value == 120
     assert by_component["energy_consumption"].native_value == 25.0
@@ -81,6 +83,7 @@ async def test_lan_runtime_update_scales_temperature_humidity_raw_value(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228219: {
@@ -125,7 +128,7 @@ async def test_lan_runtime_update_scales_temperature_humidity_raw_value(
     }
     by_component = {
         projection.component_id: projection
-        for projection in project_sensors(refreshed, domain=DOMAIN)
+        for projection in project_sensors(refreshed, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     }
     assert by_component["temperature"].native_value == 25.34
 

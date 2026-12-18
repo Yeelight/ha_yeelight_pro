@@ -210,7 +210,7 @@ def _device_trigger_projections(
             continue
         device_payload = coordinator.get_device(_coerce_source_device_id(source_device_id))
         if device_payload:
-            return project_device_triggers(device_payload)
+            return project_device_triggers(device_payload, localizer=coordinator.localizer)
     return []
 
 

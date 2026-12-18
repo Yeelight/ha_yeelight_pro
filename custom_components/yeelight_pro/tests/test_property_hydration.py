@@ -13,6 +13,7 @@ from custom_components.yeelight_pro.core.property_hydration import (
 from custom_components.yeelight_pro.entity_candidates import iter_device_entity_candidates
 from custom_components.yeelight_pro.projector.light import project_lights
 from custom_components.yeelight_pro.projector.switch import project_switches
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -60,7 +61,7 @@ async def test_hydration_reads_missing_sensor_properties_before_projection() -> 
         ],
         product_schemas={},
     )
-    data, _gateways = DevicePayloadBuilder().build_runtime_payloads(
+    data, _gateways = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER).build_runtime_payloads(
         devices=devices,
         gateways=[],
         product_schemas={},
@@ -76,11 +77,11 @@ async def test_hydration_reads_missing_sensor_properties_before_projection() -> 
 
     contact_candidates = {
         (item.platform, item.component_id)
-        for item in iter_device_entity_candidates(data[311930423])
+        for item in iter_device_entity_candidates(data[311930423], localizer=CHINESE_LOCALIZER)
     }
     temp_candidates = {
         (item.platform, item.component_id)
-        for item in iter_device_entity_candidates(data[311930425])
+        for item in iter_device_entity_candidates(data[311930425], localizer=CHINESE_LOCALIZER)
     }
 
     assert data[311930423]["iot_category"] == "contact_sensor"
@@ -201,7 +202,7 @@ async def test_hydration_preserves_indexed_property_values_for_subdevice_project
         ],
         product_schemas={901: product_schema},
     )
-    data, _gateways = DevicePayloadBuilder().build_runtime_payloads(
+    data, _gateways = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER).build_runtime_payloads(
         devices=[hydrated],
         gateways=[],
         product_schemas={901: product_schema},
@@ -209,7 +210,7 @@ async def test_hydration_preserves_indexed_property_values_for_subdevice_project
     )
 
     device = data[9001]
-    lights = project_lights(device, domain="yeelight_pro")
+    lights = project_lights(device, domain="yeelight_pro", localizer=CHINESE_LOCALIZER)
 
     assert device["params"] == {
         "1-p": True,
@@ -221,7 +222,7 @@ async def test_hydration_preserves_indexed_property_values_for_subdevice_project
     }
     assert [light.component_id for light in lights] == ["light_1", "light_2"]
     assert all(light.available for light in lights)
-    assert {(item.platform, item.component_id) for item in iter_device_entity_candidates(device)} == {
+    assert {(item.platform, item.component_id) for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)} == {
         ("light", "light_1"),
         ("light", "light_2"),
     }
@@ -285,14 +286,14 @@ async def test_hydration_reads_missing_indexed_subdevice_values() -> None:
         ],
         product_schemas={},
     )
-    data, _gateways = DevicePayloadBuilder().build_runtime_payloads(
+    data, _gateways = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER).build_runtime_payloads(
         devices=[hydrated],
         gateways=[],
         product_schemas={},
         apply_runtime_overrides=lambda payload: payload,
     )
     device = data[50018395]
-    switches = project_switches(device, domain="yeelight_pro")
+    switches = project_switches(device, domain="yeelight_pro", localizer=CHINESE_LOCALIZER)
 
     assert device["params"] == {
         "1-p": True,

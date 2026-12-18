@@ -10,11 +10,12 @@ from .device_payload_helpers import (
     _DeviceInstanceConverter,
     _ProductSchemaConverter,
 )
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_normalize_maps_open_api_properties_to_params_and_online() -> None:
     """Open API properties 应转换为 projector 消费的 params/online."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     normalized = builder.normalize(
         {
@@ -47,7 +48,7 @@ def test_normalize_maps_open_api_properties_to_params_and_online() -> None:
 
 def test_normalize_accepts_read_property_response_shape() -> None:
     """属性读取返回的 propName/data 形态也应进入 projector params."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     normalized = builder.normalize(
         {
@@ -72,7 +73,7 @@ def test_normalize_accepts_read_property_response_shape() -> None:
 
 def test_normalize_preserves_openapi_category_when_capabilities_override_it() -> None:
     """OpenAPI 原始 category 是事实源，能力推断写入独立有效品类字段."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     normalized = builder.normalize(
         {
@@ -99,7 +100,7 @@ def test_normalize_preserves_openapi_category_when_capabilities_override_it() ->
 
 def test_normalize_parses_string_online_property_values() -> None:
     """在线属性 o 应按 Yeelight 布尔语义解析字符串值."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     for value in ("false", "0"):
         normalized = builder.normalize(
@@ -116,7 +117,7 @@ def test_normalize_parses_string_online_property_values() -> None:
 
 def test_normalize_parses_top_level_string_online_value() -> None:
     """top-level online 应复用 Yeelight 布尔语义."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     normalized = builder.normalize(
         {"id": 1, "category": "light", "online": "false"},
@@ -128,7 +129,7 @@ def test_normalize_parses_top_level_string_online_value() -> None:
 
 def test_normalize_preserves_top_level_offline_without_online_property() -> None:
     """properties 缺少 o 时不应把 top-level offline 覆盖为在线."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     normalized = builder.normalize(
         {
@@ -147,7 +148,7 @@ def test_normalize_preserves_top_level_offline_without_online_property() -> None
 def test_normalize_coerces_pid_and_attaches_product_schema_copy() -> None:
     """pid 应归一为 int，并以副本形式附加产品 schema."""
     schema = {"pid": 100, "name": "Lamp"}
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     normalized = builder.normalize(
         {"id": 1, "pid": "100", "category": "light"},
@@ -162,7 +163,7 @@ def test_normalize_coerces_pid_and_attaches_product_schema_copy() -> None:
 
 def test_build_runtime_payloads_applies_overrides_only_to_devices() -> None:
     """运行时覆盖只应用到普通设备，网关按 schema 原样归一化."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
     overridden: list[int] = []
 
     def _apply_runtime_overrides(payload: dict[str, Any]) -> dict[str, Any]:
@@ -188,6 +189,7 @@ def test_attach_canonical_models_uses_converters() -> None:
     product_converter = _ProductSchemaConverter()
     device_converter = _DeviceInstanceConverter()
     builder = DevicePayloadBuilder(
+        localizer=CHINESE_LOCALIZER,
         product_schema_converter=product_converter,  # type: ignore[arg-type]
         device_instance_converter=device_converter,  # type: ignore[arg-type]
     )
@@ -221,6 +223,7 @@ def test_attach_canonical_models_logs_and_keeps_payload_on_converter_error(
 ) -> None:
     """schema 转换失败不能阻断 payload 归一化链路."""
     builder = DevicePayloadBuilder(
+        localizer=CHINESE_LOCALIZER,
         product_schema_converter=_ProductSchemaConverter(raises=True),  # type: ignore[arg-type]
         device_instance_converter=_DeviceInstanceConverter(),  # type: ignore[arg-type]
     )

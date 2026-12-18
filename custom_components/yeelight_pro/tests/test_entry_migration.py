@@ -39,7 +39,6 @@ from custom_components.yeelight_pro.const import (
     DEFAULT_CLOUD_DOMAIN,
     DEFAULT_DEBUG_MODE,
     DEFAULT_HIDE_UNKNOWN_ENTITIES,
-    DEFAULT_HOUSE_NAME,
     DEFAULT_LIVE_UPDATES,
     DEFAULT_LOCAL_GATEWAY_CONTROL,
     DEFAULT_LOCAL_GATEWAY_HOST,
@@ -53,6 +52,10 @@ from custom_components.yeelight_pro.entry_migration import (
     config_entry_unique_id,
     normalize_entry_data,
 )
+
+
+# The default home name earlier versions stored on entries without one.
+STORED_DEFAULT_HOUSE_NAME = "易来家庭"
 
 
 def _entry(
@@ -136,7 +139,7 @@ async def test_migrate_cloud_entry_aliases_and_option_defaults(
             CONF_TOKEN_EXPIRES_IN: None,
             CONF_TOKEN_TYPE: "",
             CONF_HOUSE_ID: 429392,
-            CONF_HOUSE_NAME: DEFAULT_HOUSE_NAME,
+            CONF_HOUSE_NAME: "",
             CONF_CLOUD_REGION: "cn",
             CONF_OPEN_API_CLIENT_ID: "",
             CONF_OPEN_API_CLIENT_SECRET: "",
@@ -155,7 +158,7 @@ async def test_migrate_cloud_entry_aliases_and_option_defaults(
             CONF_LOCAL_GATEWAY_HOST: DEFAULT_LOCAL_GATEWAY_HOST,
             CONF_LOCAL_GATEWAY_PORT: DEFAULT_LOCAL_GATEWAY_PORT,
         },
-        title=f"Yeelight Pro Cloud (user-1 · CN · {DEFAULT_HOUSE_NAME})",
+        title="Yeelight Pro Cloud (user-1 · CN)",
         unique_id="cloud:cn:user-1:429392",
         version=ENTRY_VERSION,
         minor_version=ENTRY_MINOR_VERSION,
@@ -194,7 +197,7 @@ async def test_migrate_private_entry_fills_domains_and_default_options(
         CONF_TOKEN_EXPIRES_IN: None,
         CONF_TOKEN_TYPE: "",
         CONF_HOUSE_ID: 1001,
-        CONF_HOUSE_NAME: DEFAULT_HOUSE_NAME,
+        CONF_HOUSE_NAME: "",
         CONF_CLOUD_REGION: "cn",
         CONF_OPEN_API_CLIENT_ID: "",
         CONF_OPEN_API_CLIENT_SECRET: "",
@@ -204,7 +207,7 @@ async def test_migrate_private_entry_fills_domains_and_default_options(
     }
     assert update["options"] == _expected_default_options()
     assert update["title"] == (
-        f"Yeelight Pro Private (https://10.0.0.10:8080 · {DEFAULT_HOUSE_NAME})"
+        "Yeelight Pro Private (https://10.0.0.10:8080)"
     )
     assert update["unique_id"] == "private:https://10.0.0.10:8080:1001"
     assert update["version"] == ENTRY_VERSION
@@ -225,7 +228,7 @@ async def test_migrate_current_entry_is_noop(hass: HomeAssistant) -> None:
             CONF_TOKEN_EXPIRES_IN: None,
             CONF_TOKEN_TYPE: "",
             CONF_HOUSE_ID: 429392,
-            CONF_HOUSE_NAME: DEFAULT_HOUSE_NAME,
+            CONF_HOUSE_NAME: STORED_DEFAULT_HOUSE_NAME,
             CONF_CLOUD_REGION: "cn",
             CONF_OPEN_API_CLIENT_ID: "",
             CONF_OPEN_API_CLIENT_SECRET: "",
@@ -247,7 +250,7 @@ async def test_migrate_current_entry_is_noop(hass: HomeAssistant) -> None:
         minor_version=ENTRY_MINOR_VERSION,
         unique_id="cloud:cn:token-a2f2b0b588bcc84f:429392",
     )
-    entry.title = f"Yeelight Pro Cloud (CN · {DEFAULT_HOUSE_NAME})"
+    entry.title = f"Yeelight Pro Cloud (CN · {STORED_DEFAULT_HOUSE_NAME})"
     hass.config_entries.async_update_entry = MagicMock()
 
     assert await async_migrate_entry(hass, entry) is True
@@ -264,7 +267,7 @@ def test_normalize_entry_data_preserves_open_api_client_id_alias() -> None:
     })
 
     assert data[CONF_OPEN_API_CLIENT_ID] == "client-1"
-    assert data[CONF_HOUSE_NAME] == DEFAULT_HOUSE_NAME
+    assert data[CONF_HOUSE_NAME] == ""
 
 
 def test_normalize_entry_data_detects_region_from_cloud_domain() -> None:
@@ -339,7 +342,7 @@ async def test_migrate_legacy_cloud_entry_updates_region_account_unique_id(
     update = hass.config_entries.async_update_entry.call_args.kwargs
     assert update["unique_id"] == "cloud:us:122349:9"
     assert update["title"] == (
-        f"Yeelight Pro Cloud (UID 122349 · US · {DEFAULT_HOUSE_NAME})"
+        "Yeelight Pro Cloud (UID 122349 · US)"
     )
     assert update["minor_version"] == ENTRY_MINOR_VERSION
 
@@ -360,7 +363,7 @@ async def test_migrate_current_data_updates_legacy_title(
             CONF_TOKEN_EXPIRES_IN: None,
             CONF_TOKEN_TYPE: "",
             CONF_HOUSE_ID: 429392,
-            CONF_HOUSE_NAME: DEFAULT_HOUSE_NAME,
+            CONF_HOUSE_NAME: STORED_DEFAULT_HOUSE_NAME,
             CONF_CLOUD_REGION: "cn",
             CONF_OPEN_API_CLIENT_ID: "",
             CONF_OPEN_API_CLIENT_SECRET: "",
@@ -379,5 +382,5 @@ async def test_migrate_current_data_updates_legacy_title(
     assert await async_migrate_entry(hass, entry) is True
 
     update = hass.config_entries.async_update_entry.call_args.kwargs
-    assert update["title"] == f"Yeelight Pro Cloud (CN · {DEFAULT_HOUSE_NAME})"
+    assert update["title"] == f"Yeelight Pro Cloud (CN · {STORED_DEFAULT_HOUSE_NAME})"
     assert update["unique_id"] == "cloud:cn:token-a2f2b0b588bcc84f:429392"

@@ -92,6 +92,7 @@ _RELEASE_SCRIPT_FILES = {
     "scripts/local_ha_verification/service_schema_runtime.py",
     "scripts/local_ha_verification/services.py",
     "scripts/local_ha_verification/storage.py",
+    "scripts/local_ha_verification/storage_device_language.py",
     "scripts/local_ha_verification/storage_device_quality.py",
     "scripts/local_ha_verification/storage_entity_quality.py",
     "scripts/local_ha_verification/storage_entries.py",

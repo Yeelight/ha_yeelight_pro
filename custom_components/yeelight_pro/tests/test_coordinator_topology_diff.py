@@ -8,6 +8,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
 
 from .coordinator_helpers import _client_with_payloads
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -25,7 +26,7 @@ async def test_topology_diff_tracks_area_room_membership_changes(
             [{"id": "area-secret", "name": "Area 1", "roomIds": [10, 11]}],
         ],
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
     await coordinator._async_update_data()
@@ -53,7 +54,7 @@ async def test_topology_diff_ignores_area_room_membership_order(
             [{"id": "area-secret", "name": "Area 1", "roomIds": [11, 10]}],
         ],
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
     first_generation = coordinator.topology_generation
@@ -80,7 +81,7 @@ async def test_topology_diff_classifies_removed_devices(
             [{"id": 1, "name": "Lamp A", "category": "light", "pid": 100}],
         ]
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
     await coordinator._async_update_data()
@@ -104,7 +105,7 @@ async def test_topology_diff_classifies_metadata_changes(
             [{"id": 1, "name": "Renamed Lamp", "category": "light", "pid": 100}],
         ]
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
     await coordinator._async_update_data()
@@ -150,7 +151,7 @@ async def test_topology_diff_is_empty_for_state_only_changes(
             ],
         ]
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
     await coordinator._async_update_data()

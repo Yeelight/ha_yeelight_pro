@@ -14,6 +14,7 @@ from ..canonical.models import (
     PropertyModel,
 )
 from ..identity import payload_entity_unique_id_prefix
+from ..localization import Localizer
 from ..utils import apply_property_scale, to_float
 from ..utils import to_bool
 from .common import NumericRange, component_property_value, load_instance
@@ -24,7 +25,6 @@ from .property_control_common import (
     complete_control_value_range,
     control_available,
     control_key,
-    control_name,
     control_unit,
     control_value_list,
     entity_category_for_property,
@@ -33,10 +33,14 @@ from .property_control_common import (
     number_icon,
     schema_properties,
     select_icon,
-    select_options,
     switch_command_values,
     switch_icon,
     writable_control_value_list,
+)
+from .property_control_names import (
+    control_name,
+    select_options,
+    select_translation_key,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -44,10 +48,10 @@ _LOGGER = logging.getLogger(__name__)
 
 @dataclass(frozen=True, slots=True)
 class HASelectOption:
-    """One user-facing select option mapped to the raw Yeelight code."""
+    """One stored Home Assistant select option and the raw Yeelight code it sends."""
 
+    option: str
     value: Any
-    label: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +88,7 @@ class HASelectControlProjection:
     options: tuple[HASelectOption, ...]
     control_key: str
     device_info: DeviceInfo | None
+    translation_key: str
     icon: str | None = None
     entity_category: str | None = None
 
@@ -107,7 +112,7 @@ class HASwitchControlProjection:
 
 
 def project_number_controls(
-    device_payload: Mapping[str, Any], *, domain: str
+    device_payload: Mapping[str, Any], *, domain: str, localizer: Localizer
 ) -> list[HANumberControlProjection]:
     """Project writable valueRange properties that are not owned by main entities."""
     instance = load_instance(device_payload)
@@ -117,13 +122,14 @@ def project_number_controls(
         projection
         for component in instance.components
         for prop in schema_properties(device_payload, component)
-        if (projection := _project_number(device_payload, instance, component, prop, domain=domain))
-        is not None
+        if (projection := _project_number(
+            device_payload, instance, component, prop, domain=domain, localizer=localizer
+        )) is not None
     ]
 
 
 def project_select_controls(
-    device_payload: Mapping[str, Any], *, domain: str
+    device_payload: Mapping[str, Any], *, domain: str, localizer: Localizer
 ) -> list[HASelectControlProjection]:
     """Project writable valueList properties that are not owned by main entities."""
     instance = load_instance(device_payload)
@@ -133,13 +139,14 @@ def project_select_controls(
         projection
         for component in instance.components
         for prop in schema_properties(device_payload, component)
-        if (projection := _project_select(device_payload, instance, component, prop, domain=domain))
-        is not None
+        if (projection := _project_select(
+            device_payload, instance, component, prop, domain=domain, localizer=localizer
+        )) is not None
     ]
 
 
 def project_switch_controls(
-    device_payload: Mapping[str, Any], *, domain: str
+    device_payload: Mapping[str, Any], *, domain: str, localizer: Localizer
 ) -> list[HASwitchControlProjection]:
     """Project documented writable boolean properties into config switches."""
     instance = load_instance(device_payload)
@@ -149,16 +156,9 @@ def project_switch_controls(
         projection
         for component in instance.components
         for prop in schema_properties(device_payload, component)
-        if (
-            projection := _project_switch(
-                device_payload,
-                instance,
-                component,
-                prop,
-                domain=domain,
-            )
-        )
-        is not None
+        if (projection := _project_switch(
+            device_payload, instance, component, prop, domain=domain, localizer=localizer
+        )) is not None
     ]
 
 
@@ -169,6 +169,7 @@ def _project_number(
     prop: PropertyModel,
     *,
     domain: str,
+    localizer: Localizer,
 ) -> HANumberControlProjection | None:
     if not is_writable_auxiliary_property(prop, component):
         _log_property_control_skip(
@@ -201,7 +202,9 @@ def _project_number(
         component_id=f"{public_component_id}_{prop.prop_id}_number",
         prop_id=prop.prop_id,
         unique_id=f"{unique_id_prefix}_{instance.device_id}_{public_component_id}_{prop.prop_id}_number",
-        name=control_name(component, prop, device_payload=device_payload),
+        name=control_name(
+            component, prop, device_payload=device_payload, localizer=localizer
+        ),
         available=control_available(device_payload, instance, component),
         value=to_float(
             component.state.get(prop.prop_id)
@@ -236,6 +239,7 @@ def _project_select(
     prop: PropertyModel,
     *,
     domain: str,
+    localizer: Localizer,
 ) -> HASelectControlProjection | None:
     if not is_writable_auxiliary_property(prop, component):
         _log_property_control_skip(
@@ -256,7 +260,9 @@ def _project_select(
             "missing_value_list",
         )
         return None
-    options = tuple(select_options(value_list, HASelectOption))
+    options = tuple(
+        select_options(prop.prop_id, value_list, HASelectOption, localizer=localizer)
+    )
     if not options:
         _log_property_control_skip(
             "select",
@@ -273,7 +279,9 @@ def _project_select(
         component_id=f"{public_component_id}_{prop.prop_id}_select",
         prop_id=prop.prop_id,
         unique_id=f"{unique_id_prefix}_{instance.device_id}_{public_component_id}_{prop.prop_id}_select",
-        name=control_name(component, prop, device_payload=device_payload),
+        name=control_name(
+            component, prop, device_payload=device_payload, localizer=localizer
+        ),
         available=control_available(device_payload, instance, component),
         value=component_property_value(
             _params(device_payload),
@@ -284,6 +292,7 @@ def _project_select(
         options=options,
         control_key=control_key(instance, component.component_id, prop.prop_id),
         device_info=project_payload_device_info(device_payload, instance),
+        translation_key=select_translation_key(prop.prop_id),
         icon=select_icon(prop),
         entity_category=entity_category_for_property(prop.prop_id),
     )
@@ -296,6 +305,7 @@ def _project_switch(
     prop: PropertyModel,
     *,
     domain: str,
+    localizer: Localizer,
 ) -> HASwitchControlProjection | None:
     if not is_writable_auxiliary_bool_property(prop, component):
         _log_property_control_skip(
@@ -320,7 +330,9 @@ def _project_switch(
         component_id=f"{public_component_id}_{prop.prop_id}_switch",
         prop_id=prop.prop_id,
         unique_id=f"{unique_id_prefix}_{instance.device_id}_{public_component_id}_{prop.prop_id}_switch",
-        name=control_name(component, prop, device_payload=device_payload),
+        name=control_name(
+            component, prop, device_payload=device_payload, localizer=localizer
+        ),
         available=control_available(device_payload, instance, component),
         is_on=_switch_state(raw_value, prop),
         on_value=on_value,

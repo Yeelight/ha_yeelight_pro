@@ -19,6 +19,7 @@ from custom_components.yeelight_pro.core.client import YeelightProClient  # noqa
 from custom_components.yeelight_pro.core.device_payload import (  # noqa: E402
     DevicePayloadBuilder,
 )
+from custom_components.yeelight_pro.localization import SIMPLIFIED_CHINESE  # noqa: E402
 from custom_components.yeelight_pro.core.lan_topology_specs import (  # noqa: E402
     NODE_TYPE_DEVICE,
 )
@@ -41,6 +42,7 @@ from custom_components.yeelight_pro.push import push_property_updates  # noqa: E
 from custom_components.yeelight_pro.utils import to_int  # noqa: E402
 
 from scripts.private_push_probe.models import TopologySnapshot
+from scripts.shipped_localizer import shipped_localizer
 from scripts.private_push_probe.io_helpers import (
     safe_house_rows,
     safe_list,
@@ -108,7 +110,9 @@ async def fetch_topology(
         safe_list("groups", client.get_groups(house_id), errors),
         safe_house_rows(client, house_id, errors),
     )
-    data, gateway_data = DevicePayloadBuilder().build_runtime_payloads(
+    data, gateway_data = DevicePayloadBuilder(
+        localizer=shipped_localizer(SIMPLIFIED_CHINESE)
+    ).build_runtime_payloads(
         devices=hydrated,
         gateways=gateways,
         product_schemas=schemas,

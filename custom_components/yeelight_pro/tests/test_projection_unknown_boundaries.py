@@ -8,6 +8,7 @@ from custom_components.yeelight_pro.projector.sensor import project_sensors
 from custom_components.yeelight_pro.projector.switch import project_switches
 
 from .projection_helpers import DOMAIN, LifecycleCoordinator, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_unknown_readable_property_does_not_project_when_hiding_disabled() -> None:
@@ -22,7 +23,7 @@ def test_unknown_readable_property_does_not_project_when_hiding_disabled() -> No
     )
     device["hide_unknown_entities"] = False
 
-    assert project_sensors(device, domain=DOMAIN) == []
+    assert project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
     assert collect_active_entity_keys(
         LifecycleCoordinator(data={"unknown": device}, hide_unknown_entities=False)
     ) == set()
@@ -40,9 +41,9 @@ def test_unknown_bool_value_does_not_project_generic_writable_or_binary_entity()
     )
     device["hide_unknown_entities"] = False
 
-    assert project_switches(device, domain=DOMAIN) == []
-    assert project_binary_sensors(device, domain=DOMAIN) == []
-    assert project_sensors(device, domain=DOMAIN) == []
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_binary_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
     assert collect_active_entity_keys(
         LifecycleCoordinator(data={"unknown": device}, hide_unknown_entities=False)
     ) == set()
@@ -64,7 +65,7 @@ def test_unknown_list_or_mapping_value_does_not_project_select_or_sensor() -> No
         )
         device["hide_unknown_entities"] = False
 
-        assert project_sensors(device, domain=DOMAIN) == []
+        assert project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_event_input_unknown_scalar_does_not_project_fallback_sensor() -> None:
@@ -79,7 +80,7 @@ def test_event_input_unknown_scalar_does_not_project_fallback_sensor() -> None:
     )
     device["hide_unknown_entities"] = False
 
-    assert project_sensors(device, domain=DOMAIN) == []
+    assert project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
     assert collect_active_entity_keys(
         LifecycleCoordinator(data={"panel": device}, hide_unknown_entities=False)
     ) == {
@@ -103,7 +104,7 @@ def test_low_frequency_component_unknown_scalar_does_not_project_fallback_sensor
         )
         device["hide_unknown_entities"] = False
 
-        assert project_sensors(device, domain=DOMAIN) == []
+        assert project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
         assert collect_active_entity_keys(
             LifecycleCoordinator(data={device_id: device}, hide_unknown_entities=False)
         ) == set()
@@ -125,7 +126,7 @@ def test_bridge_protocol_metadata_does_not_enable_unknown_fallback_sensor() -> N
         "protocols": ["Matter", "Thread", "DALI"],
     }
 
-    assert project_sensors(device, domain=DOMAIN) == []
+    assert project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
     assert collect_active_entity_keys(
         LifecycleCoordinator(data={"bridge": device}, hide_unknown_entities=False)
     ) == set()

@@ -29,6 +29,7 @@ from custom_components.yeelight_pro.const import (  # noqa: E402
     CONF_PRIVATE_DOMAIN,
 )
 from custom_components.yeelight_pro.core.client import YeelightProClient  # noqa: E402
+from custom_components.yeelight_pro.localization import SIMPLIFIED_CHINESE  # noqa: E402
 from custom_components.yeelight_pro.core.device_payload import (  # noqa: E402
     DevicePayloadBuilder,
 )
@@ -63,6 +64,7 @@ from scripts.private_house_audit.io_helpers import (  # noqa: E402
     safe_mapping,
 )
 from scripts.private_house_audit.report import build_report  # noqa: E402
+from scripts.shipped_localizer import shipped_localizer  # noqa: E402
 from scripts.private_house_audit.projection import (  # noqa: E402
     projected_property_keys as _projected_property_keys,
     unprojected_property_samples as _unprojected_property_samples,
@@ -177,7 +179,7 @@ async def async_main(argv: Sequence[str] | None = None) -> int:
             ),
         )
 
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=shipped_localizer(SIMPLIFIED_CHINESE))
     runtime_data, gateway_data = builder.build_runtime_payloads(
         devices=hydrated_devices,
         gateways=gateways,

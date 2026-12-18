@@ -12,6 +12,7 @@ from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinat
 from custom_components.yeelight_pro.core.exceptions import AuthenticationError
 
 from .coordinator_helpers import _client_with_payloads
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -25,7 +26,7 @@ async def test_auxiliary_areas_fall_back_to_empty_list_on_error(
         ],
     )
     client.get_areas.side_effect = RuntimeError("area endpoint unavailable")
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     data = await coordinator._async_update_data()
 
@@ -57,7 +58,7 @@ async def test_auxiliary_data_keeps_previous_successful_value_on_error(
         ],
     )
     setattr(client, method_name, AsyncMock(side_effect=RuntimeError("unavailable")))
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
     setattr(coordinator, attribute_name, stale_value)
 
     data = await coordinator._async_update_data()
@@ -80,7 +81,7 @@ async def test_auxiliary_soft_failure_logs_only_error_type(
     client.get_rooms.side_effect = RuntimeError(
         "house 12345 token secret-token https://api.yeelight.com device 67890"
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     with caplog.at_level("WARNING"):
         data = await coordinator._async_update_data()
@@ -112,7 +113,7 @@ async def test_auxiliary_house_snapshot_accepts_documented_list_data(
             }
         ]
     }
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     await coordinator._async_update_data()
 
@@ -136,7 +137,7 @@ async def test_auxiliary_areas_auth_error_triggers_reauth(
         ],
     )
     client.get_areas.side_effect = AuthenticationError("forbidden")
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     with pytest.raises(ConfigEntryAuthFailed):
         await coordinator._async_update_data()

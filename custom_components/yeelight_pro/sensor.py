@@ -17,6 +17,7 @@ from .core.coordinator import YeelightProCoordinator
 from .dynamic_entities import async_track_dynamic_entities
 from .entity_device_id import source_device_id
 from .entity_category import device_entity_enabled_by_default, ha_entity_category
+from .entity_english_id import DeviceEnglishEntityId
 from .identity import device_entity_unique_id
 from .projector.sensor import HASensorProjection, project_sensors
 
@@ -46,7 +47,8 @@ async def async_setup_entry(
     loaded = hass.data[DOMAIN][config_entry.entry_id]
     coordinator: YeelightProCoordinator = loaded["coordinator"]
     analytics_entities = await async_setup_analytics_sensors(
-        loaded.get("analytics_coordinator")
+        loaded.get("analytics_coordinator"),
+        localizer=coordinator.localizer,
     )
     if analytics_entities:
         async_add_entities(analytics_entities)
@@ -69,6 +71,7 @@ def _iter_sensor_entities(coordinator: YeelightProCoordinator) -> list["Yeelight
         projections = project_sensors(
             device_data,
             domain=DOMAIN,
+            localizer=coordinator.localizer,
             hide_unknown_entities=coordinator.hide_unknown_entities,
         )
         for projection in projections:
@@ -82,7 +85,9 @@ def _iter_sensor_entities(coordinator: YeelightProCoordinator) -> list["Yeelight
     return sensors
 
 
-class YeelightProSensor(CoordinatorEntity[YeelightProCoordinator], SensorEntity):
+class YeelightProSensor(
+    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], SensorEntity
+):
     """Yeelight Pro 传感器实体."""
 
     _attr_has_entity_name = True
@@ -114,6 +119,7 @@ class YeelightProSensor(CoordinatorEntity[YeelightProCoordinator], SensorEntity)
         projections = project_sensors(
             device,
             domain=DOMAIN,
+            localizer=self.coordinator.localizer,
             hide_unknown_entities=self.coordinator.hide_unknown_entities,
         )
         return next(

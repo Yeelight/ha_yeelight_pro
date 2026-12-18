@@ -12,6 +12,7 @@ from ..canonical.models import ComponentInstanceModel, HADeviceInstanceModel, HA
 from ..device_display import channel_name_label
 from ..entity_category import entity_category_for_property
 from ..identity import payload_entity_unique_id_prefix
+from ..localization import Localizer, binary_sensor_key
 from ..utils import to_bool, to_str
 from .device import flatten_instance_state, project_payload_device_info
 from .event_input import is_event_input_device
@@ -29,6 +30,7 @@ from .common import (
     payload_available,
     product_component,
     schema_backed_component_available,
+    yeelight_component_name,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -36,70 +38,60 @@ _LOGGER = logging.getLogger(__name__)
 BINARY_SENSOR_SPECS: dict[str, dict[str, str | None]] = {
     "mv": {
         "component_id": "motion",
-        "label": "人体移动",
         "device_class": "motion",
         "icon": None,
         "inverted": None,
     },
     "dc": {
         "component_id": "door",
-        "label": "门窗",
         "device_class": "door",
         "icon": None,
         "inverted": "true",
     },
     "alm": {
         "component_id": "tamper",
-        "label": "防拆",
         "device_class": "tamper",
         "icon": None,
         "inverted": None,
     },
     "bc": {
         "component_id": "battery_chargeable",
-        "label": "电池可充电",
         "device_class": None,
         "icon": "mdi:battery-check",
         "inverted": None,
     },
     "bcg": {
         "component_id": "battery_charging",
-        "label": "电池充电",
         "device_class": "battery_charging",
         "icon": None,
         "inverted": None,
     },
     "aco": {
         "component_id": "ac_online",
-        "label": "空调在线",
         "device_class": None,
         "icon": "mdi:air-conditioner",
         "inverted": None,
     },
     "rs": {
         "component_id": "route_calibrated",
-        "label": "行程已校准",
         "device_class": None,
         "icon": "mdi:ray-start-end",
         "inverted": None,
     },
     "trs": {
         "component_id": "tilt_route_calibrated",
-        "label": "调光行程已校准",
         "device_class": None,
         "icon": "mdi:ray-start-end",
         "inverted": None,
     },
     "slisaon_rdy": {
         "component_id": "slisaon_ready",
-        "label": "支持闪断",
         "device_class": None,
         "icon": "mdi:flash",
         "inverted": None,
     },
     "run_speed_rdy": {
         "component_id": "run_speed_ready",
-        "label": "支持运行速度",
         "device_class": None,
         "icon": "mdi:speedometer",
         "inverted": None,
@@ -123,7 +115,7 @@ class HABinarySensorProjection:
 
 
 def project_binary_sensors(
-    device_payload: Mapping[str, Any], *, domain: str
+    device_payload: Mapping[str, Any], *, domain: str, localizer: Localizer
 ) -> list[HABinarySensorProjection]:
     """将 coordinator payload 投影为一个或多个 binary sensor."""
     instance = _load_instance(device_payload)
@@ -188,7 +180,12 @@ def project_binary_sensors(
             HABinarySensorProjection(
                 component_id=component_id,
                 unique_id=f"{unique_id_prefix}_{device_id}_{component_id}",
-                name=_scoped_projection_name(component, spec["label"], scoped=scoped),
+                name=_scoped_projection_name(
+                    component,
+                    localizer.text(binary_sensor_key(str(spec["component_id"]))),
+                    scoped=scoped,
+                    localizer=localizer,
+                ),
                 available=schema_backed_component_available(
                     base_available,
                     component,
@@ -273,16 +270,16 @@ def _scoped_projection_name(
     label: str | None,
     *,
     scoped: bool,
+    localizer: Localizer,
 ) -> str | None:
     """Return readable names for duplicate per-component binary sensors."""
     if not scoped:
         return _projection_name(None, label)
-    channel = channel_name_label(index=None, component=component)
+    channel = channel_name_label(index=None, component=component, localizer=localizer)
     if channel is None and component is not None:
-        channel = next(
-            (value.strip() for value in (component.name, component.desc) if isinstance(value, str) and value.strip()),
-            None,
-        ) or component_display_label(component)
+        channel = yeelight_component_name(
+            component, localizer=localizer
+        ) or component_display_label(component, localizer=localizer)
     if channel and label:
         return f"{channel} {label}"
     return label or channel

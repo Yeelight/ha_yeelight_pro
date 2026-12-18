@@ -10,10 +10,6 @@ from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.yeelight_pro.const import DOMAIN
 from custom_components.yeelight_pro.fan import (
-    ERROR_FAN_DIRECTION_PROJECTION_UNAVAILABLE,
-    ERROR_FAN_MODE_PROJECTION_UNAVAILABLE,
-    ERROR_FAN_PROJECTION_UNAVAILABLE,
-    ERROR_FAN_SPEED_PROJECTION_UNAVAILABLE,
     YeelightProFan,
 )
 
@@ -90,13 +86,11 @@ def _assert_not_echoed(
     sensitive: str,
 ) -> None:
     """断言 HA service 错误不回显设备组件上下文."""
-    message = str(error)
-    formatted = "".join(
-        traceback.format_exception(type(error), error, error.__traceback__)
-    )
+    formatted = "".join(traceback.format_tb(error.__traceback__))
 
-    assert expected in message
-    assert sensitive not in message
+    assert error.translation_domain == DOMAIN
+    assert error.translation_key == expected
+    assert not error.translation_placeholders
     assert sensitive not in formatted
 
 
@@ -182,7 +176,7 @@ async def test_fresh_air_rejects_unsupported_preset_mode(mock_coordinator) -> No
     with pytest.raises(HomeAssistantError) as exc_info:
         await fan.async_set_preset_mode("natural")
 
-    assert str(exc_info.value) == ERROR_FAN_MODE_PROJECTION_UNAVAILABLE
+    assert exc_info.value.translation_key == "fan_mode_projection_unavailable"
     mock_coordinator.async_control_device.assert_not_awaited()
 
 
@@ -195,7 +189,7 @@ async def test_fresh_air_rejects_unsupported_direction(mock_coordinator) -> None
     with pytest.raises(HomeAssistantError) as exc_info:
         await fan.async_set_direction(DIRECTION_FORWARD)
 
-    assert str(exc_info.value) == ERROR_FAN_DIRECTION_PROJECTION_UNAVAILABLE
+    assert exc_info.value.translation_key == "fan_direction_projection_unavailable"
     mock_coordinator.async_control_device.assert_not_awaited()
 
 
@@ -203,11 +197,11 @@ async def test_fresh_air_rejects_unsupported_direction(mock_coordinator) -> None
 @pytest.mark.parametrize(
     ("method_name", "args", "expected"),
     [
-        ("async_turn_on", (), ERROR_FAN_PROJECTION_UNAVAILABLE),
-        ("async_turn_off", (), ERROR_FAN_PROJECTION_UNAVAILABLE),
-        ("async_set_percentage", (50,), ERROR_FAN_SPEED_PROJECTION_UNAVAILABLE),
-        ("async_set_preset_mode", ("sleep",), ERROR_FAN_MODE_PROJECTION_UNAVAILABLE),
-        ("async_set_direction", (DIRECTION_FORWARD,), ERROR_FAN_DIRECTION_PROJECTION_UNAVAILABLE),
+        ("async_turn_on", (), "fan_projection_unavailable"),
+        ("async_turn_off", (), "fan_projection_unavailable"),
+        ("async_set_percentage", (50,), "fan_speed_projection_unavailable"),
+        ("async_set_preset_mode", ("sleep",), "fan_mode_projection_unavailable"),
+        ("async_set_direction", (DIRECTION_FORWARD,), "fan_direction_projection_unavailable"),
     ],
 )
 async def test_fan_service_without_projection_raises_ha_error_without_echoing_component(

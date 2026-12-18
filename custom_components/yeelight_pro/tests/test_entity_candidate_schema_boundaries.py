@@ -8,6 +8,7 @@ from custom_components.yeelight_pro.entity_candidates import (
 )
 
 from .entity_candidate_test_helpers import _Coordinator, _light_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_schema_unknown_actions_do_not_create_device_buttons() -> None:
@@ -71,7 +72,7 @@ def test_schema_writable_auxiliary_properties_create_control_candidates() -> Non
 
     candidates = {
         (item.platform, item.unique_id): item
-        for item in iter_device_entity_candidates(payload)
+        for item in iter_device_entity_candidates(payload, localizer=CHINESE_LOCALIZER)
     }
 
     assert ("switch", "yeelight_pro_aux-device-1_main_light_acrc_switch") in candidates

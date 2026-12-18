@@ -23,6 +23,7 @@ from custom_components.yeelight_pro.const import (
 from custom_components.yeelight_pro.core.client import YeelightProClient
 
 from .config_entry_lifecycle_helpers import register_config_entry
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def _config_entry_with_legacy_options() -> MagicMock:
@@ -66,6 +67,7 @@ def _coordinator_for_setup() -> MagicMock:
     coordinator.rooms = []
     coordinator.groups = []
     coordinator.scenes = []
+    coordinator.localizer = CHINESE_LOCALIZER
     coordinator.get_gateway_devices = MagicMock(return_value={})
     coordinator.topology_generation = 1
     return coordinator

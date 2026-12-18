@@ -16,6 +16,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
+from .entity_english_id import EnglishEntityId, house_english_object_id
 from .entity_errors import raise_service_error
 from .house_metadata import house_device_info
 from .identity import coordinator_identity_scope
@@ -44,7 +45,9 @@ except ImportError:  # pragma: no cover - 兼容旧版 HA
     from homeassistant.components.light import ATTR_COLOR_TEMP as ATTR_COLOR_TEMP_KELVIN
 
 
-class YeelightProNodeLight(CoordinatorEntity[YeelightProCoordinator], LightEntity):
+class YeelightProNodeLight(
+    EnglishEntityId, CoordinatorEntity[YeelightProCoordinator], LightEntity
+):
     """Yeelight Pro 房间/区域/整屋总控灯光实体。"""
 
     _attr_has_entity_name = True
@@ -77,6 +80,17 @@ class YeelightProNodeLight(CoordinatorEntity[YeelightProCoordinator], LightEntit
                 return row
         return None
 
+    def english_object_id(self, domain: str) -> str | None:
+        """Return the English object id this entity registers under the first time."""
+        node = self._node
+        if node is None:
+            return None
+        english = self.coordinator.localizer.english
+        name = node_light_entity_name(
+            self.coordinator, node, self._node_kind, self._node_id, localizer=english
+        )
+        return house_english_object_id(self.coordinator, name, english=english)
+
     @property
     def name(self) -> str | None:
         """返回节点名称。"""
@@ -84,13 +98,17 @@ class YeelightProNodeLight(CoordinatorEntity[YeelightProCoordinator], LightEntit
         if node is None:
             return None
         return node_light_entity_name(
-            self.coordinator, node, self._node_kind, self._node_id
+            self.coordinator,
+            node,
+            self._node_kind,
+            self._node_id,
+            localizer=self.coordinator.localizer,
         )
 
     @property
     def device_info(self) -> DeviceInfo:
         """返回关联的家庭设备信息。"""
-        return house_device_info(self.coordinator)
+        return house_device_info(self.coordinator, localizer=self.coordinator.localizer)
 
     @property
     def available(self) -> bool:

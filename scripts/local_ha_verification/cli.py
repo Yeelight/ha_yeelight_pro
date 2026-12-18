@@ -21,6 +21,7 @@ from .i18n import verify_i18n_contracts
 from .install import verify_installation
 from .report import VerificationReport
 from .runtime import (
+    read_runtime_states,
     verify_docker,
     verify_ha_url,
     verify_logs,
@@ -60,6 +61,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--config-dir", type=Path, default=_default_config_dir())
     parser.add_argument("--container", default=DEFAULT_CONTAINER)
     parser.add_argument("--ha-url", default=DEFAULT_HA_URL)
+    parser.add_argument(
+        "--ha-token-file",
+        type=Path,
+        default=None,
+        help="file holding an HA access token; lets checks read the running HA's states",
+    )
     parser.add_argument("--skip-docker", action="store_true")
     parser.add_argument("--skip-url", action="store_true")
     parser.add_argument("--log-tail", type=int, default=800)
@@ -147,6 +154,11 @@ def _run_once(args: argparse.Namespace) -> VerificationReport:
             expected_devices=args.expected_devices,
             expected_entities=args.expected_entities,
             expected_entity_counts=args.expected_domain_counts,
+            restored_by_entity_id=(
+                None
+                if args.ha_token_file is None
+                else read_runtime_states(args.ha_url, args.ha_token_file, report)
+            ),
         )
         verify_services(config_dir, report)
         verify_i18n_contracts(config_dir / "custom_components" / "yeelight_pro", report)

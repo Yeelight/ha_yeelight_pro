@@ -13,6 +13,7 @@ from homeassistant.exceptions import HomeAssistantError
 from custom_components.yeelight_pro.climate import YeelightProClimate
 from custom_components.yeelight_pro.core.exceptions import YeelightProError
 
+from .localization_helpers import ENGLISH_LOCALIZER
 from .projection_helpers import projection_payload
 
 SENSITIVE_VALUES = ("secret-token", "api.yeelight.com", "12345", "67890")
@@ -39,15 +40,18 @@ def _sensitive_error() -> YeelightProError:
 
 def _assert_redacted(error: HomeAssistantError, *, action: str) -> None:
     """Assert user-facing and traceback text omit vendor details."""
-    message = str(error)
-    formatted = "".join(
-        traceback.format_exception(type(error), error, error.__traceback__)
-    )
+    formatted = "".join(traceback.format_tb(error.__traceback__))
+    visible = repr(error.translation_placeholders)
 
     assert error.__cause__ is None
-    assert message == f"Yeelight Pro service failed: {action}: YeelightProError"
+    assert error.translation_domain == "yeelight_pro"
+    assert error.translation_key == "service_failed"
+    assert error.translation_placeholders == {
+        "action": action,
+        "summary": "YeelightProError",
+    }
     for value in SENSITIVE_VALUES:
-        assert value not in message
+        assert value not in visible
         assert value not in formatted
 
 
@@ -76,8 +80,8 @@ def test_climate_exposes_documented_mode_and_fan_properties(mock_coordinator) ->
         HVACMode.FAN_ONLY,
         HVACMode.HEAT,
     ]
-    assert climate.fan_mode == "低"
-    assert climate.fan_modes == ["高", "中", "低"]
+    assert climate.fan_mode == "low"
+    assert climate.fan_modes == ["high", "medium", "low"]
 
 
 @pytest.mark.asyncio
@@ -165,11 +169,66 @@ async def test_set_fan_mode_sends_documented_fan_speed(mock_coordinator) -> None
     mock_coordinator.get_device.return_value = _climate_payload()
     climate = YeelightProClimate(mock_coordinator, "12345")
 
-    await climate.async_set_fan_mode("低")
+    await climate.async_set_fan_mode("medium")
 
     mock_coordinator.async_control_device.assert_awaited_once_with(
         "12345",
-        {"acf": 4},
+        {"acf": 2},
+    )
+
+
+def _four_speed_climate_payload() -> dict:
+    """Build a climate whose schema lists fan speeds 1 to 4, currently at 3."""
+    payload = _climate_payload()
+    payload["params"]["acf"] = 3
+    payload["ha_device_instance"]["components"][0]["state"]["acf"] = 3
+    payload["ha_product_model"]["components"][0]["properties"] = [
+        {
+            "prop_id": "acf",
+            "access": "read_write",
+            "property_type": "int",
+            "value_list": [{"code": str(code)} for code in (1, 2, 3, 4)],
+        }
+    ]
+    return payload
+
+
+@pytest.mark.asyncio
+async def test_unmapped_fan_speed_is_a_chinese_label_on_chinese_systems(
+    mock_coordinator,
+) -> None:
+    """A fan speed Home Assistant has no mode for keeps a readable Chinese label."""
+    mock_coordinator.get_device.return_value = _four_speed_climate_payload()
+    climate = YeelightProClimate(mock_coordinator, "12345")
+
+    assert climate.fan_mode == "风速 3"
+    assert climate.fan_modes == ["high", "medium", "风速 3", "low"]
+
+    await climate.async_set_fan_mode("风速 3")
+
+    mock_coordinator.async_control_device.assert_awaited_once_with(
+        "12345",
+        {"acf": 3},
+    )
+
+
+@pytest.mark.asyncio
+async def test_unmapped_fan_speed_is_an_english_label_on_english_systems(
+    mock_coordinator,
+) -> None:
+    """Other system languages store the same speed as an English label."""
+    mock_coordinator.localizer = ENGLISH_LOCALIZER
+    mock_coordinator.get_device.return_value = _four_speed_climate_payload()
+    climate = YeelightProClimate(mock_coordinator, "12345")
+
+    assert climate.fan_mode == "Speed 3"
+    assert climate.fan_modes == ["high", "medium", "Speed 3", "low"]
+
+    await climate.async_set_fan_mode("Speed 3")
+
+    mock_coordinator.async_control_device.assert_awaited_once_with(
+        "12345",
+        {"acf": 3},
     )
 
 

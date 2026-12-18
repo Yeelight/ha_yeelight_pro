@@ -19,6 +19,7 @@ from ..canonical.models import (
     HAProductModel,
 )
 from ..identity import payload_entity_unique_id_prefix
+from ..localization import Localizer
 from .common import (
     component_display_label,
     load_product_model,
@@ -64,21 +65,21 @@ class HAClimateProjection:
 
 
 def project_climate(
-    device_payload: Mapping[str, Any], *, domain: str
+    device_payload: Mapping[str, Any], *, domain: str, localizer: Localizer
 ) -> HAClimateProjection | None:
     """将协调器载荷投影为 Home Assistant climate 视图。"""
-    climates = project_climates(device_payload, domain=domain)
+    climates = project_climates(device_payload, domain=domain, localizer=localizer)
     return climates[0] if climates else None
 
 
 def project_climates(
-    device_payload: Mapping[str, Any], *, domain: str
+    device_payload: Mapping[str, Any], *, domain: str, localizer: Localizer
 ) -> list[HAClimateProjection]:
     """将协调器载荷投影为一个或多个 Home Assistant climate 视图。"""
     instance = _load_instance(device_payload)
     product_model = load_product_model(device_payload)
     if instance is None:
-        legacy = _project_legacy_climate(device_payload, domain=domain)
+        legacy = _project_legacy_climate(device_payload, domain=domain, localizer=localizer)
         return [legacy] if legacy is not None else []
 
     components = _climate_components(instance, product_model)
@@ -90,13 +91,14 @@ def project_climates(
             product_model=product_model,
             total=len(components),
             domain=domain,
+            localizer=localizer,
         )
         for component in components
     ]
 
 
 def _project_legacy_climate(
-    device_payload: Mapping[str, Any], *, domain: str
+    device_payload: Mapping[str, Any], *, domain: str, localizer: Localizer
 ) -> HAClimateProjection | None:
     """兼容旧版扁平 temp_control payload 的 climate 投影。"""
     params = _params(device_payload)
@@ -118,7 +120,7 @@ def _project_legacy_climate(
         HAClimateProjection,
         component_id="climate",
         unique_id=f"{unique_id_prefix}_{device_id}_climate",
-        name="温控",
+        name=localizer.text("entity_climate"),
         available=payload_available(device_payload),
         state=params,
         power_key=_first_available_property(params, None, ("acp", "p", "rfhp")),
@@ -136,6 +138,7 @@ def _project_legacy_climate(
         ),
         schema_component=None,
         device_info=project_payload_device_info(device_payload),
+        localizer=localizer,
     )
 
 
@@ -147,6 +150,7 @@ def _project_instance_climate(
     product_model: HAProductModel | None,
     total: int,
     domain: str,
+    localizer: Localizer,
 ) -> HAClimateProjection:
     """投影单个 canonical temp-control component."""
     params = _runtime_state(device_payload, instance, component)
@@ -183,7 +187,7 @@ def _project_instance_climate(
             total=total,
             domain=domain,
         ),
-        name=_project_climate_name(component, total=total),
+        name=_project_climate_name(component, total=total, localizer=localizer),
         available=available,
         state=params,
         power_key=(
@@ -209,6 +213,7 @@ def _project_instance_climate(
         current_temperature_key=current_prop,
         schema_component=schema_component,
         device_info=project_payload_device_info(device_payload, instance),
+        localizer=localizer,
     )
 
 
@@ -318,11 +323,12 @@ def _project_climate_name(
     component: ComponentInstanceModel,
     *,
     total: int,
+    localizer: Localizer,
 ) -> str | None:
     """Return HA climate entity name, preserving single-climate compatibility."""
     if total <= 1 and component.component_id in {"air_conditioner", "climate"}:
-        return "温控"
-    return component_display_label(component)
+        return localizer.text("entity_climate")
+    return component_display_label(component, localizer=localizer)
 
 
 def _project_climate_unique_id(

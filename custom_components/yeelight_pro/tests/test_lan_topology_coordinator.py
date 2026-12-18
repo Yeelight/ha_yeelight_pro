@@ -29,6 +29,7 @@ from custom_components.yeelight_pro.identity import (
 )
 
 from .ha_device_registry_helpers import registry_device
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -56,6 +57,7 @@ async def test_lan_topology_syncs_source_devices_and_relinks_entities(
         client=None,
         house_id=0,
         entry_data=lan_entry_data,
+        localizer=CHINESE_LOCALIZER,
     )
 
     await coordinator.async_handle_lan_payload(
@@ -90,6 +92,7 @@ async def test_coordinator_applies_lan_areas_groups_scenes(
         hass=hass,
         client=None,
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     listener = MagicMock()
     remove_listener = coordinator.async_add_listener(listener)
@@ -170,6 +173,7 @@ async def test_coordinator_merges_lan_scene_state_push(
         hass=hass,
         client=None,
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.scenes = [{"id": 4001, "name": "回家"}]
     listener = MagicMock()
@@ -209,6 +213,7 @@ def _lan_only_coordinator(hass: HomeAssistant) -> YeelightProCoordinator:
             CONF_LAN_GATEWAY_IP: "127.0.0.1",
             CONF_LAN_GATEWAY_PORT: 65443,
         },
+        localizer=CHINESE_LOCALIZER,
     )
 
 
@@ -343,6 +348,7 @@ async def test_cloud_coordinator_ignores_lan_room_reply(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.rooms = [{"id": 201, "name": "云端客厅", "floor": "一楼"}]
 

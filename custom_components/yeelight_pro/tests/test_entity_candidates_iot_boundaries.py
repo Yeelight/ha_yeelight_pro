@@ -11,13 +11,14 @@ from custom_components.yeelight_pro.core.device_payload import DevicePayloadBuil
 from custom_components.yeelight_pro.entity_candidates import (
     iter_device_entity_candidates,
 )
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_fresh_air_temp_control_category_projects_only_fan_candidate() -> None:
     """新风属于 temp_control 大类，具体 fan 能力由 vmcp/vmcf 决定。"""
     candidates = {
         (item.platform, item.component_id)
-        for item in iter_device_entity_candidates(_fresh_air_payload())
+        for item in iter_device_entity_candidates(_fresh_air_payload(), localizer=CHINESE_LOCALIZER)
     }
 
     assert candidates == {("fan", "fresh_air")}
@@ -36,7 +37,7 @@ def test_user_named_smoke_contact_sensor_projects_from_capabilities() -> None:
                 "type": "light",
                 "params": {"dc": False, "alm": True, "bl": 88},
                 "online": True,
-            }
+            }, localizer=CHINESE_LOCALIZER
         )
     }
 
@@ -59,7 +60,7 @@ def test_name_only_smoke_light_does_not_project_entities() -> None:
                 "type": "light",
                 "params": {},
                 "online": True,
-            }
+            }, localizer=CHINESE_LOCALIZER
         )
     )
 
@@ -76,11 +77,11 @@ def test_light_sensor_auxiliary_switch_candidates_match_projected_entities() -> 
         "params": {"luminance": 321, "blp": True, "li": 1},
         "online": True,
     }
-    DevicePayloadBuilder().attach_canonical_models_if_available(payload)
+    DevicePayloadBuilder(localizer=CHINESE_LOCALIZER).attach_canonical_models_if_available(payload)
 
     candidates = {
         (item.platform, item.component_id, item.entity_category)
-        for item in iter_device_entity_candidates(payload)
+        for item in iter_device_entity_candidates(payload, localizer=CHINESE_LOCALIZER)
     }
 
     assert platform_candidates_for_payload(payload) == ("sensor", "switch")

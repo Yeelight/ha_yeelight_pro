@@ -7,6 +7,7 @@ from typing import Any
 
 from .house_metadata import house_device_fields
 from .identity import scoped_entity_unique_id
+from .localization import Localizer, node_key
 from .utils import to_str
 
 NODE_LIGHT_KINDS = ("room", "area", "house")
@@ -25,11 +26,6 @@ _NODE_NAME_KEYS = {
     "room": ("name", "roomName", "room_name", "n"),
     "area": ("name", "areaName", "area_name", "groupName", "group_name", "n"),
     "house": ("name", "houseName", "house_name", "projectName", "project_name", "n"),
-}
-_NODE_LABELS = {
-    "room": "房间",
-    "area": "区域",
-    "house": "整屋",
 }
 _NODE_ICONS = {
     "room": "mdi:floor-plan",
@@ -62,13 +58,15 @@ def topology_node_name(
     row: Mapping[str, Any],
     node_kind: str,
     node_id: str,
+    *,
+    localizer: Localizer,
 ) -> str:
     """Return a user-facing topology node name."""
     for key in _NODE_NAME_KEYS.get(node_kind, ("name",)):
         value = _text(row.get(key))
         if value is not None and not _is_generated_node_name(value):
             return value
-    return f"{node_kind_label(node_kind)} {node_id}"
+    return f"{node_kind_label(node_kind, localizer=localizer)} {node_id}"
 
 
 def node_light_entity_name(
@@ -76,10 +74,12 @@ def node_light_entity_name(
     row: Mapping[str, Any],
     node_kind: str,
     node_id: str,
+    *,
+    localizer: Localizer,
 ) -> str | None:
     """返回节点灯实体名；与家庭设备名相同时返回 None，避免 HA 重复拼接设备名。"""
-    name = topology_node_name(row, node_kind, node_id)
-    if name == house_device_fields(coordinator)["name"]:
+    name = topology_node_name(row, node_kind, node_id, localizer=localizer)
+    if name == house_device_fields(coordinator, localizer=localizer)["name"]:
         return None
     return name
 
@@ -111,9 +111,9 @@ def node_light_unique_id(scope: str, node_kind: str, node_id: str) -> str:
     return scoped_entity_unique_id(scope, node_kind, node_id, "light")
 
 
-def node_kind_label(node_kind: str) -> str:
-    """Return the Chinese display label for a topology node kind."""
-    return _NODE_LABELS.get(node_kind, node_kind)
+def node_kind_label(node_kind: str, *, localizer: Localizer) -> str:
+    """Return the display label for a topology node kind."""
+    return localizer.label(node_key(node_kind), identifier=node_kind)
 
 
 def node_kind_icon(node_kind: str) -> str:

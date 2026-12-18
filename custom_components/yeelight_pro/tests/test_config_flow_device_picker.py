@@ -12,6 +12,8 @@ from custom_components.yeelight_pro.const import (
     CONF_DEVICE_IMPORT_FILTER_INCLUDE_DEVICES,
 )
 
+from .localization_helpers import CHINESE_LOCALIZER
+
 
 def test_device_choices_normalize_open_api_rows() -> None:
     """真实设备 picker 应兼容开放平台字段别名并跳过无 ID 行."""
@@ -19,7 +21,7 @@ def test_device_choices_normalize_open_api_rows() -> None:
         {"deviceId": "dev-2", "deviceName": "Wall Switch", "category": "switch"},
         {"id": 1, "name": "Ceiling", "roomName": "Living"},
         {"name": "Missing ID"},
-    ])
+    ], localizer=CHINESE_LOCALIZER)
 
     assert [(item.device_id, item.label) for item in choices] == [
         ("1", "Ceiling (Living)"),
@@ -45,7 +47,7 @@ def test_device_choices_use_friendly_type_labels() -> None:
             "productName": "公开测试灯具",
             "roomName": "客厅",
         },
-    ])
+    ], localizer=CHINESE_LOCALIZER)
 
     labels = {item.device_id: item.label for item in choices}
     assert labels == {
@@ -73,7 +75,7 @@ def test_device_choices_use_openapi_room_aliases() -> None:
             "model": "light",
             "areaName": "过道",
         },
-    ])
+    ], localizer=CHINESE_LOCALIZER)
 
     labels = {item.device_id: item.label for item in choices}
     assert labels == {
@@ -114,7 +116,7 @@ def test_device_choices_use_runtime_capability_type_before_broad_category() -> N
             ],
             "roomName": "客厅",
         },
-    ])
+    ], localizer=CHINESE_LOCALIZER)
 
     labels = {item.device_id: item.label for item in choices}
     assert labels == {
@@ -129,7 +131,7 @@ def test_cloud_devices_schema_uses_multi_select_options() -> None:
     choices = device_choices([
         {"id": "dev-1", "name": "Light"},
         {"id": "dev-2", "name": "Curtain"},
-    ])
+    ], localizer=CHINESE_LOCALIZER)
 
     schema = cloud_devices_schema(choices, ["dev-1", "dev-2"]).schema
     field = next(iter(schema))
@@ -155,7 +157,7 @@ def test_device_choices_do_not_infer_type_from_user_name() -> None:
             "model": "light",
             "roomName": "厨房",
         }
-    ])
+    ], localizer=CHINESE_LOCALIZER)
 
     assert [(item.device_id, item.label) for item in choices] == [
         ("dev-1", "厨房烟雾传感器 (灯具 / 厨房)")
@@ -167,7 +169,7 @@ def test_selected_device_ids_default_to_all_devices() -> None:
     choices = device_choices([
         {"id": "dev-1", "name": "Light"},
         {"id": "dev-2", "name": "Curtain"},
-    ])
+    ], localizer=CHINESE_LOCALIZER)
 
     assert selected_device_ids_from_input(None, choices) == ["dev-2", "dev-1"]
 
@@ -177,7 +179,7 @@ def test_selected_device_ids_from_input_drops_unknown_choices() -> None:
     choices = device_choices([
         {"id": "dev-1", "name": "Light"},
         {"id": "dev-2", "name": "Curtain"},
-    ])
+    ], localizer=CHINESE_LOCALIZER)
 
     assert selected_device_ids_from_input(
         {CONF_DEVICE_IMPORT_FILTER_INCLUDE_DEVICES: ["dev-1", "unknown-device"]},
@@ -190,7 +192,7 @@ def test_selected_device_filter_is_disabled_for_all_or_empty_house() -> None:
     choices = device_choices([
         {"id": "dev-1", "name": "Light"},
         {"id": "dev-2", "name": "Curtain"},
-    ])
+    ], localizer=CHINESE_LOCALIZER)
 
     assert device_import_filter_for_selected_devices(
         ["dev-1", "dev-2"],
@@ -207,7 +209,7 @@ def test_selected_device_filter_includes_only_selected_devices() -> None:
     choices = device_choices([
         {"id": "dev-1", "name": "Light"},
         {"id": "dev-2", "name": "Curtain"},
-    ])
+    ], localizer=CHINESE_LOCALIZER)
 
     assert device_import_filter_for_selected_devices(["dev-1"], choices) == {
         "enabled": True,
@@ -222,7 +224,7 @@ def test_selected_device_filter_drops_unknown_selected_ids() -> None:
     choices = device_choices([
         {"id": "dev-1", "name": "Light"},
         {"id": "dev-2", "name": "Curtain"},
-    ])
+    ], localizer=CHINESE_LOCALIZER)
 
     assert device_import_filter_for_selected_devices(
         ["dev-1", "dev-secret"],
@@ -240,7 +242,7 @@ def test_selected_device_filter_preserves_import_none_intent() -> None:
     choices = device_choices([
         {"id": "dev-1", "name": "Light"},
         {"id": "dev-2", "name": "Curtain"},
-    ])
+    ], localizer=CHINESE_LOCALIZER)
 
     assert device_import_filter_for_selected_devices([], choices) == {
         "enabled": True,

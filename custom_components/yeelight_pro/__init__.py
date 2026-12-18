@@ -56,6 +56,7 @@ from .ha_device_registry import (
     device_payload_identifiers as _device_payload_identifiers,
 )
 from .live_runtime import async_start_live_runtime
+from .localization import async_load_localizer
 from .oauth_refresh import (
     async_refresh_entry_token,
     release_entry_refresh_lock,
@@ -177,6 +178,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "topology and retrying the cloud in the background"
         )
 
+    localizer = await async_load_localizer(hass)
     with _config_entry_context(hass, entry):
         # 创建协调器
         coordinator = YeelightProCoordinator(
@@ -186,6 +188,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             options=_entry_options(entry),
             entry_data=entry_data,
             entry_id=entry.entry_id,
+            localizer=localizer,
         )
 
         # 首次数据更新；降级时跳过云端全量刷新，改由 LAN 拓扑推送填充设备

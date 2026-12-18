@@ -7,12 +7,15 @@ from unittest.mock import AsyncMock
 import pytest
 
 from homeassistant.const import EntityCategory
+from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.yeelight_pro.number import YeelightProDeviceNumber
 from custom_components.yeelight_pro.device_select import YeelightProDeviceSelect
 from custom_components.yeelight_pro.switch import YeelightProSwitch
 
+from .localization_helpers import ENGLISH_LOCALIZER
 from .test_property_control_projection import _property_control_payload
+from .test_property_control_registry_extensions import _payload_with_props
 
 
 def _official_two_key_property_control_payload() -> dict:
@@ -121,16 +124,148 @@ async def test_device_select_write_sends_raw_option_code(mock_coordinator) -> No
         component_id="switch_1_rd_select",
     )
 
-    assert select.options == ["正向", "反向"]
-    assert select.current_option == "正向"
+    assert select.options == ["0", "1"]
+    assert select.current_option == "0"
+    assert select.translation_key == "property_rd"
     assert select.entity_category == EntityCategory.CONFIG
 
-    await select.async_select_option("反向")
+    await select.async_select_option("1")
 
     mock_coordinator.async_control_device.assert_awaited_once_with(
         12345,
         {"1-rd": "1"},
     )
+
+
+@pytest.mark.asyncio
+async def test_power_on_behavior_select_stores_catalog_codes(mock_coordinator) -> None:
+    """A catalogued select stores its codes, so HA shows them in each user's language."""
+    mock_coordinator.get_device.return_value = _payload_with_props(
+        state={"bp": "2"},
+        props=("bp",),
+    )
+    select = YeelightProDeviceSelect(
+        mock_coordinator,
+        12345,
+        component_id="component_1_bp_select",
+    )
+
+    assert select.options == ["0", "1", "2"]
+    assert select.current_option == "2"
+    assert select.translation_key == "property_bp"
+
+    await select.async_select_option("1")
+
+    mock_coordinator.async_control_device.assert_awaited_once_with(
+        12345,
+        {"1-bp": "1"},
+    )
+
+
+def _fan_level_payload_with_cloud_only_code() -> dict:
+    """Build a fan-level select whose cloud list adds code 5, which has no translation."""
+    payload = _payload_with_props(
+        category="temp_control",
+        state={"fa": "5"},
+        props=("fa",),
+    )
+    fa_prop = payload["ha_product_model"]["components"][0]["properties"][0]
+    fa_prop["property_type"] = "enum"
+    fa_prop["value_list"] = [
+        {"code": "0", "desc": "关闭"},
+        {"code": "1", "desc": "低档"},
+        {"code": "5", "desc": "强力"},
+    ]
+    return payload
+
+
+@pytest.mark.asyncio
+async def test_untranslated_cloud_code_stores_yeelight_label_on_chinese_systems(
+    mock_coordinator,
+) -> None:
+    """A code with no translation keeps Yeelight's Chinese label as the option."""
+    mock_coordinator.get_device.return_value = _fan_level_payload_with_cloud_only_code()
+    select = YeelightProDeviceSelect(
+        mock_coordinator,
+        12345,
+        component_id="component_1_fa_select",
+    )
+
+    assert select.options == ["0", "1", "强力"]
+    assert select.current_option == "强力"
+
+    await select.async_select_option("强力")
+
+    mock_coordinator.async_control_device.assert_awaited_once_with(
+        12345,
+        {"1-fa": "5"},
+    )
+
+
+@pytest.mark.asyncio
+async def test_untranslated_cloud_code_stores_english_label_on_english_systems(
+    mock_coordinator,
+) -> None:
+    """Other system languages build an English label from the code instead."""
+    mock_coordinator.localizer = ENGLISH_LOCALIZER
+    mock_coordinator.get_device.return_value = _fan_level_payload_with_cloud_only_code()
+    select = YeelightProDeviceSelect(
+        mock_coordinator,
+        12345,
+        component_id="component_1_fa_select",
+    )
+
+    assert select.options == ["0", "1", "Option 5"]
+    assert select.current_option == "Option 5"
+
+    await select.async_select_option("Option 5")
+
+    mock_coordinator.async_control_device.assert_awaited_once_with(
+        12345,
+        {"1-fa": "5"},
+    )
+
+
+def test_select_without_catalogued_choices_uses_the_shared_translation_key(
+    mock_coordinator,
+) -> None:
+    """A select the catalog lists no choices for still translates its empty state."""
+    payload = _payload_with_props(state={"st": "1"}, props=("st",))
+    st_prop = payload["ha_product_model"]["components"][0]["properties"][0]
+    st_prop["value_list"] = [{"code": "1"}, {"code": "2", "desc": "定时"}]
+    mock_coordinator.get_device.return_value = payload
+
+    select = YeelightProDeviceSelect(
+        mock_coordinator,
+        12345,
+        component_id="component_1_st_select",
+    )
+
+    assert select.options == ["选项 1", "定时"]
+    assert select.translation_key == "device_property"
+
+
+@pytest.mark.asyncio
+async def test_device_select_without_choices_stores_the_empty_state_code(
+    mock_coordinator,
+) -> None:
+    """A select that lost its choices stores a code and refuses to select it."""
+    mock_coordinator.get_device.return_value = _official_two_key_property_control_payload()
+    select = YeelightProDeviceSelect(
+        mock_coordinator,
+        12345,
+        component_id="switch_1_rd_select",
+    )
+    mock_coordinator.get_device.return_value = None
+
+    assert select.options == ["no_options_available"]
+    assert select.current_option is None
+    with pytest.raises(HomeAssistantError) as exc_info:
+        await select.async_select_option("no_options_available")
+
+    assert exc_info.value.translation_domain == "yeelight_pro"
+    assert exc_info.value.translation_key == "select_no_options"
+    mock_coordinator.async_control_device.assert_not_awaited()
 
 
 @pytest.mark.asyncio

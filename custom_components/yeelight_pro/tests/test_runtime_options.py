@@ -35,6 +35,7 @@ from custom_components.yeelight_pro.const import (
 from custom_components.yeelight_pro.core.client import YeelightProClient
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
 from custom_components.yeelight_pro.runtime_options import async_options_updated
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def _runtime_coordinator(
@@ -92,6 +93,7 @@ def test_coordinator_scan_interval_reads_entry_options(hass: HomeAssistant) -> N
             CONF_DEBUG_MODE: True,
             CONF_HIDE_UNKNOWN_ENTITIES: False,
         },
+        localizer=CHINESE_LOCALIZER,
     )
 
     assert coordinator.update_interval.total_seconds() == 45

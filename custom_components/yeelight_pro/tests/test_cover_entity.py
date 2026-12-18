@@ -51,15 +51,18 @@ def _sensitive_error() -> YeelightProError:
 
 def _assert_redacted(error: HomeAssistantError, *, action: str) -> None:
     """Assert user-facing and traceback text omit vendor details."""
-    message = str(error)
-    formatted = "".join(
-        traceback.format_exception(type(error), error, error.__traceback__)
-    )
+    formatted = "".join(traceback.format_tb(error.__traceback__))
+    visible = repr(error.translation_placeholders)
 
     assert error.__cause__ is None
-    assert message == f"Yeelight Pro service failed: {action}: YeelightProError"
+    assert error.translation_domain == "yeelight_pro"
+    assert error.translation_key == "service_failed"
+    assert error.translation_placeholders == {
+        "action": action,
+        "summary": "YeelightProError",
+    }
     for value in SENSITIVE_VALUES:
-        assert value not in message
+        assert value not in visible
         assert value not in formatted
 
 

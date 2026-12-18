@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+import re
 from typing import Any
 
-from .capabilities.registry import product_spec
+from .capabilities.registry import iot_registry, product_spec
 from .device_channel_semantics import component_name_key
+
+_CHANNEL_COMPONENT_CATEGORIES = frozenset({"knob_switch", "relay_switch", "scene_panel"})
+_COMPONENT_KEY_SEPARATORS = re.compile(r"[\s_-]+")
 
 
 def product_catalog_channel_count(payload: Mapping[str, Any]) -> int | None:
@@ -98,6 +102,20 @@ def is_channel_component_name(value: Any) -> bool:
     }
 
 
+def is_catalog_channel_component_name(value: Any) -> bool:
+    """Return true for a key or circuit component name from Yeelight's catalog.
+
+    Yeelight names these components itself (旋钮开关, dali情景按键); a key name
+    the user typed, such as 吊灯 or 窗帘, is not one of them.
+    """
+    text = component_name_key(value)
+    if not text or text.isdecimal():
+        return False
+    key = _COMPONENT_KEY_SEPARATORS.sub(" ", text).strip()
+    spec = iot_registry().component_map.get(key)
+    return spec is not None and spec.category in _CHANNEL_COMPONENT_CATEGORIES
+
+
 def safe_channel_count(value: Any) -> int | None:
     """Normalize documented fixed channel counts."""
     if isinstance(value, int):
@@ -110,6 +128,7 @@ def safe_channel_count(value: Any) -> int | None:
 
 
 __all__ = [
+    "is_catalog_channel_component_name",
     "is_channel_component_name",
     "is_input_channel_component_name",
     "payload_product_spec",

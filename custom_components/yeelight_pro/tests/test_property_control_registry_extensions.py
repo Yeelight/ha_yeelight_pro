@@ -18,6 +18,7 @@ from custom_components.yeelight_pro.projector.property_controls import (
 from custom_components.yeelight_pro.projector.sensor import project_sensors
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def _schema_property(
@@ -65,21 +66,21 @@ def test_temp_control_registry_properties_split_into_selects_and_numbers() -> No
         props=("bhm", "do", "ve", "fa", "he", "sa"),
     )
 
-    selects = {item.prop_id: item for item in project_select_controls(payload, domain=DOMAIN)}
-    numbers = {item.prop_id: item for item in project_number_controls(payload, domain=DOMAIN)}
+    selects = {item.prop_id: item for item in project_select_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)}
+    numbers = {item.prop_id: item for item in project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)}
 
     assert set(selects) == {"bhm", "ve", "fa", "he"}
-    assert [(item.value, item.label) for item in selects["bhm"].options] == [
-        ("1", "干燥"),
-        ("2", "除雾"),
-        ("3", "快速除雾"),
-        ("4", "极速加热"),
+    assert [(item.option, item.value) for item in selects["bhm"].options] == [
+        ("1", "1"),
+        ("2", "2"),
+        ("3", "3"),
+        ("4", "4"),
     ]
-    assert [(item.value, item.label) for item in selects["ve"].options] == [
-        ("0", "关闭"),
-        ("1", "低档"),
-        ("2", "中档"),
-        ("3", "高档"),
+    assert [(item.option, item.value) for item in selects["ve"].options] == [
+        ("0", "0"),
+        ("1", "1"),
+        ("2", "2"),
+        ("3", "3"),
     ]
     assert selects["bhm"].entity_category is None
     assert numbers["do"].native_range.min == 1
@@ -100,15 +101,15 @@ def test_bath_heat_mode_excludes_read_only_other_mode_from_write_options() -> No
     )
 
     select = next(
-        item for item in project_select_controls(payload, domain=DOMAIN) if item.prop_id == "bhm"
+        item for item in project_select_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER) if item.prop_id == "bhm"
     )
 
     assert select.value == "5"
-    assert [(item.value, item.label) for item in select.options] == [
-        ("1", "干燥"),
-        ("2", "除雾"),
-        ("3", "快速除雾"),
-        ("4", "极速加热"),
+    assert [(item.option, item.value) for item in select.options] == [
+        ("1", "1"),
+        ("2", "2"),
+        ("3", "3"),
+        ("4", "4"),
     ]
 
 
@@ -124,21 +125,21 @@ def test_light_registry_config_properties_project_controls() -> None:
         props=("angle", "dd", "slisaon", "bp"),
     )
 
-    numbers = {item.prop_id: item for item in project_number_controls(payload, domain=DOMAIN)}
-    selects = {item.prop_id: item for item in project_select_controls(payload, domain=DOMAIN)}
+    numbers = {item.prop_id: item for item in project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)}
+    selects = {item.prop_id: item for item in project_select_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)}
 
     assert numbers["angle"].native_range.max == 255
     assert numbers["dd"].native_range.max == 10000
     assert numbers["angle"].entity_category == "config"
     assert numbers["dd"].entity_category == "config"
-    assert [(item.value, item.label) for item in selects["slisaon"].options] == [
-        ("0", "关闭"),
-        ("1", "开启"),
+    assert [(item.option, item.value) for item in selects["slisaon"].options] == [
+        ("0", "0"),
+        ("1", "1"),
     ]
-    assert [(item.value, item.label) for item in selects["bp"].options] == [
-        ("0", "断电前状态"),
-        ("1", "开启"),
-        ("2", "关闭"),
+    assert [(item.option, item.value) for item in selects["bp"].options] == [
+        ("0", "0"),
+        ("1", "1"),
+        ("2", "2"),
     ]
     assert {item.entity_category for item in selects.values()} == {"config"}
 
@@ -157,16 +158,16 @@ def test_curtain_and_zebra_blind_registry_properties_project_controls() -> None:
         props=("open_type", "tra", "rrd", "rg", "run_speed"),
     )
 
-    numbers = {item.prop_id: item for item in project_number_controls(payload, domain=DOMAIN)}
-    selects = {item.prop_id: item for item in project_select_controls(payload, domain=DOMAIN)}
+    numbers = {item.prop_id: item for item in project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)}
+    selects = {item.prop_id: item for item in project_select_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)}
 
     assert "tra" not in numbers
     assert numbers["rg"].native_range.max == 10
     assert numbers["run_speed"].native_range.max == 100
     assert set(selects) == {"open_type", "rrd"}
-    assert [(item.value, item.label) for item in selects["rrd"].options] == [
-        ("0", "正向"),
-        ("1", "反向"),
+    assert [(item.option, item.value) for item in selects["rrd"].options] == [
+        ("0", "0"),
+        ("1", "1"),
     ]
     assert {item.entity_category for item in selects.values()} == {"config"}
 
@@ -179,9 +180,9 @@ def test_read_only_registry_diagnostics_project_sensors_without_unknown_fallback
         props=("fv", "slisaon_rdy", "rs", "trs", "cra"),
     )
 
-    sensors = {item.component_id: item for item in project_sensors(payload, domain=DOMAIN)}
+    sensors = {item.component_id: item for item in project_sensors(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)}
     binaries = {
-        item.component_id: item for item in project_binary_sensors(payload, domain=DOMAIN)
+        item.component_id: item for item in project_binary_sensors(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     }
 
     assert set(sensors) == {"current_rotary_angle", "firmware_version"}
@@ -202,10 +203,10 @@ def test_registry_config_scalars_without_value_metadata_do_not_project_sensors()
         props=("fblck", "fbnum", "level_limit_rdy"),
     )
 
-    sensors = {item.component_id: item for item in project_sensors(payload, domain=DOMAIN)}
-    numbers = project_number_controls(payload, domain=DOMAIN)
-    selects = project_select_controls(payload, domain=DOMAIN)
-    switches = project_switch_controls(payload, domain=DOMAIN)
+    sensors = {item.component_id: item for item in project_sensors(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)}
+    numbers = project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    selects = project_select_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    switches = project_switch_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert sensors == {}
     assert numbers == []
@@ -234,7 +235,7 @@ async def test_climate_uses_documented_power_and_target_temperature_keys(
     payload["ha_device_instance"]["extensions"] = {
         "component_state_keys": {"temp_control_1": {"p": "1-p", "tgt": "1-tgt"}}
     }
-    projection = project_climate(payload, domain=DOMAIN)
+    projection = project_climate(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     assert projection is not None
     assert projection.power_key == "1-p"
     assert projection.target_temperature_key == "1-tgt"

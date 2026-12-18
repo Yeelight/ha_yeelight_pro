@@ -13,6 +13,7 @@ from custom_components.yeelight_pro.projector.light import project_lights
 
 from .openapi_subdevice_helpers import build_openapi_device as _build_device
 from .openapi_subdevice_helpers import openapi_prop as _prop
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_openapi_subdevice_lights_project_multiple_light_entities() -> None:
@@ -58,10 +59,10 @@ def test_openapi_subdevice_lights_project_multiple_light_entities() -> None:
         }
     )
 
-    lights = project_lights(device, domain=DOMAIN)
+    lights = project_lights(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     candidates = {
         (item.platform, item.unique_id)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     }
 
     assert [light.component_id for light in lights] == ["light_1", "light_2"]
@@ -106,7 +107,7 @@ def test_openapi_subdevice_lights_use_channel_names_without_component_desc() -> 
         }
     )
 
-    lights = project_lights(device, domain=DOMAIN)
+    lights = project_lights(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert lights == []
 
@@ -140,7 +141,7 @@ def test_openapi_subdevice_component_metadata_reaches_runtime_instance() -> None
     components = device["ha_device_instance"]["components"]
     candidates = {
         (item.platform, item.component_id, item.name)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     }
 
     assert [
@@ -191,7 +192,7 @@ def test_openapi_subdevice_numeric_names_are_humanized() -> None:
 
     candidates = [
         (item.platform, item.component_id, item.name)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     ]
 
     assert candidates == [
@@ -236,7 +237,7 @@ def test_openapi_subdevice_count_ignores_user_device_name() -> None:
 
     candidates = [
         (item.platform, item.component_id, item.name)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     ]
 
     assert candidates == [

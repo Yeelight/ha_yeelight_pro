@@ -20,6 +20,7 @@ from .device_classification import infer_iot_category
 from .device_runtime_capabilities import schema_conflicts_with_runtime_category
 from .device_metadata import attach_fallback_payload_metadata, enrich_payload_metadata
 from .exceptions import safe_error_summary
+from ..localization import Localizer
 from ..utils import to_bool, to_int
 
 _LOGGER = logging.getLogger(__name__)
@@ -32,10 +33,12 @@ class DevicePayloadBuilder:
     def __init__(
         self,
         *,
+        localizer: Localizer,
         product_schema_converter: YeelightProductSchemaConverter | None = None,
         device_instance_converter: YeelightLanDeviceInstanceConverter | None = None,
         runtime_product_builder: RuntimeInferredProductModelBuilder | None = None,
     ) -> None:
+        self.localizer = localizer
         self._product_schema_converter = (
             product_schema_converter or YeelightProductSchemaConverter()
         )
@@ -167,7 +170,9 @@ class DevicePayloadBuilder:
             return
         self.attach_inferred_canonical_models(payload, rooms=rooms, areas=areas)
         if "device_info" not in payload:
-            attach_fallback_payload_metadata(payload, rooms=rooms, areas=areas)
+            attach_fallback_payload_metadata(
+                payload, localizer=self.localizer, rooms=rooms, areas=areas
+            )
 
     def attach_canonical_models(
         self,
@@ -183,6 +188,7 @@ class DevicePayloadBuilder:
             device_info = enrich_payload_metadata(
                 payload,
                 product_model=product_model,
+                localizer=self.localizer,
                 rooms=rooms,
                 areas=areas,
             )
@@ -211,11 +217,14 @@ class DevicePayloadBuilder:
         try:
             product_model = self._runtime_product_builder.build(payload)
             if product_model is None:
-                attach_fallback_payload_metadata(payload, rooms=rooms, areas=areas)
+                attach_fallback_payload_metadata(
+                    payload, localizer=self.localizer, rooms=rooms, areas=areas
+                )
                 return
             device_info = enrich_payload_metadata(
                 payload,
                 product_model=product_model,
+                localizer=self.localizer,
                 rooms=rooms,
                 areas=areas,
             )

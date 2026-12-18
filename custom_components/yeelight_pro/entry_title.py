@@ -9,13 +9,14 @@ from .const import (
     CONF_ACCOUNT_USERNAME,
     CONF_CLOUD_REGION,
     CONF_CONNECTION_MODE,
+    CONF_HOUSE_NAME,
     CONF_LAN_GATEWAY_IP,
     CONF_LAN_GATEWAY_PORT,
     CONF_PRIVATE_DOMAIN,
     CONNECTION_MODE_LAN,
     CONNECTION_MODE_PRIVATE,
 )
-from .house_metadata import house_name_from_data
+from .house_metadata import friendly_house_name
 
 REGION_LABELS = {
     "cn": "CN",
@@ -26,7 +27,11 @@ REGION_LABELS = {
 
 
 def config_entry_title(entry_data: Mapping[str, Any]) -> str:
-    """Return a concise HA integration hub title without exposing token data."""
+    """Return a concise HA integration hub title without exposing token data.
+
+    The house part is the stored house name as written, so a title never
+    changes with the system language once an entry exists.
+    """
     mode = str(entry_data.get(CONF_CONNECTION_MODE) or "").strip()
     if mode == CONNECTION_MODE_PRIVATE:
         return _private_title(entry_data)
@@ -41,15 +46,19 @@ def _cloud_title(entry_data: Mapping[str, Any]) -> str:
         str(entry_data.get(CONF_CLOUD_REGION) or "").strip().lower(),
         str(entry_data.get(CONF_CLOUD_REGION) or "").strip().upper() or "CN",
     )
-    house_name = house_name_from_data(entry_data)
+    house_name = friendly_house_name(entry_data.get(CONF_HOUSE_NAME))
     title_parts = [part for part in (account, region, house_name) if part]
     return f"Yeelight Pro Cloud ({' · '.join(title_parts)})"
 
 
 def _private_title(entry_data: Mapping[str, Any]) -> str:
     private_domain = _required_text(entry_data.get(CONF_PRIVATE_DOMAIN), "Private")
-    house_name = house_name_from_data(entry_data)
-    return f"Yeelight Pro Private ({private_domain} · {house_name})"
+    title_parts = [
+        part
+        for part in (private_domain, friendly_house_name(entry_data.get(CONF_HOUSE_NAME)))
+        if part
+    ]
+    return f"Yeelight Pro Private ({' · '.join(title_parts)})"
 
 
 def _lan_title(entry_data: Mapping[str, Any]) -> str:

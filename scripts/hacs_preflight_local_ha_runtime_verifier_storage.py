@@ -10,6 +10,9 @@ LOCAL_HA_RUNTIME_VERIFIER_STORAGE_TOKENS = {
         "scripts/local_ha_verification/storage.py": (
             "storage verifier source token coverage"
         ),
+        "scripts/local_ha_verification/storage_device_language.py": (
+            "storage device language verifier source token coverage"
+        ),
         "scripts/local_ha_verification/storage_device_quality.py": (
             "storage device quality verifier source token coverage"
         ),
@@ -48,6 +51,12 @@ LOCAL_HA_RUNTIME_VERIFIER_STORAGE_TOKENS = {
         "generic model labels": "generic model failure guard",
         "generated house helper names": "house placeholder failure guard",
         "historical runtime model_id values": "runtime model-id warning guard",
+    },
+    "scripts/local_ha_verification/storage_device_language.py": {
+        "verify_device_display_language": "device registry system-language gate",
+        "in Chinese on an English system": "Chinese model on English system guard",
+        "orphaned_device_ids": "devices the gateway no longer reports classifier",
+        "--ha-token-file": "runtime-state hint for orphaned devices",
     },
     "scripts/local_ha_verification/storage_entity_quality.py": {
         "verify_entity_registry_quality": "entity registry quality gate",

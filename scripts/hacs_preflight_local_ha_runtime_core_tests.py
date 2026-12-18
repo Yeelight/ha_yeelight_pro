@@ -145,7 +145,7 @@ LOCAL_HA_RUNTIME_CORE_TEST_TOKENS = {
         "test_hydration_accepts_nested_list_row_multi_node_response": (
             "nested list-row hydration response coverage"
         ),
-        "project_lights(device, domain=\"yeelight_pro\") == []": (
+        "project_lights(device, domain=\"yeelight_pro\", localizer=CHINESE_LOCALIZER) == []": (
             "sensor-like device no-light projection coverage"
         ),
     },

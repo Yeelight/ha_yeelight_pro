@@ -105,10 +105,14 @@ def infer_runtime_components(payload: Mapping[str, Any]) -> list[ComponentModel]
 
 
 def _runtime_component_name(component_id: str, registry_component: Any | None) -> str:
-    """Return registry-backed component name without using user device names."""
+    """Return registry-backed component name without using user device names.
+
+    The registry always knows ``fresh_air`` (component 42), so its Yeelight
+    name comes from there like every other catalogued component.
+    """
     if registry_component is not None and registry_component.name:
         return str(registry_component.name)
-    return "新风" if component_id == "fresh_air" else component_id
+    return component_id
 
 
 def _runtime_component_category(

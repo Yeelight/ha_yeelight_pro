@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from custom_components.yeelight_pro.core.device_payload import DevicePayloadBuilder
 from custom_components.yeelight_pro.entity_candidates import iter_device_entity_candidates
+from .localization_helpers import CHINESE_LOCALIZER, chinese_model
 
 
 def test_build_runtime_payloads_infers_real_category_from_properties() -> None:
     """云端粗品类缺失或错误时，应按属性能力修正设备主平台与型号。"""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[
@@ -63,7 +64,7 @@ def test_build_runtime_payloads_infers_real_category_from_properties() -> None:
     assert "type" not in contact
     assert contact["ha_platform"] == "binary_sensor"
     assert contact["ha_platform_candidates"] == ["binary_sensor", "sensor", "event"]
-    assert contact["device_info"]["model"] == "门磁传感器"
+    assert chinese_model(contact["device_info"]) == "门磁传感器"
     assert contact["ha_device_instance"]["components"][0]["state"] == {
         "dc": True,
         "alm": False,
@@ -73,17 +74,17 @@ def test_build_runtime_payloads_infers_real_category_from_properties() -> None:
     assert "type" not in climate_sensor
     assert climate_sensor["ha_platform"] == "sensor"
     assert climate_sensor["ha_platform_candidates"] == ["sensor"]
-    assert climate_sensor["device_info"]["model"] == "温湿度传感器"
+    assert chinese_model(climate_sensor["device_info"]) == "温湿度传感器"
     assert curtain["iot_category"] == "curtain"
     assert "type" not in curtain
     assert curtain["ha_platform"] == "cover"
     assert curtain["ha_platform_candidates"] == ["cover"]
-    assert curtain["device_info"]["model"] == "窗帘"
+    assert chinese_model(curtain["device_info"]) == "窗帘"
 
 
 def test_runtime_payloads_project_entities_from_each_supported_property() -> None:
     """属性级能力必须进入 HA 实体候选，而不是把所有设备压成一个开关."""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[
@@ -119,20 +120,20 @@ def test_runtime_payloads_project_entities_from_each_supported_property() -> Non
         ],
     )
 
-    light_candidates = {item.platform for item in iter_device_entity_candidates(data[401])}
+    light_candidates = {item.platform for item in iter_device_entity_candidates(data[401], localizer=CHINESE_LOCALIZER)}
     human_candidates = _candidate_pairs(data[402])
-    curtain_candidates = {item.platform for item in iter_device_entity_candidates(data[403])}
+    curtain_candidates = {item.platform for item in iter_device_entity_candidates(data[403], localizer=CHINESE_LOCALIZER)}
     temp_candidates = _candidate_pairs(data[404])
 
     assert data[402]["iot_category"] == "human_sensor"
     assert "type" not in data[402]
     assert data[402]["ha_platform"] == "binary_sensor"
     assert data[402]["ha_platform_candidates"] == ["binary_sensor", "sensor"]
-    assert data[402]["device_info"]["model"] == "人体传感器"
+    assert chinese_model(data[402]["device_info"]) == "人体传感器"
     assert data[402]["device_info"]["suggested_area"] == "客厅"
     assert "light" in light_candidates
-    assert "light" not in {item.platform for item in iter_device_entity_candidates(data[402])}
-    assert "light" not in {item.platform for item in iter_device_entity_candidates(data[404])}
+    assert "light" not in {item.platform for item in iter_device_entity_candidates(data[402], localizer=CHINESE_LOCALIZER)}
+    assert "light" not in {item.platform for item in iter_device_entity_candidates(data[404], localizer=CHINESE_LOCALIZER)}
     assert human_candidates == {
         ("binary_sensor", "motion"),
         ("binary_sensor", "tamper"),
@@ -149,7 +150,7 @@ def test_runtime_payloads_project_entities_from_each_supported_property() -> Non
 
 def test_runtime_payloads_do_not_infer_capabilities_from_safety_name() -> None:
     """云端粗 light 且无细分证据时，设备名不能生成任何实体。"""
-    builder = DevicePayloadBuilder()
+    builder = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER)
 
     data, _gateways = builder.build_runtime_payloads(
         devices=[{
@@ -171,8 +172,8 @@ def test_runtime_payloads_do_not_infer_capabilities_from_safety_name() -> None:
     assert device["iot_category"] == "light"
     assert "ha_platform" not in device
     assert "ha_platform_candidates" not in device
-    assert device["device_info"]["model"] == "灯具"
-    assert [(item.platform, item.component_id) for item in iter_device_entity_candidates(device)] == []
+    assert chinese_model(device["device_info"]) == "灯具"
+    assert [(item.platform, item.component_id) for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)] == []
 
 
 def _device(
@@ -196,5 +197,5 @@ def _device(
 def _candidate_pairs(device: dict[str, object]) -> set[tuple[str, str]]:
     return {
         (item.platform, str(item.component_id))
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     }

@@ -19,6 +19,7 @@ from custom_components.yeelight_pro.core.exceptions import (
 )
 
 from .coordinator_helpers import _client_with_payloads
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -44,7 +45,7 @@ async def test_refresh_auth_failure_traceback_drops_sensitive_cause(
     )
     client = _client_with_payloads(devices=base_devices)
     setattr(client, endpoint_name, AsyncMock(side_effect=auth_error))
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     with pytest.raises(ConfigEntryAuthFailed) as exc_info:
         await coordinator._async_update_data()
@@ -74,7 +75,7 @@ async def test_update_failure_redacts_nested_error_details(
     client.get_devices.side_effect = ConnectionError(
         "house 12345 token secret-token https://api.yeelight.com device 67890"
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     with caplog.at_level("ERROR"), pytest.raises(UpdateFailed) as exc_info:
         await coordinator._async_update_data()
@@ -99,7 +100,7 @@ async def test_update_failure_traceback_does_not_keep_sensitive_cause(
     client.get_devices.side_effect = ConnectionError(
         "house 12345 token secret-token https://api.yeelight.com device 67890"
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     with pytest.raises(UpdateFailed) as exc_info:
         await coordinator._async_update_data()
@@ -124,7 +125,7 @@ async def test_control_missing_device_error_does_not_include_device_id(
 ) -> None:
     """缺失设备错误不能把 Yeelight device_id 暴露到异常消息."""
     client = AsyncMock(spec=YeelightProClient)
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
     coordinator.devices = {}
 
     with pytest.raises(DeviceNotFoundError) as exc_info:

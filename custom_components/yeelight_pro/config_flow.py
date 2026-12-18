@@ -65,6 +65,7 @@ from .entry_migration import (
 )
 from .entry_title import config_entry_title
 from .house_metadata import house_name_from_choice
+from .localization import async_load_localizer
 from .options_flow import YeelightProOptionsFlow
 
 
@@ -201,6 +202,7 @@ class YeelightProConfigFlow(
             self._house_name = house_name_from_choice(
                 self._house_choices,
                 self._house_id,
+                localizer=await async_load_localizer(self.hass),
             )
             try:
                 await self._async_validate_endpoint_auth(house_id=int(self._house_id))
@@ -304,6 +306,12 @@ class YeelightProConfigFlow(
         await self.async_set_unique_id(unique_id)
         self._abort_if_unique_id_configured()
 
+        if not self._house_name:
+            self._house_name = house_name_from_choice(
+                {},
+                self._house_id,
+                localizer=await async_load_localizer(self.hass),
+            )
         data = build_cloud_entry_data(self)
         return self.async_create_entry(
             title=config_entry_title(data),

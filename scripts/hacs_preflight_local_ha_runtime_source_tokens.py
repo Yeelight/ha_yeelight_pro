@@ -85,7 +85,8 @@ LOCAL_HA_RUNTIME_ADDITIONAL_SOURCE_TOKENS = {
     "custom_components/yeelight_pro/device_display.py": {
         "device_type_label": "friendly picker device type summary",
         "channel_name_label": "friendly sub-entity channel label",
-        "_CATEGORY_LABELS": "category label registry",
+        "_CATEGORY_MODEL_KEYS": "category model key registry",
+        "render_model": "registry model text renderer",
     },
     "custom_components/yeelight_pro/device_channel_semantics.py": {
         "uses_output_channel_label": "input/output channel naming semantics",
@@ -105,8 +106,8 @@ LOCAL_HA_RUNTIME_ADDITIONAL_SOURCE_TOKENS = {
     "custom_components/yeelight_pro/device_channels.py": {
         "channel_name_label": "friendly sub-entity channel label",
         "switch_channel_count_hint": "switch channel count inference",
-        "_CHANNEL_LABELS": "indexed switch channel label registry",
-        "_POSITIONAL_CHANNEL_LABELS": "physical switch position label registry",
+        "channel_button": "indexed switch channel label key",
+        "_POSITIONAL_CHANNEL_KEYS": "physical switch position label keys",
     },
     "custom_components/yeelight_pro/projector/property_control_ownership.py": {
         "MAIN_ENTITY_PROPS": "main entity property exclusion registry",

@@ -5,6 +5,7 @@ from __future__ import annotations
 from custom_components.yeelight_pro.projector.switch import project_switches
 
 from .projection_helpers import DOMAIN
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_product_catalog_double_switch_limits_legacy_indexed_channels() -> None:
@@ -19,7 +20,7 @@ def test_product_catalog_double_switch_limits_legacy_indexed_channels() -> None:
         "params": {"1-p": True, "2-p": False, "3-p": True},
     }
 
-    projections = project_switches(device, domain=DOMAIN)
+    projections = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [item.component_id for item in projections] == ["switch_1", "switch_2"]
     assert [item.name for item in projections] == ["左键", "右键"]
@@ -36,7 +37,7 @@ def test_user_device_name_does_not_limit_legacy_indexed_channels() -> None:
         "params": {"1-p": True, "2-p": False, "3-p": True},
     }
 
-    projections = project_switches(device, domain=DOMAIN)
+    projections = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [item.component_id for item in projections] == [
         "switch_1",
@@ -58,7 +59,7 @@ def test_three_gang_switch_projects_positional_channel_names() -> None:
         "params": {"1-p": True, "2-p": False, "3-p": True},
     }
 
-    projections = project_switches(device, domain=DOMAIN)
+    projections = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [item.component_id for item in projections] == [
         "switch_1",

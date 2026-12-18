@@ -11,6 +11,7 @@ from custom_components.yeelight_pro.lan_contract import (
     encode_lan_frame,
 )
 from custom_components.yeelight_pro.lan_runtime import LanGatewayRuntime
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @asynccontextmanager
@@ -219,7 +220,7 @@ async def test_cloud_coordinator_lan_topology_schedules_refresh_without_wiping_d
     from unittest.mock import AsyncMock, MagicMock
     from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
 
-    coordinator = YeelightProCoordinator(hass=hass, client=MagicMock(), house_id=1)
+    coordinator = YeelightProCoordinator(hass=hass, client=MagicMock(), house_id=1, localizer=CHINESE_LOCALIZER)
     coordinator.devices = {999: {"id": 999, "name": "Other Gateway Light"}}
     coordinator.async_refresh_from_lan_topology = AsyncMock()
 

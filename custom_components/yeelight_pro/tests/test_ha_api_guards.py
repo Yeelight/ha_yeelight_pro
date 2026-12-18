@@ -28,6 +28,7 @@ from custom_components.yeelight_pro.identity import (
 
 from .entity_candidate_test_helpers import _Coordinator, _uid
 from .ha_device_registry_helpers import DeviceRegistryCoordinator, registry_device
+from .localization_helpers import CHINESE_LOCALIZER
 
 _SCOPE_HOUSE_12345 = entry_identity_scope({}, 12345)
 
@@ -57,7 +58,7 @@ def test_node_light_names_do_not_read_device_info_as_mapping() -> None:
         house_id=12345,
     )
 
-    candidates = {(item.platform, item.unique_id): item for item in iter_entity_candidates(coordinator)}
+    candidates = {(item.platform, item.unique_id): item for item in iter_entity_candidates(coordinator, localizer=CHINESE_LOCALIZER)}
 
     assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "house", "house_1", "light"))].name is None
     assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "room", "room_1", "light"))].name == "客厅"
@@ -68,7 +69,7 @@ def test_analytics_object_ids_do_not_read_device_info_as_mapping() -> None:
     """House analytics sensors keep their house-based suggested object id."""
     coordinator = _Coordinator(data={}, house_id=12345, analytics_enabled=True)
 
-    candidates = {(item.platform, item.unique_id): item for item in iter_entity_candidates(coordinator)}
+    candidates = {(item.platform, item.unique_id): item for item in iter_entity_candidates(coordinator, localizer=CHINESE_LOCALIZER)}
 
     alarm_total = candidates[("sensor", _uid(_SCOPE_HOUSE_12345, "analytics", "alarm_total"))]
     assert alarm_total.suggested_object_id == "易来家庭 报警总数"

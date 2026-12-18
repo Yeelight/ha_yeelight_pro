@@ -12,6 +12,7 @@ from custom_components.yeelight_pro.projector.switch import project_switches
 from custom_components.yeelight_pro.sensor import YeelightProSensor
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_sensor_entity_exposes_ha_entity_category(mock_coordinator) -> None:
@@ -86,7 +87,7 @@ def test_battery_component_projects_charging_binary_diagnostics() -> None:
         component_category="battery",
     )
 
-    projections = project_binary_sensors(device, domain=DOMAIN)
+    projections = project_binary_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     by_component = {item.component_id: item for item in projections}
 
     assert set(by_component) == {"battery_chargeable", "battery_charging"}
@@ -115,9 +116,9 @@ def test_gateway_properties_project_diagnostic_sensors_only() -> None:
         {"prop_id": "li", "access": "read_write", "property_type": "int"},
     ]
 
-    sensors = project_sensors(device, domain=DOMAIN)
+    sensors = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     by_component = {item.component_id: item for item in sensors}
-    switches = {item.prop_id: item for item in project_switch_controls(device, domain=DOMAIN)}
+    switches = {item.prop_id: item for item in project_switch_controls(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)}
 
     assert set(by_component) == {
         "connectivity_protocol",
@@ -132,7 +133,7 @@ def test_gateway_properties_project_diagnostic_sensors_only() -> None:
     assert by_component["physical_link"].entity_category == "diagnostic"
     assert by_component["connectivity_protocol"].entity_category == "diagnostic"
     assert {item.entity_category for item in switches.values()} == {"config"}
-    assert project_switches(device, domain=DOMAIN) == []
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_config_properties_without_safe_control_metadata_do_not_project_sensors() -> None:
@@ -145,11 +146,11 @@ def test_config_properties_without_safe_control_metadata_do_not_project_sensors(
         component_category="dali scene control button",
     )
 
-    sensors = project_sensors(device, domain=DOMAIN)
+    sensors = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert sensors == []
-    assert project_switches(device, domain=DOMAIN) == []
-    assert project_switch_controls(device, domain=DOMAIN) == []
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_switch_controls(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_dali_energy_projects_runtime_diagnostic_sensors() -> None:
@@ -175,7 +176,7 @@ def test_dali_energy_projects_runtime_diagnostic_sensors() -> None:
         component_category="dali energy",
     )
 
-    projections = project_sensors(device, domain=DOMAIN)
+    projections = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     by_component = {projection.component_id: projection for projection in projections}
 
     assert set(by_component) == {

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .constants import DOMAIN
+from .i18n_payloads import DisplayText, ha_display_text
 from .report import VerificationReport
 from .storage_helpers import read_json, storage_path
 
@@ -38,7 +39,7 @@ def verify_entity_registry_quality(
     entity_entries = list(entities)
     fail_enabled_legacy_scene_entities(entity_entries, report)
     _verify_entity_category_distribution(entity_entries, report)
-    _verify_static_select_metadata(entity_entries, report)
+    _verify_static_select_metadata(entity_entries, report, ha_display_text(config_dir))
     _verify_entity_friendly_names(entity_entries, report)
     _verify_entity_device_links(entity_entries, report)
     _verify_yeelight_restore_state(config_dir, entity_entries, report)
@@ -93,12 +94,13 @@ def source_device_id_from_unique_id(value: Any) -> str | None:
 def _verify_static_select_metadata(
     entities: Iterable[Mapping[str, Any]],
     report: VerificationReport,
+    display: DisplayText,
 ) -> None:
-    """Verify house-level selector entities keep user-facing names."""
+    """Verify house-level selectors keep their names in the HA system language."""
     expected_metadata = {
-        "select_room": ("当前房间", "active_room"),
-        "select_group": ("当前灯组", "active_group"),
-        "select_scene": ("当前场景", "active_scene"),
+        "select_room": "active_room",
+        "select_group": "active_group",
+        "select_scene": "active_scene",
     }
     found: dict[str, tuple[str | None, str | None]] = {}
     for entity in entities:
@@ -118,8 +120,11 @@ def _verify_static_select_metadata(
     missing = sorted(set(expected_metadata) - set(found))
     wrong = []
     for selector, (actual_name, actual_translation_key) in found.items():
-        expected_name, expected_translation_key = expected_metadata[selector]
-        if actual_name != expected_name and actual_translation_key != expected_translation_key:
+        translation_key = expected_metadata[selector]
+        names = display.texts(("entity", "select", translation_key, "name"))
+        if actual_name not in names and (
+            actual_translation_key != translation_key or actual_name is not None
+        ):
             wrong.append(selector)
     if missing:
         report.fail(

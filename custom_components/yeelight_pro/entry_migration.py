@@ -43,7 +43,6 @@ from .const import (
     DEFAULT_CLOUD_REGION,
     DEFAULT_DEBUG_MODE,
     DEFAULT_HIDE_UNKNOWN_ENTITIES,
-    DEFAULT_HOUSE_NAME,
     DEFAULT_LAN_GATEWAY_PORT,
     DEFAULT_LIVE_UPDATES,
     DEFAULT_LOCAL_GATEWAY_CONTROL,
@@ -212,7 +211,7 @@ def normalize_entry_data(value: Mapping[str, Any]) -> dict[str, Any]:
                 "projectName",
                 "project_name",
             )
-        ) or DEFAULT_HOUSE_NAME,
+        ) or "",
         CONF_CLOUD_REGION: _cloud_region(source, cloud_domain),
         CONF_OPEN_API_CLIENT_ID: _string(
             _first_value(source, CONF_OPEN_API_CLIENT_ID, "clientId", "client_id")

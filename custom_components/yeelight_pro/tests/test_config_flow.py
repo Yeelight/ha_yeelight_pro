@@ -4,6 +4,9 @@ import pytest
 
 from homeassistant.data_entry_flow import FlowResultType
 
+import re
+
+from custom_components.yeelight_pro.config_flow_device_picker import device_choices
 from custom_components.yeelight_pro.config_flow_helpers import house_choices
 from custom_components.yeelight_pro.config_flow_helpers import (
     cloud_auth_method_schema,
@@ -26,6 +29,10 @@ from custom_components.yeelight_pro.const import (
     LAN_GATEWAY_PRODUCT_ID_WIFI_PANEL,
 )
 
+from .localization_helpers import CHINESE_LOCALIZER, ENGLISH_LOCALIZER
+
+_CJK = re.compile(r"[\u3000-\u9fff\uff00-\uffef]")
+
 
 def test_house_choices_normalize_cloud_api_variants() -> None:
     """家庭选择项兼容开放平台字段别名，并跳过无 ID 数据."""
@@ -34,13 +41,47 @@ def test_house_choices_normalize_cloud_api_variants() -> None:
         {"house_id": "house-a", "house_name": "Alpha"},
         {"id": 3, "name": "Beta"},
         {"name": "Missing ID"},
-    ])
+    ], localizer=CHINESE_LOCALIZER)
 
     assert choices == {
         "house-a": "Alpha",
         3: "Beta",
         "house-b": "易来家庭",
     }
+
+
+def test_device_picker_labels_on_english_show_only_user_text_in_chinese() -> None:
+    """英文系统下设备选择项只有用户起的设备名和房间名可以是中文。"""
+    rows = [
+        {
+            "id": "gw",
+            "name": "主网关",
+            "category": "gateway",
+            "pid": 14336,
+            "productName": "S20蓝牙Mesh网关（增强版）",
+            "roomName": "客厅",
+        },
+        {"id": "sw", "name": "三键开关", "category": "relay_switch", "pid": 854019},
+        {"id": "door", "name": "门磁", "category": "contact_sensor", "roomName": "玄关"},
+        {"id": "lamp", "name": "台灯", "productName": "Yeelight Pro Desk Lamp"},
+    ]
+
+    labels = {
+        choice.device_id: choice.label
+        for choice in device_choices(rows, localizer=ENGLISH_LOCALIZER)
+    }
+
+    assert labels == {
+        "gw": "主网关 (Gateway (product 14336) / 客厅)",
+        "sw": "三键开关 (Relay switch (product 854019))",
+        "door": "门磁 (Door sensor / 玄关)",
+        "lamp": "台灯 (Yeelight Pro Desk Lamp)",
+    }
+    user_text = ("主网关", "客厅", "三键开关", "门磁", "玄关", "台灯")
+    for label in labels.values():
+        for text in user_text:
+            label = label.replace(text, "")
+        assert not _CJK.search(label), label
 
 
 def test_cloud_auth_method_schema_uses_localized_labels() -> None:
@@ -107,7 +148,9 @@ def test_lan_discovered_schema_uses_localized_manual_option() -> None:
     assert gateway_selector.config["translation_key"] == "lan_discovered_gateway"
     options = gateway_selector.config["options"]
     manual_option = next(item for item in options if item["value"] == "manual")
-    assert "手动" not in manual_option["label"]
+    assert manual_option["label"] == "manual"
+    discovered_option = next(item for item in options if item["value"] == "192.168.1.10")
+    assert discovered_option["label"] == "Gateway (192.168.1.10)"
     assert schema({CONF_LAN_GATEWAY_IP: "manual"}) == {CONF_LAN_GATEWAY_IP: "manual"}
     assert schema({CONF_LAN_GATEWAY_IP: "192.168.1.10"}) == {CONF_LAN_GATEWAY_IP: "192.168.1.10"}
 

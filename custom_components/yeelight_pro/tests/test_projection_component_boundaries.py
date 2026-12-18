@@ -7,6 +7,7 @@ from custom_components.yeelight_pro.projector.light import project_light
 from custom_components.yeelight_pro.projector.switch import project_switches
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_light_component_category_power_only_does_not_project_light() -> None:
@@ -20,7 +21,7 @@ def test_light_component_category_power_only_does_not_project_light() -> None:
         component_category="light",
     )
 
-    assert project_light(device, domain=DOMAIN) is None
+    assert project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) is None
 
 
 def test_relay_component_category_power_only_does_not_project_switch() -> None:
@@ -34,7 +35,7 @@ def test_relay_component_category_power_only_does_not_project_switch() -> None:
         component_category="relay_switch",
     )
 
-    assert project_switches(device, domain=DOMAIN) == []
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_curtain_component_category_without_position_does_not_project_cover() -> None:
@@ -48,4 +49,4 @@ def test_curtain_component_category_without_position_does_not_project_cover() ->
         component_category="curtain",
     )
 
-    assert project_cover(device, domain=DOMAIN) is None
+    assert project_cover(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) is None

@@ -30,6 +30,7 @@ from .push_transport_helpers import (
     FakeWebSocket,
     OpenFakeWebSocket,
 )
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def _make_live_entry():
@@ -307,6 +308,7 @@ async def test_live_runtime_routes_only_websocket_prop_and_event_to_coordinator(
         hass=hass,
         client=AsyncMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228215: {

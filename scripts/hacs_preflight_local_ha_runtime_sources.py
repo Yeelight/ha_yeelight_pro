@@ -159,7 +159,7 @@ LOCAL_HA_RUNTIME_SOURCE_TOKENS = {
     "custom_components/yeelight_pro/projector/climate_helpers.py": {
         "AC_MODE_TO_HVAC": "documented Yeelight acm to HA HVAC mapping",
         "HVAC_TO_AC_MODE": "HA HVAC to documented Yeelight acm mapping",
-        "AC_FAN_LABELS": "documented Yeelight acf label mapping",
+        "HA_FAN_MODE_BY_ACF": "documented Yeelight acf to HA fan mode mapping",
         "climate_raw_mode_for_hvac": "climate mode write helper",
         "climate_raw_fan_for_mode": "climate fan speed write helper",
     },
@@ -276,7 +276,7 @@ LOCAL_HA_RUNTIME_SOURCE_TOKENS = {
         "is_event_style_device": "sensor event-input filter helper",
     },
     "custom_components/yeelight_pro/projector/sensor_metadata.py": {
-        "SENSOR_LABELS": "registry-backed sensor metadata labels",
+        "SENSOR_COMPONENT_IDS": "registry-backed sensor component ids",
         "registry_sensor_spec": "registry-backed sensor spec helper",
         "sensor_entity_category": "sensor entity category helper",
     },
@@ -325,7 +325,7 @@ LOCAL_HA_RUNTIME_SOURCE_TOKENS = {
     },
     "custom_components/yeelight_pro/converter/runtime_model_labels.py": {
         "capability_model_name": "runtime capability model label helper",
-        "开关控制器": "relay-switch capability-first model label",
+        "model_switch_controller": "relay-switch capability-first model key",
     },
     "custom_components/yeelight_pro/converter/runtime_registry_events.py": {
         "registry_component_for_identity": "runtime registry event identity matcher",

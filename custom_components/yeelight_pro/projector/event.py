@@ -12,6 +12,7 @@ from homeassistant.components.event import EventDeviceClass
 
 from ..const import DOMAIN
 from ..identity import payload_entity_unique_id_prefix
+from ..localization import Localizer
 from ..utils import to_bool
 from .common import load_instance as _load_instance
 from .common import load_product_model as _load_product_model
@@ -57,7 +58,9 @@ class HADeviceTriggerProjection:
     subtype: str
 
 
-def project_events(device_payload: Mapping[str, Any], *, domain: str) -> list[HAEventProjection]:
+def project_events(
+    device_payload: Mapping[str, Any], *, domain: str, localizer: Localizer
+) -> list[HAEventProjection]:
     """将 coordinator 设备数据投影为 Home Assistant event 实体列表."""
     instance = _load_instance(device_payload)
     product_model = _load_product_model(device_payload)
@@ -98,6 +101,7 @@ def project_events(device_payload: Mapping[str, Any], *, domain: str) -> list[HA
                     total=total,
                     product_model=product_model,
                     device_payload=device_payload,
+                    localizer=localizer,
                 ),
                 available=available and _component_available(
                     component_instance,
@@ -115,6 +119,7 @@ def project_events(device_payload: Mapping[str, Any], *, domain: str) -> list[HA
             product_model,
             instance,
             domain=domain,
+            localizer=localizer,
         ))
         if not projections:
             _log_event_payload_skip(
@@ -125,7 +130,9 @@ def project_events(device_payload: Mapping[str, Any], *, domain: str) -> list[HA
     return projections
 
 
-def project_device_triggers(device_payload: Mapping[str, Any]) -> list[HADeviceTriggerProjection]:
+def project_device_triggers(
+    device_payload: Mapping[str, Any], *, localizer: Localizer
+) -> list[HADeviceTriggerProjection]:
     """投影 event 类型设备支持的 Home Assistant device trigger 列表."""
     product_model = _load_product_model(device_payload)
     if product_model is None:
@@ -149,6 +156,7 @@ def project_device_triggers(device_payload: Mapping[str, Any]) -> list[HADeviceT
         product_model,
         _load_instance(device_payload),
         domain=DOMAIN,
+        localizer=localizer,
     ):
         for event_type in fallback.event_types:
             triggers.append(

@@ -1,0 +1,504 @@
+{
+  "about": "Chinese string constants allowed in runtime Python, by module and scope (the enclosing function or class, else the module-level name). Every other Chinese constant must move to the translation files. Reasons: 'matching' code parses or matches Chinese input from Yeelight; 'yeelight source' is Yeelight's own text, shown only on zh-Hans; 'log only' never reaches the UI; 'pending: display text' is display text still to move into the translation files. Entries with 'strings' allow only those exact strings; the others cover Yeelight catalog data tables.",
+  "entries": [
+    {
+      "module": "adapters/device_helpers.py",
+      "scope": "_property_access_allows_write",
+      "reason": "matching: reads Yeelight's Chinese access text (写 = writable)",
+      "strings": [
+        "写"
+      ]
+    },
+    {
+      "module": "area_service.py",
+      "scope": "_AREA_KEYWORDS",
+      "reason": "matching: finds a room word inside the user's own device name; the area it creates is that same word from the user's name",
+      "strings": [
+        "主卧",
+        "书房",
+        "卧室",
+        "卫生间",
+        "厨房",
+        "客厅",
+        "工作区",
+        "次卧",
+        "浴室",
+        "玄关",
+        "走廊",
+        "阳台",
+        "餐厅"
+      ]
+    },
+    {
+      "module": "capabilities/data.py",
+      "scope": "IOT_CATEGORY_SPECS",
+      "reason": "yeelight source: Yeelight IoT category names and descriptions from the Yeelight docs; the catalog registry matches them and zh-Hans text uses them"
+    },
+    {
+      "module": "capabilities/data.py",
+      "scope": "IOT_COMPONENT_SPECS",
+      "reason": "yeelight source: Yeelight IoT component names from the Yeelight docs; payload component names are matched against them"
+    },
+    {
+      "module": "capabilities/data.py",
+      "scope": "IOT_EVENT_SPECS",
+      "reason": "yeelight source: Yeelight IoT event names from the Yeelight docs; zh-Hans event text uses them"
+    },
+    {
+      "module": "capabilities/data.py",
+      "scope": "IOT_PROTOCOL_SPECS",
+      "reason": "yeelight source: Yeelight connection protocol names from the Yeelight docs"
+    },
+    {
+      "module": "capabilities/documented_catalog.py",
+      "scope": "DOCUMENTED_COMPONENT_SPECS",
+      "reason": "yeelight source: Yeelight component names from the Yeelight docs CSV"
+    },
+    {
+      "module": "capabilities/documented_catalog.py",
+      "scope": "DOCUMENTED_PROPERTY_SPECS",
+      "reason": "yeelight source: Yeelight property names and access text from the Yeelight docs CSV"
+    },
+    {
+      "module": "capabilities/filter.py",
+      "scope": "_LOW_CONFIDENCE_COMPONENT_TOKENS",
+      "reason": "matching: matches Yeelight component names that mark low-confidence capabilities",
+      "strings": [
+        "mesh屏",
+        "wifi屏",
+        "全景屏",
+        "声音",
+        "旋钮屏"
+      ]
+    },
+    {
+      "module": "capabilities/models.py",
+      "scope": "IoTPropertySpec.readable",
+      "reason": "matching: reads Yeelight's Chinese access text (读 = readable)",
+      "strings": [
+        "读"
+      ]
+    },
+    {
+      "module": "capabilities/models.py",
+      "scope": "IoTPropertySpec.writable",
+      "reason": "matching: reads Yeelight's Chinese access text (写 = writable)",
+      "strings": [
+        "写"
+      ]
+    },
+    {
+      "module": "capabilities/platform_candidate_projection.py",
+      "scope": "_raw_access",
+      "reason": "matching: reads Yeelight's Chinese access text",
+      "strings": [
+        "写",
+        "读"
+      ]
+    },
+    {
+      "module": "capabilities/product_catalog_data.py",
+      "scope": "IOT_MD_ONLY_COMPONENT_SPECS",
+      "reason": "yeelight source: Yeelight component names documented only in the Markdown docs"
+    },
+    {
+      "module": "capabilities/product_catalog_data.py",
+      "scope": "IOT_MD_ONLY_PRODUCT_SPECS",
+      "reason": "yeelight source: Yeelight official product names documented only in the Markdown docs; they back the zh-Hans model line"
+    },
+    {
+      "module": "capabilities/product_catalog_data.py",
+      "scope": "IOT_PRODUCT_SPECS",
+      "reason": "yeelight source: Yeelight official product names and component names from the product composition CSV; they back the zh-Hans model line"
+    },
+    {
+      "module": "capabilities/registry.py",
+      "scope": "YeelightIoTRegistry.protocol",
+      "reason": "matching: maps Yeelight's Chinese protocol names to protocol keys",
+      "strings": [
+        "dali协议",
+        "matter协议",
+        "mesh协议",
+        "thread协议",
+        "不连接",
+        "直连"
+      ]
+    },
+    {
+      "module": "capabilities/spec_correction_normalizers.py",
+      "scope": "access_text_has_write",
+      "reason": "matching: reads Yeelight's Chinese access text",
+      "strings": [
+        "写",
+        "读"
+      ]
+    },
+    {
+      "module": "capabilities/spec_correction_normalizers.py",
+      "scope": "access_text_is_read_only",
+      "reason": "matching: reads Yeelight's Chinese access text",
+      "strings": [
+        "读"
+      ]
+    },
+    {
+      "module": "capabilities/spec_correction_normalizers.py",
+      "scope": "normalize_property_type",
+      "reason": "matching: maps Yeelight's Chinese property type names to type keys",
+      "strings": [
+        "应用类",
+        "配置类"
+      ]
+    },
+    {
+      "module": "config_flow_helpers.py",
+      "scope": "async_validate_lan_connection",
+      "reason": "log only: exception message that reaches only logs; the config flow shows a translated error code and safe_error_summary keeps just the exception type",
+      "strings": [
+        "无法连接到局域网网关 "
+      ]
+    },
+    {
+      "module": "converter/openapi_properties.py",
+      "scope": "_access_allows_write",
+      "reason": "matching: reads Yeelight's Chinese access text",
+      "strings": [
+        "写"
+      ]
+    },
+    {
+      "module": "converter/openapi_properties.py",
+      "scope": "_access_is_read_only",
+      "reason": "matching: reads Yeelight's Chinese access text",
+      "strings": [
+        "读"
+      ]
+    },
+    {
+      "module": "converter/runtime_subdevices.py",
+      "scope": "_access_allows_write",
+      "reason": "matching: reads Yeelight's Chinese access text",
+      "strings": [
+        "写"
+      ]
+    },
+    {
+      "module": "converter/runtime_subdevices.py",
+      "scope": "_access_is_read_only",
+      "reason": "matching: reads Yeelight's Chinese access text",
+      "strings": [
+        "读"
+      ]
+    },
+    {
+      "module": "core/device_classification.py",
+      "scope": "GENERIC_MODEL_LABELS",
+      "reason": "matching: recognises generic model text from Yeelight and models stored by earlier versions, so a better model replaces it",
+      "strings": [
+        "yeelight pro 设备",
+        "yeelight_pro_设备",
+        "事件",
+        "二元传感器",
+        "传感器",
+        "开关",
+        "情景面板",
+        "控制",
+        "易来设备",
+        "智能设备",
+        "温控",
+        "温控设备",
+        "灯",
+        "灯具",
+        "窗帘",
+        "继电器开关",
+        "网关",
+        "设备",
+        "风扇"
+      ]
+    },
+    {
+      "module": "core/device_classification_categories.py",
+      "scope": "CATEGORY_ALIASES",
+      "reason": "matching: maps Yeelight's Chinese category names to category keys",
+      "strings": [
+        "二元传感器",
+        "人体传感器",
+        "人体感应传感器",
+        "传感器",
+        "光照传感器",
+        "开关",
+        "情景面板",
+        "接触式传感器",
+        "旋钮开关",
+        "温控",
+        "温控设备",
+        "灯",
+        "灯具",
+        "灯类",
+        "照度传感器",
+        "窗帘",
+        "继电器开关",
+        "网关",
+        "门磁传感器"
+      ]
+    },
+    {
+      "module": "core/device_structural_models.py",
+      "scope": "_DISPLAY_NAME_MODEL_KEYS",
+      "reason": "matching: maps screen words in Yeelight device names to model keys",
+      "strings": [
+        "全景屏",
+        "全面屏",
+        "旋钮屏",
+        "智慧屏"
+      ]
+    },
+    {
+      "module": "core/device_structural_models.py",
+      "scope": "_STRUCTURAL_COMPONENT_MODEL_KEYS",
+      "reason": "matching: maps Yeelight component names to model keys",
+      "strings": [
+        "HVAC网关",
+        "mesh屏组件",
+        "wifi屏组件",
+        "全景屏组件",
+        "地暖",
+        "新风",
+        "旋钮屏组件",
+        "智慧屏组件",
+        "梦幻帘",
+        "温控器组件",
+        "空调"
+      ]
+    },
+    {
+      "module": "core/device_structural_models.py",
+      "scope": "_WEAK_DISPLAY_MODEL_LABELS",
+      "reason": "matching: recognises weak model text from Yeelight and models stored by earlier versions",
+      "strings": [
+        "亮度灯",
+        "开关",
+        "开关控制器",
+        "开关灯",
+        "彩光灯",
+        "控制",
+        "易来设备",
+        "智能设备",
+        "灯具",
+        "继电器开关",
+        "色温灯",
+        "设备"
+      ]
+    },
+    {
+      "module": "device_channel_catalog.py",
+      "scope": "is_channel_component_name",
+      "reason": "matching: matches Yeelight channel component names",
+      "strings": [
+        "dali情景按键",
+        "开关",
+        "情景按键",
+        "无线开关通道"
+      ]
+    },
+    {
+      "module": "device_channel_catalog.py",
+      "scope": "is_input_channel_component_name",
+      "reason": "matching: matches Yeelight channel component names",
+      "strings": [
+        "dali情景按键",
+        "情景按键",
+        "无线开关通道"
+      ]
+    },
+    {
+      "module": "device_channel_catalog.py",
+      "scope": "is_switch_channel_component_name",
+      "reason": "matching: matches Yeelight channel component names",
+      "strings": [
+        "开关",
+        "无线开关通道"
+      ]
+    },
+    {
+      "module": "device_channel_generated_names.py",
+      "scope": "CHANNEL_NUMERAL_LABELS",
+      "reason": "matching: recognises channel names Yeelight generates, such as 一键",
+      "strings": [
+        "10键",
+        "11键",
+        "12键",
+        "1键",
+        "2键",
+        "3键",
+        "4键",
+        "5键",
+        "6键",
+        "7键",
+        "8键",
+        "9键",
+        "一键",
+        "七键",
+        "三键",
+        "九键",
+        "二键",
+        "五键",
+        "八键",
+        "六键",
+        "十一键",
+        "十二键",
+        "十键",
+        "四键"
+      ]
+    },
+    {
+      "module": "device_channel_generated_names.py",
+      "scope": "_indexed_generated_names",
+      "reason": "matching: recognises indexed channel names Yeelight generates",
+      "strings": [
+        "_键",
+        "按键",
+        "按键_",
+        "第",
+        "第_",
+        "键",
+        "键_"
+      ]
+    },
+    {
+      "module": "device_channel_generated_names.py",
+      "scope": "generated_channel_name_index",
+      "reason": "matching: reads the index from channel names Yeelight generates, such as 按键1",
+      "strings": [
+        "_键",
+        "按键",
+        "按键_",
+        "第",
+        "第_",
+        "键",
+        "键_"
+      ]
+    },
+    {
+      "module": "device_channel_generated_names.py",
+      "scope": "looks_like_generated_channel_name",
+      "reason": "matching: recognises channel names Yeelight generates",
+      "strings": [
+        "亮度灯",
+        "开关",
+        "开关灯",
+        "开关组件",
+        "情景按键",
+        "按键",
+        "无线开关通道",
+        "色温灯"
+      ]
+    },
+    {
+      "module": "device_channel_semantics.py",
+      "scope": "EVENT_INPUT_COMPONENT_KEYS",
+      "reason": "matching: matches Yeelight input component names",
+      "strings": [
+        "情景按键",
+        "旋钮开关",
+        "无线开关通道"
+      ]
+    },
+    {
+      "module": "device_channel_semantics.py",
+      "scope": "INPUT_IO_TYPES",
+      "reason": "matching: matches Yeelight's Chinese io type text",
+      "strings": [
+        "输入"
+      ]
+    },
+    {
+      "module": "device_channel_semantics.py",
+      "scope": "OUTPUT_COMPONENT_KEYS",
+      "reason": "matching: matches Yeelight output component names",
+      "strings": [
+        "开关"
+      ]
+    },
+    {
+      "module": "device_channel_semantics.py",
+      "scope": "OUTPUT_IO_TYPES",
+      "reason": "matching: matches Yeelight's Chinese io type text",
+      "strings": [
+        "输出"
+      ]
+    },
+    {
+      "module": "device_channels.py",
+      "scope": "_POSITIONAL_LABEL_KEYS",
+      "reason": "matching: maps Yeelight's positional key names (左键, 中键, 右键) to the translation keys English systems show instead",
+      "strings": [
+        "中键",
+        "右键",
+        "左键"
+      ]
+    },
+    {
+      "module": "projector/event_helpers.py",
+      "scope": "event_name",
+      "reason": "matching: strips Yeelight's 组件 (component) suffix from a component description",
+      "strings": [
+        "组件"
+      ]
+    },
+    {
+      "module": "projector/light_name_helpers.py",
+      "scope": "_friendly_component_name",
+      "reason": "matching: strips Yeelight's 组件 (component) suffix from a component name",
+      "strings": [
+        "组件"
+      ]
+    },
+    {
+      "module": "projector/property_control_common.py",
+      "scope": "_access_allows_write",
+      "reason": "matching: reads Yeelight's Chinese access text",
+      "strings": [
+        "写"
+      ]
+    },
+    {
+      "module": "projector/property_control_names.py",
+      "scope": "GENERIC_COMPONENT_LABELS",
+      "reason": "matching: recognises generic Yeelight component labels that are not shown",
+      "strings": [
+        "其他",
+        "其他组件",
+        "开关",
+        "组件",
+        "继电器开关",
+        "自定义",
+        "设备"
+      ]
+    },
+    {
+      "module": "projector/switch_helpers.py",
+      "scope": "RELAY_SWITCH_COMPONENT_KEYS",
+      "reason": "matching: matches Yeelight switch component names",
+      "strings": [
+        "开关"
+      ]
+    },
+    {
+      "module": "projector/switch_helpers.py",
+      "scope": "WIRELESS_SWITCH_CHANNEL_KEYS",
+      "reason": "matching: matches Yeelight channel component names",
+      "strings": [
+        "无线开关通道"
+      ]
+    },
+    {
+      "module": "push_transport_private_frames.py",
+      "scope": "private_status_reason_label",
+      "reason": "matching: matches the Chinese error message the private push server sends",
+      "strings": [
+        "无可订阅设备"
+      ]
+    }
+  ]
+}

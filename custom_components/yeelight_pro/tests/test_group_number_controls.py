@@ -13,6 +13,7 @@ from custom_components.yeelight_pro.number import (
     YeelightProGroupBrightness,
     YeelightProGroupColorTemp,
 )
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -53,7 +54,7 @@ async def test_group_color_temp_number_uses_iot_property_key(mock_coordinator) -
 @pytest.mark.asyncio
 async def test_group_number_entities_refresh_from_group_push(hass: HomeAssistant) -> None:
     """灯组亮度/色温 number 应随 WebSocket 灯组推送即时刷新."""
-    coordinator = YeelightProCoordinator(hass=hass, client=None, house_id=12345)
+    coordinator = YeelightProCoordinator(hass=hass, client=None, house_id=12345, localizer=CHINESE_LOCALIZER)
     coordinator.groups = [
         {"id": 8001, "name": "客厅灯组", "params": {"l": 20, "ct": 3000}},
     ]
@@ -104,7 +105,7 @@ def test_iter_number_entities_recognizes_group_id_aliases_and_tracks_name_and_av
     """number 平台应识别 groupId/group_id，且群组 number 动态读取名称并正确覆写 available."""
     from custom_components.yeelight_pro.number import _iter_number_entities
 
-    coordinator = YeelightProCoordinator(hass=hass, client=None, house_id=12345)
+    coordinator = YeelightProCoordinator(hass=hass, client=None, house_id=12345, localizer=CHINESE_LOCALIZER)
     coordinator.data = {}
     coordinator.groups = [
         {"groupId": "grp-camel", "name": "客厅灯组", "online": True, "params": {"l": 30, "ct": 3500}},

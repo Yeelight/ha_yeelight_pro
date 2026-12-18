@@ -14,6 +14,7 @@ from custom_components.yeelight_pro.light import YeelightProLight
 from custom_components.yeelight_pro.push_manager import PushManager
 
 from .push_manager_helpers import FakeTransport, base_health
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -25,6 +26,7 @@ async def test_push_manager_applies_business_prop_payload_immediately(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {
         228216: {
@@ -39,7 +41,7 @@ async def test_push_manager_applies_business_prop_payload_immediately(
             "params": {"p": True, "l": 20},
         }
     }
-    DevicePayloadBuilder().attach_canonical_models_if_available(
+    DevicePayloadBuilder(localizer=CHINESE_LOCALIZER).attach_canonical_models_if_available(
         coordinator.devices[228216]
     )
     coordinator.data = coordinator.devices

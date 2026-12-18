@@ -19,6 +19,7 @@ from .const import DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .dynamic_entities import async_track_dynamic_entities
+from .entity_english_id import EnglishEntityId, house_english_object_id
 from .entity_errors import raise_service_error
 from .house_metadata import house_device_info
 from .identity import entity_unique_id
@@ -56,7 +57,9 @@ def _iter_button_entities(coordinator: YeelightProCoordinator) -> list[ButtonEnt
     return buttons
 
 
-class YeelightProSceneButton(CoordinatorEntity[YeelightProCoordinator], ButtonEntity):
+class YeelightProSceneButton(
+    EnglishEntityId, CoordinatorEntity[YeelightProCoordinator], ButtonEntity
+):
     """Yeelight Pro 场景快速执行按钮."""
 
     _attr_has_entity_name = True
@@ -75,7 +78,9 @@ class YeelightProSceneButton(CoordinatorEntity[YeelightProCoordinator], ButtonEn
         if scene_id is None:
             raise ValueError("scene row missing id")
         self._scene_id = scene_id
-        self._fallback_name = scene_row_name(scene, self._scene_id)
+        self._fallback_name = scene_row_name(
+            scene, self._scene_id, localizer=coordinator.localizer
+        )
         self._attr_unique_id = entity_unique_id(coordinator, "scene", self._scene_id)
 
     @property
@@ -86,13 +91,22 @@ class YeelightProSceneButton(CoordinatorEntity[YeelightProCoordinator], ButtonEn
                 return item
         return None
 
+    def english_object_id(self, domain: str) -> str | None:
+        """Return the English object id this entity registers under the first time."""
+        scene = self._scene
+        if scene is None:
+            return None
+        english = self._coordinator.localizer.english
+        name = scene_row_name(scene, self._scene_id, localizer=english)
+        return house_english_object_id(self._coordinator, name, english=english)
+
     @property
     def name(self) -> str:
         """动态返回最新场景名称."""
         scene = self._scene
         if scene is None:
             return self._fallback_name
-        return scene_row_name(scene, self._scene_id)
+        return scene_row_name(scene, self._scene_id, localizer=self._coordinator.localizer)
 
     @property
     def available(self) -> bool:
@@ -107,7 +121,7 @@ class YeelightProSceneButton(CoordinatorEntity[YeelightProCoordinator], ButtonEn
     @property
     def device_info(self) -> DeviceInfo | None:
         """返回关联的家庭设备信息."""
-        return house_device_info(self._coordinator)
+        return house_device_info(self._coordinator, localizer=self._coordinator.localizer)
 
     async def async_press(self) -> None:
         """执行场景."""

@@ -7,6 +7,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from custom_components.yeelight_pro.entity_candidates import iter_device_entity_candidates
+from custom_components.yeelight_pro.localization import SIMPLIFIED_CHINESE
 from custom_components.yeelight_pro.utils import to_int, to_str
 from scripts.private_house_audit.coverage_model import DeviceCoverage
 from scripts.private_house_audit.inventory import property_inventory
@@ -23,6 +24,7 @@ from scripts.private_house_audit.projection import (
     unprojected_event_samples,
     unprojected_property_samples,
 )
+from scripts.shipped_localizer import shipped_localizer
 from scripts.private_house_audit.report_samples import (
     actual_row_role,
     candidate_role,
@@ -40,7 +42,11 @@ def _device_coverage(
     registry_entries: Mapping[str, Mapping[str, Any]],
 ) -> DeviceCoverage:
     """Return expected vs actual coverage for one source device."""
-    expected = list(iter_device_entity_candidates(payload, hide_unknown_entities=True))
+    expected = list(iter_device_entity_candidates(
+        payload,
+        localizer=shipped_localizer(SIMPLIFIED_CHINESE),
+        hide_unknown_entities=True,
+    ))
     expected_ids = {item.unique_id: item for item in expected}
     actual_rows = {
         unique_id: row

@@ -17,6 +17,7 @@ from custom_components.yeelight_pro.projector.sensor import project_sensors
 from custom_components.yeelight_pro.projector.switch import project_switches
 
 from .projection_helpers import DOMAIN, LifecycleCoordinator, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_scene_panel_projects_events_not_sensors() -> None:
@@ -35,14 +36,14 @@ def test_scene_panel_projects_events_not_sensors() -> None:
         ],
     )
 
-    events = project_events(device, domain=DOMAIN)
-    triggers = project_device_triggers(device)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    triggers = project_device_triggers(device, localizer=CHINESE_LOCALIZER)
 
     assert len(events) == 1
     assert events[0].event_types == ["click", "hold", "knob_spin"]
     assert [trigger.subtype for trigger in triggers] == ["click", "hold", "knob_spin"]
-    assert project_binary_sensors(device, domain=DOMAIN) == []
-    assert project_sensors(device, domain=DOMAIN) == []
+    assert project_binary_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_scene_panel_button_property_does_not_project_as_switch() -> None:
@@ -60,12 +61,12 @@ def test_scene_panel_button_property_does_not_project_as_switch() -> None:
         ],
     )
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(events) == 1
     assert events[0].name == "按键 1 事件"
     assert events[0].event_types == ["click", "hold"]
-    assert project_switches(device, domain=DOMAIN) == []
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_three_key_scene_panel_event_names_use_positions() -> None:
@@ -84,11 +85,11 @@ def test_three_key_scene_panel_event_names_use_positions() -> None:
     device["ha_device_instance"]["name"] = "玄关自定义名称"
     device["ha_device_instance"]["device_info"]["name"] = "玄关自定义名称"
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(events) == 1
     assert events[0].name == "中键事件"
-    assert project_switches(device, domain=DOMAIN) == []
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_user_name_does_not_mark_relay_switch_as_event_input() -> None:
@@ -104,10 +105,10 @@ def test_user_name_does_not_mark_relay_switch_as_event_input() -> None:
     device["name"] = "玄关情景面板"
     device["ha_device_instance"]["name"] = "玄关情景面板"
 
-    switches = project_switches(device, domain=DOMAIN)
+    switches = project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert [item.component_id for item in switches] == ["switch_1"]
-    assert project_events(device, domain=DOMAIN) == []
+    assert project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_user_name_does_not_project_sensor_as_event_input() -> None:
@@ -122,7 +123,7 @@ def test_user_name_does_not_project_sensor_as_event_input() -> None:
     device["name"] = "客厅旋钮情景面板"
     device["ha_device_instance"]["name"] = "客厅旋钮情景面板"
 
-    assert project_events(device, domain=DOMAIN) == []
+    assert project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_gateway_only_provides_topology_device_info() -> None:
@@ -136,13 +137,13 @@ def test_gateway_only_provides_topology_device_info() -> None:
     )
     device["is_gateway"] = True
     device["type"] = "gateway"
-    assert project_light(device, domain=DOMAIN) is None
-    assert project_switches(device, domain=DOMAIN) == []
-    assert project_cover(device, domain=DOMAIN) is None
-    assert project_climate(device, domain=DOMAIN) is None
-    assert project_binary_sensors(device, domain=DOMAIN) == []
-    assert project_sensors(device, domain=DOMAIN) == []
-    assert project_events(device, domain=DOMAIN) == []
+    assert project_light(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) is None
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_cover(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) is None
+    assert project_climate(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) is None
+    assert project_binary_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
     instance = HADeviceInstanceModel.from_dict(device["ha_device_instance"])
     device_info = project_device_info(instance)
     assert device_info is not None
@@ -164,12 +165,12 @@ def test_knob_switch_projects_event_only_and_not_sensors() -> None:
             {"event_id": 10, "name": "knob spin"},
         ],
     )
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     assert len(events) == 1
     assert events[0].event_types == ["knob_spin"]
-    assert project_binary_sensors(device, domain=DOMAIN) == []
-    assert project_sensors(device, domain=DOMAIN) == []
-    assert project_switches(device, domain=DOMAIN) == []
+    assert project_binary_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
+    assert project_switches(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
 
 def test_registry_knob_component_projects_event_without_user_name_guess() -> None:
@@ -187,7 +188,7 @@ def test_registry_knob_component_projects_event_without_user_name_guess() -> Non
     device["ha_product_model"]["product"]["model"] = "自定义输入设备"
     device["ha_product_model"]["product"]["category"] = "other"
 
-    events = project_events(device, domain=DOMAIN)
+    events = project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(events) == 1
     assert events[0].event_types == ["knob_spin"]

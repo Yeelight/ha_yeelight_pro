@@ -1,4 +1,8 @@
-"""Structural whole-device model labels for Yeelight runtime payloads."""
+"""Structural whole-device model keys for Yeelight runtime payloads.
+
+The tables below map Yeelight component ids, aliases and screen words (input
+that may be Chinese) to language-neutral ``model_*`` keys.
+"""
 
 from __future__ import annotations
 
@@ -8,68 +12,68 @@ from typing import Any
 from ..utils import to_str
 from .device_runtime_capabilities import normalize_iot_category
 
-_STRUCTURAL_COMPONENT_MODEL_LABELS = {
-    "air_conditioner": "空调控制器",
-    "air conditioner": "空调控制器",
-    "空调": "空调控制器",
-    "curtain": "窗帘",
-    "zebra_blinds": "窗帘",
-    "zebra blinds": "窗帘",
-    "梦幻帘": "窗帘",
-    "temp_control": "温控器",
-    "temp control": "温控器",
-    "温控器组件": "温控器",
-    "fresh_air": "新风控制器",
-    "fresh air": "新风控制器",
-    "新风": "新风控制器",
-    "floor_heating": "地暖控制器",
-    "floor heating": "地暖控制器",
-    "地暖": "地暖控制器",
-    "hvac_gateway": "HVAC网关",
-    "hvac gateway": "HVAC网关",
-    "HVAC网关": "HVAC网关",
-    "wifi_screen": "全面屏",
-    "wifi screen": "全面屏",
-    "wifi屏组件": "全面屏",
-    "mesh_screen": "全面屏",
-    "mesh screen": "全面屏",
-    "mesh屏组件": "全面屏",
-    "panorama_screen": "全景屏",
-    "panorama screen": "全景屏",
-    "全景屏组件": "全景屏",
-    "smart_screen": "智慧屏",
-    "smart screen": "智慧屏",
-    "智慧屏组件": "智慧屏",
-    "knob_screen": "旋钮屏",
-    "knob screen": "旋钮屏",
-    "旋钮屏组件": "旋钮屏",
+_STRUCTURAL_COMPONENT_MODEL_KEYS = {
+    "air_conditioner": "model_ac_controller",
+    "air conditioner": "model_ac_controller",
+    "空调": "model_ac_controller",
+    "curtain": "model_curtain",
+    "zebra_blinds": "model_curtain",
+    "zebra blinds": "model_curtain",
+    "梦幻帘": "model_curtain",
+    "temp_control": "model_thermostat",
+    "temp control": "model_thermostat",
+    "温控器组件": "model_thermostat",
+    "fresh_air": "model_fresh_air_controller",
+    "fresh air": "model_fresh_air_controller",
+    "新风": "model_fresh_air_controller",
+    "floor_heating": "model_floor_heating_controller",
+    "floor heating": "model_floor_heating_controller",
+    "地暖": "model_floor_heating_controller",
+    "hvac_gateway": "model_hvac_gateway",
+    "hvac gateway": "model_hvac_gateway",
+    "HVAC网关": "model_hvac_gateway",
+    "wifi_screen": "model_full_screen_panel",
+    "wifi screen": "model_full_screen_panel",
+    "wifi屏组件": "model_full_screen_panel",
+    "mesh_screen": "model_full_screen_panel",
+    "mesh screen": "model_full_screen_panel",
+    "mesh屏组件": "model_full_screen_panel",
+    "panorama_screen": "model_panoramic_screen",
+    "panorama screen": "model_panoramic_screen",
+    "全景屏组件": "model_panoramic_screen",
+    "smart_screen": "model_smart_screen",
+    "smart screen": "model_smart_screen",
+    "智慧屏组件": "model_smart_screen",
+    "knob_screen": "model_knob_screen",
+    "knob screen": "model_knob_screen",
+    "旋钮屏组件": "model_knob_screen",
 }
 
-_DISPLAY_COMPONENT_LABELS = {
-    "human_sensor": "人体传感器",
-    "human sensor": "人体传感器",
-    "human_detection_sensor": "人体传感器",
-    "human detection sensor": "人体传感器",
-    "human_illuminance_sensor": "人体传感器",
-    "human illuminance sensor": "人体传感器",
-    "light_sensor": "照度传感器",
-    "light sensor": "照度传感器",
-    "illuminance": "照度传感器",
-    "contact_sensor": "门磁传感器",
-    "contact sensor": "门磁传感器",
+_DISPLAY_COMPONENT_KEYS = {
+    "human_sensor": "model_motion_sensor",
+    "human sensor": "model_motion_sensor",
+    "human_detection_sensor": "model_motion_sensor",
+    "human detection sensor": "model_motion_sensor",
+    "human_illuminance_sensor": "model_motion_sensor",
+    "human illuminance sensor": "model_motion_sensor",
+    "light_sensor": "model_light_sensor",
+    "light sensor": "model_light_sensor",
+    "illuminance": "model_light_sensor",
+    "contact_sensor": "model_door_sensor",
+    "contact sensor": "model_door_sensor",
 }
 
 _STRUCTURAL_COMPONENT_IDS = {
-    19: "空调控制器",
-    42: "新风控制器",
-    43: "地暖控制器",
-    55: "HVAC网关",
-    56: "全面屏",
-    57: "全面屏",
-    61: "旋钮屏",
-    62: "全景屏",
-    63: "温控器",
-    75: "智慧屏",
+    19: "model_ac_controller",
+    42: "model_fresh_air_controller",
+    43: "model_floor_heating_controller",
+    55: "model_hvac_gateway",
+    56: "model_full_screen_panel",
+    57: "model_full_screen_panel",
+    61: "model_knob_screen",
+    62: "model_panoramic_screen",
+    63: "model_thermostat",
+    75: "model_smart_screen",
 }
 
 _COMPOSITE_CONTROL_CATEGORIES = {
@@ -80,22 +84,31 @@ _COMPOSITE_CONTROL_CATEGORIES = {
     "knob_switch",
 }
 
-_DISPLAY_NAME_MODEL_LABELS = (
-    ("旋钮屏", "旋钮屏"),
-    ("全景屏", "全景屏"),
-    ("智慧屏", "智慧屏"),
-    ("全面屏", "全面屏"),
-    ("knob screen", "旋钮屏"),
-    ("panorama screen", "全景屏"),
-    ("smart screen", "智慧屏"),
-    ("wifi screen", "全面屏"),
-    ("mesh screen", "全面屏"),
+_DISPLAY_NAME_MODEL_KEYS = (
+    ("旋钮屏", "model_knob_screen"),
+    ("全景屏", "model_panoramic_screen"),
+    ("智慧屏", "model_smart_screen"),
+    ("全面屏", "model_full_screen_panel"),
+    ("knob screen", "model_knob_screen"),
+    ("panorama screen", "model_panoramic_screen"),
+    ("smart screen", "model_smart_screen"),
+    ("wifi screen", "model_full_screen_panel"),
+    ("mesh screen", "model_full_screen_panel"),
 )
 
 _DISPLAY_NAME_KEYS = ("name", "deviceName", "device_name", "n")
 
+# Chinese entries match Yeelight input and models stored by earlier versions.
 _WEAK_DISPLAY_MODEL_LABELS = {
     "",
+    "model_on_off_light",
+    "model_switch_controller",
+    "model_dimmable_light",
+    "model_color_temperature_light",
+    "model_color_light",
+    "model_light",
+    "model_relay_switch",
+    "model_yeelight_device",
     "light",
     "relay_switch",
     "switch",
@@ -115,19 +128,19 @@ _WEAK_DISPLAY_MODEL_LABELS = {
 
 
 def structural_model_label(payload: Mapping[str, Any]) -> str | None:
-    """Return a whole-device model label when component structure proves it."""
+    """Return a whole-device model key when component structure proves it."""
     return _structural_component_model_label(payload) or _composite_component_model_label(
         payload
     )
 
 
 def structural_component_label(component: Mapping[str, Any]) -> str | None:
-    """Return a user-facing label for documented structural components."""
+    """Return the model key of a documented structural component."""
     return _structural_component_label(component) or _display_component_label(component)
 
 
 def display_structural_model_label(payload: Mapping[str, Any]) -> str | None:
-    """Return a registry-display-only structure label from official screen words."""
+    """Return a structure model key, also from official screen words in the name."""
     return structural_model_label(payload) or _name_structural_model_label(payload)
 
 
@@ -177,10 +190,10 @@ def _structural_component_label(component: Mapping[str, Any]) -> str | None:
         if not text:
             continue
         normalized = text.strip().lower().replace("-", "_")
-        label = _STRUCTURAL_COMPONENT_MODEL_LABELS.get(normalized)
+        label = _STRUCTURAL_COMPONENT_MODEL_KEYS.get(normalized)
         if label is not None:
             return label
-        label = _STRUCTURAL_COMPONENT_MODEL_LABELS.get(text.strip())
+        label = _STRUCTURAL_COMPONENT_MODEL_KEYS.get(text.strip())
         if label is not None:
             return label
     return None
@@ -204,10 +217,10 @@ def _display_component_label(component: Mapping[str, Any]) -> str | None:
         if not text:
             continue
         normalized = text.strip().lower().replace("-", "_")
-        label = _DISPLAY_COMPONENT_LABELS.get(normalized)
+        label = _DISPLAY_COMPONENT_KEYS.get(normalized)
         if label is not None:
             return label
-        label = _DISPLAY_COMPONENT_LABELS.get(text.strip())
+        label = _DISPLAY_COMPONENT_KEYS.get(text.strip())
         if label is not None:
             return label
     return None
@@ -221,7 +234,7 @@ def _composite_component_model_label(payload: Mapping[str, Any]) -> str | None:
         if category and category not in {"other", "gateway"}
     }
     if "relay_switch" in categories and categories & _COMPOSITE_CONTROL_CATEGORIES:
-        return "复合控制器"
+        return "model_combo_controller"
     return None
 
 
@@ -231,7 +244,7 @@ def _name_structural_model_label(payload: Mapping[str, Any]) -> str | None:
         if not text:
             continue
         normalized = text.casefold()
-        for marker, label in _DISPLAY_NAME_MODEL_LABELS:
+        for marker, label in _DISPLAY_NAME_MODEL_KEYS:
             if marker.casefold() in normalized:
                 return label
     return None

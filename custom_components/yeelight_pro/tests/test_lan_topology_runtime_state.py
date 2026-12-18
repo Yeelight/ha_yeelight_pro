@@ -20,6 +20,7 @@ from custom_components.yeelight_pro.const import (
     CONNECTION_MODE_LAN,
 )
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
+from .localization_helpers import CHINESE_LOCALIZER
 
 _TOPOLOGY: dict[str, Any] = {
     "id": 1,
@@ -60,6 +61,7 @@ def _lan_only_coordinator(hass: HomeAssistant) -> YeelightProCoordinator:
             CONF_LAN_GATEWAY_IP: "127.0.0.1",
             CONF_LAN_GATEWAY_PORT: 65443,
         },
+        localizer=CHINESE_LOCALIZER,
     )
 
 

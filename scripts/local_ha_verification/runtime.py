@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+import json
+from pathlib import Path
 import subprocess
 from urllib.error import HTTPError, URLError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 from .constants import BAD_LOG_MARKERS, YEELIGHT_LOG_MARKERS
 from .report import VerificationReport
@@ -47,6 +50,50 @@ def verify_ha_url(url: str, report: VerificationReport) -> None:
         report.fact(f"HA URL reachable: {url} ({code})")
     else:
         report.fail(f"HA URL returned unexpected status: {code}")
+
+
+def read_runtime_states(
+    url: str,
+    token_file: Path,
+    report: VerificationReport,
+) -> dict[str, bool] | None:
+    """Return each entity ID HA has a state for, mapped to whether HA restored it.
+
+    HA gives a registry entry that no integration created this run a
+    placeholder state with the ``restored`` attribute. Only the running HA
+    knows this, so it is read from the states API with an access token.
+    """
+    try:
+        token = token_file.expanduser().read_text(encoding="utf-8").strip()
+    except OSError as err:
+        report.fail(f"HA token file could not be read: {type(err).__name__}")
+        return None
+    request = Request(
+        f"{url.rstrip('/')}/api/states",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    try:
+        with urlopen(request, timeout=10) as response:
+            states = json.load(response)
+    except HTTPError as err:
+        report.fail(f"HA states could not be read: HTTP {err.code}")
+        return None
+    except (OSError, URLError, ValueError) as err:
+        report.fail(f"HA states could not be read: {type(err).__name__}")
+        return None
+    if not isinstance(states, list):
+        report.fail("HA states could not be read: unexpected response")
+        return None
+    restored_by_entity_id = {
+        state["entity_id"]: bool(attributes.get("restored"))
+        for state in states
+        if isinstance(state, Mapping)
+        and isinstance(state.get("entity_id"), str)
+        and isinstance(attributes := state.get("attributes"), Mapping)
+    }
+    restored = sum(restored_by_entity_id.values())
+    report.fact(f"HA states read: {len(restored_by_entity_id)}, restored placeholders: {restored}")
+    return restored_by_entity_id
 
 
 def verify_logs(container: str, report: VerificationReport, *, tail: int) -> None:

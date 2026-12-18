@@ -11,6 +11,7 @@ from custom_components.yeelight_pro.converter.product import (
 from custom_components.yeelight_pro.projector.sensor import project_sensors
 
 from .projection_helpers import DOMAIN
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_sensor_projection_uses_schema_scaled_runtime_state() -> None:
@@ -76,7 +77,7 @@ def test_sensor_projection_uses_schema_scaled_runtime_state() -> None:
         "ha_product_model": product.to_dict(),
     }
 
-    projections = project_sensors(device, domain=DOMAIN)
+    projections = project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
     by_component = {projection.component_id: projection for projection in projections}
 
     assert by_component["current_power"].native_value == 120

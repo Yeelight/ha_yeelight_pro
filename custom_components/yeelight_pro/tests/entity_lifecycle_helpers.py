@@ -7,6 +7,9 @@ from types import SimpleNamespace
 import pytest
 
 from custom_components.yeelight_pro import entity_lifecycle
+from custom_components.yeelight_pro.localization import Localizer
+
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 class FakeEntityRegistry:
@@ -61,9 +64,11 @@ def lifecycle_coordinator(
     data: dict[int, dict[str, object]] | None = None,
     scenes: list[dict[str, str]] | None = None,
     options: dict[str, object] | None = None,
+    localizer: Localizer = CHINESE_LOCALIZER,
 ) -> SimpleNamespace:
     """Build the coordinator shape required by entity lifecycle helpers."""
     return SimpleNamespace(
+        localizer=localizer,
         data=data or {},
         scenes=scenes or [],
         groups=[],

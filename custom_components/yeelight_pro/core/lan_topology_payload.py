@@ -8,6 +8,7 @@ from typing import Any, Mapping
 from ..capabilities.platform_contract import platform_candidates_for_payload
 from ..capabilities.registry import product_model_from_catalog
 from ..converter.runtime_catalog_events import catalog_event_names
+from ..localization import Localizer
 from ..utils import to_bool, to_int, to_str
 from .device_payload import (
     DevicePayloadBuilder,
@@ -63,7 +64,7 @@ def build_lan_topology_payloads(
         if node_id is None or to_int(node.get("nt")) != NODE_TYPE_DEVICE:
             continue
 
-        payload = _device_payload_from_node(node)
+        payload = _device_payload_from_node(node, localizer=builder.localizer)
         normalized = builder.normalize(payload, {})
         normalized["id"] = node_id
         normalized["device_id"] = node_id
@@ -90,19 +91,24 @@ def _refresh_lan_classification_metadata(payload: dict[str, Any]) -> None:
         payload.pop("ha_platform_candidates", None)
 
 
-def _device_payload_from_node(node: Mapping[str, Any]) -> dict[str, Any]:
+def _device_payload_from_node(
+    node: Mapping[str, Any],
+    *,
+    localizer: Localizer,
+) -> dict[str, Any]:
     """将单个 LAN Mesh 子设备节点转换为接近 OpenAPI 的载荷。"""
     node_id = to_int(node.get("id"))
     lan_type = to_int(node.get("type"))
     spec = LAN_TYPE_SPECS.get(lan_type or -1, {})
     category = to_str(spec.get("category")) or "other"
-    model = to_str(spec.get("model")) or "易来设备"
+    model = to_str(spec.get("model")) or "model_yeelight_device"
+    model_text = localizer.text(model)
     params = _params_for_node(node, spec, lan_type=lan_type)
 
     payload: dict[str, Any] = {
         "id": node_id,
         "device_id": node_id,
-        "name": to_str(node.get("n")) or (f"{model} {node_id}" if node_id else model),
+        "name": to_str(node.get("n")) or (f"{model_text} {node_id}" if node_id else model_text),
         "type": category,
         "category": category,
         "iot_category": category,

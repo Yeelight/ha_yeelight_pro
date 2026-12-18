@@ -205,7 +205,8 @@ def _expected_config_entry_title(entry: Mapping[str, Any]) -> str | None:
         private_domain = data.get("private_domain")
         if not _has_value(private_domain) or not _has_value(house_id):
             return None
-        return f"Yeelight Pro Private ({private_domain} · {_house_title_label(data)})"
+        parts = [part for part in (str(private_domain), _house_title_label(data)) if part]
+        return f"Yeelight Pro Private ({' · '.join(parts)})"
     if connection_mode == CONNECTION_MODE_LAN:
         lan_host = data.get("lan_gateway_ip") or data.get("local_gateway_host")
         lan_port = data.get("lan_gateway_port") or data.get("local_gateway_port") or 65443
@@ -216,11 +217,11 @@ def _expected_config_entry_title(entry: Mapping[str, Any]) -> str | None:
 
 
 def _house_title_label(data: Mapping[str, Any]) -> str:
-    """Return stored friendly house name, never a raw house id."""
+    """Return the stored friendly house name as written, never a raw house id."""
     house_name = data.get("house_name")
     if _has_value(house_name) and not _is_house_placeholder_name(house_name):
         return str(house_name).strip()
-    return "易来家庭"
+    return ""
 
 
 def _has_house_placeholder_name(entry: Mapping[str, Any]) -> bool:

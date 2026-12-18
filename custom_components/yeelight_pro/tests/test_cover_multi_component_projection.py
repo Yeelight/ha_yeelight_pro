@@ -6,6 +6,7 @@ from custom_components.yeelight_pro.entity_candidates import iter_device_entity_
 from custom_components.yeelight_pro.projector.cover import project_covers
 
 from .projection_helpers import projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def multi_curtain_payload() -> dict:
@@ -68,7 +69,7 @@ def test_multi_curtain_components_create_cover_candidates() -> None:
     """候选层必须保留每个窗帘组件，供 registry cleanup 正确对账."""
     candidates = [
         item
-        for item in iter_device_entity_candidates(multi_curtain_payload())
+        for item in iter_device_entity_candidates(multi_curtain_payload(), localizer=CHINESE_LOCALIZER)
         if item.platform == "cover"
     ]
 
@@ -86,7 +87,7 @@ def test_multi_curtain_projection_reads_component_scoped_state_keys() -> None:
     for component in payload["ha_device_instance"]["components"]:
         component["state"] = {}
 
-    projections = project_covers(payload, domain="yeelight_pro")
+    projections = project_covers(payload, domain="yeelight_pro", localizer=CHINESE_LOCALIZER)
 
     assert [(item.component_id, item.current_cover_position) for item in projections] == [
         ("curtain_1", 10),
@@ -111,7 +112,7 @@ def test_zebra_blind_schema_exposes_tilt_without_current_state() -> None:
         "2-tp": 40,
     }
 
-    projections = project_covers(payload, domain="yeelight_pro")
+    projections = project_covers(payload, domain="yeelight_pro", localizer=CHINESE_LOCALIZER)
 
     assert [item.current_cover_tilt_position for item in projections] == [None, None]
     assert [item.target_tilt_position_key for item in projections] == ["1-tra", "2-tra"]

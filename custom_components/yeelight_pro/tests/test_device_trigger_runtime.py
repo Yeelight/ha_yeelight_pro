@@ -28,6 +28,7 @@ from .device_trigger_helpers import (
     register_scoped_event_device,
     register_switch_event_device,
 )
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -192,6 +193,7 @@ async def test_device_trigger_isolates_multiple_entries_with_same_device_id(
         house_id=0,
         entry_data={"connection_mode": "lan", "lan_gateway_ip": "192.168.1.10"},
         entry_id="entry-a",
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator_a.devices = {228215: event_device_payload()}
     coordinator_a.data = coordinator_a.devices

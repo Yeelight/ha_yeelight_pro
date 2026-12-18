@@ -13,6 +13,7 @@ from typing import Any, Mapping
 from homeassistant.components.fan import FanEntityFeature
 
 from ..identity import payload_entity_unique_id_prefix
+from ..localization import Localizer
 from ..utils import to_bool
 from .common import (
     NumericRange,
@@ -71,11 +72,13 @@ class HAFanProjection:
     icon: str | None = None
 
 
-def project_fans(device_payload: Mapping[str, Any], *, domain: str) -> list[HAFanProjection]:
+def project_fans(
+    device_payload: Mapping[str, Any], *, domain: str, localizer: Localizer
+) -> list[HAFanProjection]:
     """将协调器设备载荷投影为 Home Assistant 新风视图。"""
     instance = _load_instance(device_payload)
     if instance is None:
-        projection = _project_raw_fresh_air(device_payload, domain=domain)
+        projection = _project_raw_fresh_air(device_payload, domain=domain, localizer=localizer)
         return [projection] if projection is not None else []
 
     product_model = _load_product_model(device_payload)
@@ -141,7 +144,7 @@ def project_fans(device_payload: Mapping[str, Any], *, domain: str) -> list[HAFa
             HAFanProjection(
                 component_id=component.component_id,
                 unique_id=f"{unique_id_prefix}_{instance.device_id}_{component.component_id}",
-                name=_project_fan_name(component),
+                name=_project_fan_name(component, localizer=localizer),
                 available=schema_backed_component_available(
                     payload_available(device_payload, instance),
                     component,
@@ -169,7 +172,7 @@ def project_fans(device_payload: Mapping[str, Any], *, domain: str) -> list[HAFa
 
 
 def _project_raw_fresh_air(
-    device_payload: Mapping[str, Any], *, domain: str
+    device_payload: Mapping[str, Any], *, domain: str, localizer: Localizer
 ) -> HAFanProjection | None:
     """无 schema 时仅按易来新风 vmcp/vmcf 投影 fan。"""
     params = _params(device_payload)
@@ -192,7 +195,7 @@ def _project_raw_fresh_air(
     return HAFanProjection(
         component_id="fresh_air",
         unique_id=f"{unique_id_prefix}_{device_id}_fresh_air",
-        name="新风",
+        name=localizer.text("entity_fresh_air"),
         available=to_bool(device_payload.get("online"), default=True),
         is_on=_is_on(params, "vmcp" if "vmcp" in params else None, speed_key, None),
         percentage=_project_percentage(params, speed_key, speed_range),

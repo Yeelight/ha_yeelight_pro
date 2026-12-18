@@ -20,6 +20,7 @@ from custom_components.yeelight_pro.const import (
     CONNECTION_MODE_LAN,
 )
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
+from .localization_helpers import CHINESE_LOCALIZER
 
 _TOPOLOGY: dict[str, Any] = {
     "id": 1,
@@ -96,6 +97,7 @@ async def _synced_coordinator(
             CONF_LAN_GATEWAY_IP: "127.0.0.1",
             CONF_LAN_GATEWAY_PORT: 65443,
         },
+        localizer=CHINESE_LOCALIZER,
     )
     await coordinator.async_handle_lan_payload(_TOPOLOGY)
     await coordinator.async_handle_lan_payload(_FULL_SYNC)
@@ -234,7 +236,7 @@ async def test_first_empty_topology_is_still_applied(
     hass: HomeAssistant,
 ) -> None:
     """首个拓扑即使为空也要应用，这样拓扑监听方能看到第一次快照。"""
-    coordinator = YeelightProCoordinator(hass=hass, client=None, house_id=0)
+    coordinator = YeelightProCoordinator(hass=hass, client=None, house_id=0, localizer=CHINESE_LOCALIZER)
     listener = MagicMock()
     remove_listener = coordinator.async_add_listener(listener)
 
@@ -267,7 +269,7 @@ async def test_cloud_push_that_repeats_current_state_wakes_no_listener(
     hass: HomeAssistant,
 ) -> None:
     """云端推送重复当前状态时不唤醒实体，真正变化时仍唤醒该设备的实体。"""
-    coordinator = YeelightProCoordinator(hass=hass, client=MagicMock(), house_id=12345)
+    coordinator = YeelightProCoordinator(hass=hass, client=MagicMock(), house_id=12345, localizer=CHINESE_LOCALIZER)
     coordinator.devices = {
         228218: {
             "id": 228218,

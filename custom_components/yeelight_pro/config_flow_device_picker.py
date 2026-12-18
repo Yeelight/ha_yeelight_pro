@@ -18,8 +18,9 @@ from .const import (
 )
 from .core.client import YeelightProClient
 from .core.device_classification import is_generic_model_label
-from .device_display import device_name_label, device_type_label
+from .device_display import device_name_label, device_type_label, render_model
 from .device_filter import canonical_device_import_filter
+from .localization import Localizer, async_load_localizer
 from .utils import to_str
 
 NO_DEVICE_SELECTED_SENTINEL = "__yeelight_pro_no_device_selected__"
@@ -33,7 +34,11 @@ class DevicePickerChoice:
     label: str
 
 
-def device_choices(devices: Sequence[Mapping[str, Any]]) -> tuple[DevicePickerChoice, ...]:
+def device_choices(
+    devices: Sequence[Mapping[str, Any]],
+    *,
+    localizer: Localizer,
+) -> tuple[DevicePickerChoice, ...]:
     """Return stable, user-readable choices from Open API device rows."""
     choices: dict[str, DevicePickerChoice] = {}
     for device in devices:
@@ -42,7 +47,7 @@ def device_choices(devices: Sequence[Mapping[str, Any]]) -> tuple[DevicePickerCh
             continue
         choices[device_id] = DevicePickerChoice(
             device_id=device_id,
-            label=_device_label(device, device_id),
+            label=_device_label(device, device_id, localizer),
         )
     return tuple(sorted(choices.values(), key=lambda item: (item.label, item.device_id)))
 
@@ -141,7 +146,10 @@ async def async_load_device_choices(
         client_id=client_id,
         session=async_get_clientsession(hass),
     )
-    return device_choices(await client.get_devices(house_id))
+    return device_choices(
+        await client.get_devices(house_id),
+        localizer=await async_load_localizer(hass),
+    )
 
 
 def selected_device_ids_from_input(
@@ -176,21 +184,27 @@ def _device_id(device: Mapping[str, Any]) -> str | None:
     return None
 
 
-def _device_label(device: Mapping[str, Any], device_id: str) -> str:
+def _device_label(
+    device: Mapping[str, Any],
+    device_id: str,
+    localizer: Localizer,
+) -> str:
     """Return a readable label without storing raw device payloads."""
     name = device_name_label(device, device_id)
-    device_type = _picker_device_type_label(device)
+    device_type = _picker_device_type_label(device, localizer)
     room = _room_label(device)
     details = " / ".join(item for item in (device_type, room) if item)
     return f"{name} ({details})" if details else name
 
 
-def _picker_device_type_label(device: Mapping[str, Any]) -> str | None:
+def _picker_device_type_label(device: Mapping[str, Any], localizer: Localizer) -> str | None:
     """Return picker-only type text; it must not feed platform projection."""
-    explicit = _specific_text(device, ("productName", "product_name", "modelName", "model_name"))
-    if explicit is not None:
-        return explicit
-    return _product_catalog_label(device) or device_type_label(device)
+    choice = (
+        _specific_text(device, ("productName", "product_name", "modelName", "model_name"))
+        or _product_catalog_label(device)
+        or device_type_label(device)
+    )
+    return render_model(choice, device, localizer=localizer)
 
 
 def _room_label(device: Mapping[str, Any]) -> str | None:

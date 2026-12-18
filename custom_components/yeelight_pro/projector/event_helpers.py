@@ -15,8 +15,14 @@ from ..event_identity import (
     is_safety_event_device,
 )
 from ..identity import payload_entity_unique_id_prefix
-from ..utils import matches_category, to_bool, to_category, to_str
-from .common import component_index, humanize_component_id, schema_backed_component_available
+from ..localization import Localizer
+from ..utils import matches_category, to_bool, to_category
+from .common import (
+    component_index,
+    humanize_component_id,
+    schema_backed_component_available,
+    yeelight_component_name,
+)
 from .device import project_payload_device_info
 from .event_identity_helpers import (
     category_key as _category_key,
@@ -67,10 +73,11 @@ def event_name(
     total: int,
     product_model: HAProductModel,
     device_payload: Mapping[str, Any] | None = None,
+    localizer: Localizer,
 ) -> str | None:
     """生成 event 实体名称。"""
     if component.component_id == SAFETY_EVENT_COMPONENT_ID:
-        return "报警事件"
+        return localizer.text("event_alarm")
 
     if _event_input_category(component, product_model):
         index = component_index(component.component_id)
@@ -78,16 +85,17 @@ def event_name(
             index=index,
             component=component,
             device_payload=device_payload,
+            localizer=localizer,
         )
         if channel is not None:
-            return _channel_event_name(channel)
+            return _channel_event_name(channel, localizer=localizer)
     if total <= 1:
         return None
 
-    desc = to_str(component.desc)
+    desc = yeelight_component_name(component, localizer=localizer, fields=("desc",))
     if desc:
         return desc.removesuffix("组件")
-    return humanize_component_id(component.component_id)
+    return humanize_component_id(component.component_id, localizer=localizer)
 
 
 def event_device_class(
@@ -147,29 +155,13 @@ def component_available(
     )
 
 
-def event_fallback_projection(
-    device_payload: Mapping[str, Any],
-    product_model: HAProductModel,
-    instance: Any,
-    *,
-    domain: str,
-) -> Any | None:
-    """为缺少 schema events 的已知事件输入设备生成保守 event 投影。"""
-    projections = event_fallback_projections(
-        device_payload,
-        product_model,
-        instance,
-        domain=domain,
-    )
-    return projections[0] if projections else None
-
-
 def event_fallback_projections(
     device_payload: Mapping[str, Any],
     product_model: HAProductModel,
     instance: Any,
     *,
     domain: str,
+    localizer: Localizer,
 ) -> list[Any]:
     """为缺少 schema events 的已知事件输入设备生成保守 event 投影列表。"""
     fallback_event_types = _fallback_event_types(device_payload, product_model)
@@ -201,6 +193,7 @@ def event_fallback_projections(
                     component_id,
                     device_payload,
                     product_model,
+                    localizer=localizer,
                 ),
                 available=available,
                 event_types=list(fallback_event_types),
@@ -352,26 +345,37 @@ def _fallback_event_name(
     component_id: str,
     device_payload: Mapping[str, Any],
     product_model: HAProductModel,
+    *,
+    localizer: Localizer,
 ) -> str:
-    """Return readable fallback event names instead of the generic 事件."""
+    """Return readable fallback event names instead of a bare event label."""
     index = component_index(component_id)
-    channel = channel_name_label(index=index, device_payload=device_payload)
+    channel = channel_name_label(
+        index=index, device_payload=device_payload, localizer=localizer
+    )
     category = _fallback_event_input_category(device_payload, product_model)
     if component_id == SAFETY_EVENT_COMPONENT_ID:
-        return "报警事件"
+        return localizer.text("event_alarm")
     if category == "knob_switch":
-        return _channel_event_name(channel, suffix="旋钮事件") if channel else "旋钮事件"
+        if channel:
+            return _channel_event_name(channel, localizer=localizer, kind="knob")
+        return localizer.text("event_knob")
     if channel:
-        return _channel_event_name(channel)
+        return _channel_event_name(channel, localizer=localizer)
     if category == "scene_panel":
-        return "面板事件"
-    return "设备事件"
+        return localizer.text("event_panel")
+    return localizer.text("event_device")
 
 
-def _channel_event_name(channel: str, *, suffix: str = "事件") -> str:
-    """Return readable event names without gluing numeric labels to suffixes."""
-    separator = " " if any(char.isdecimal() for char in channel) else ""
-    return f"{channel}{separator}{suffix}"
+def _channel_event_name(channel: str, *, localizer: Localizer, kind: str = "") -> str:
+    """Return a channel's event name.
+
+    A channel label with a number keeps a space before the event word.
+    """
+    key = "_".join(part for part in ("event_channel", kind) if part)
+    if any(char.isdecimal() for char in channel):
+        key = f"{key}_numbered"
+    return localizer.text(key, channel=channel)
 
 
 def _log_event_component_skip(

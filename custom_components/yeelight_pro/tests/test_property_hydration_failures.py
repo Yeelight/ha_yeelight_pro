@@ -12,6 +12,7 @@ from custom_components.yeelight_pro.core.property_hydration import (
     async_hydrate_device_properties,
 )
 from custom_components.yeelight_pro.entity_candidates import iter_device_entity_candidates
+from .localization_helpers import CHINESE_LOCALIZER
 
 @pytest.mark.asyncio
 async def test_hydration_ignores_conflicting_light_schema_for_sensor_runtime() -> None:
@@ -89,7 +90,7 @@ async def test_hydration_plain_failures_keep_original_rows() -> None:
 
 def test_broad_light_temperature_sensor_name_without_properties_is_device_only() -> None:
     """属性读取失败时不能凭设备名或粗 light 生成实体。"""
-    data, _gateways = DevicePayloadBuilder().build_runtime_payloads(
+    data, _gateways = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER).build_runtime_payloads(
         devices=[
             {
                 "id": 311930425,
@@ -109,7 +110,7 @@ def test_broad_light_temperature_sensor_name_without_properties_is_device_only()
     assert "ha_platform_candidates" not in device
     assert [
         (item.platform, item.component_id)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     ] == []
 
 
@@ -152,7 +153,7 @@ async def test_hydration_keeps_successful_property_groups_when_one_group_fails()
             },
         ],
     )
-    data, _gateways = DevicePayloadBuilder().build_runtime_payloads(
+    data, _gateways = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER).build_runtime_payloads(
         devices=devices,
         gateways=[],
         product_schemas={},
@@ -164,7 +165,7 @@ async def test_hydration_keeps_successful_property_groups_when_one_group_fails()
     assert data[311930425]["iot_category"] == "light"
     assert {
         (item.platform, item.component_id)
-        for item in iter_device_entity_candidates(data[311930423])
+        for item in iter_device_entity_candidates(data[311930423], localizer=CHINESE_LOCALIZER)
     } == {
         ("binary_sensor", "door"),
         ("binary_sensor", "tamper"),
@@ -173,5 +174,5 @@ async def test_hydration_keeps_successful_property_groups_when_one_group_fails()
     }
     assert [
         (item.platform, item.component_id)
-        for item in iter_device_entity_candidates(data[311930425])
+        for item in iter_device_entity_candidates(data[311930425], localizer=CHINESE_LOCALIZER)
     ] == []

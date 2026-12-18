@@ -11,7 +11,6 @@ from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -19,11 +18,13 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
-from .device_select import iter_device_select_entities
+from .device_select import EMPTY_OPTION, iter_device_select_entities
 from .dynamic_entities import async_track_dynamic_entities
-from .entity_errors import raise_service_error
+from .entity_english_id import EnglishEntityId, house_english_object_id
+from .entity_errors import raise_service_error, translated_error
 from .house_metadata import house_device_info
 from .identity import entity_unique_id
+from .localization import Localizer, entity_name_key
 from .scene_helpers import scene_row_id, scene_row_name
 
 _LOGGER = logging.getLogger(__name__)
@@ -32,12 +33,6 @@ _LOGGER = logging.getLogger(__name__)
 ICON_ROOM = "mdi:floor-plan"
 ICON_GROUP = "mdi:lightbulb-group"
 ICON_SCENE = "mdi:palette"
-
-# 空选项占位
-EMPTY_OPTION = "无可用选项"
-ERROR_UNKNOWN_ROOM_OPTION = "未知房间选项"
-ERROR_UNKNOWN_GROUP_OPTION = "未知灯组选项"
-ERROR_UNKNOWN_SCENE_OPTION = "未知场景选项"
 
 
 async def async_setup_entry(
@@ -90,7 +85,9 @@ def _extract_options(
     return options, name_to_id
 
 
-def _extract_scene_options(items: list[dict[str, Any]]) -> tuple[list[str], dict[str, str]]:
+def _extract_scene_options(
+    items: list[dict[str, Any]], *, localizer: Localizer
+) -> tuple[list[str], dict[str, str]]:
     """从场景 API 数据中提取选项，兼容 id/sceneId 字段."""
     name_to_id: dict[str, str] = {}
     options: list[str] = []
@@ -98,13 +95,25 @@ def _extract_scene_options(items: list[dict[str, Any]]) -> tuple[list[str], dict
         item_id = scene_row_id(item)
         if item_id is None:
             continue
-        name = scene_row_name(item, item_id)
+        name = scene_row_name(item, item_id, localizer=localizer)
         options.append(name)
         name_to_id[name] = item_id
     return options, name_to_id
 
 
-class YeelightProRoomSelect(CoordinatorEntity[YeelightProCoordinator], SelectEntity):
+class _HouseSelect(EnglishEntityId, CoordinatorEntity[YeelightProCoordinator], SelectEntity):
+    """House-level selector named by its translation key."""
+
+    def english_object_id(self, domain: str) -> str | None:
+        """Return the English object id this entity registers under the first time."""
+        english = self.coordinator.localizer.english
+        name = english.get(entity_name_key(domain, self.translation_key))
+        if name is None:
+            return None
+        return house_english_object_id(self.coordinator, name, english=english)
+
+
+class YeelightProRoomSelect(_HouseSelect):
     """Yeelight Pro 房间选择器."""
 
     _attr_has_entity_name = True
@@ -130,7 +139,7 @@ class YeelightProRoomSelect(CoordinatorEntity[YeelightProCoordinator], SelectEnt
     @property
     def device_info(self) -> DeviceInfo:
         """关联到家庭设备."""
-        return house_device_info(self.coordinator)
+        return house_device_info(self.coordinator, localizer=self.coordinator.localizer)
 
     @property
     def options(self) -> list[str]:
@@ -149,16 +158,16 @@ class YeelightProRoomSelect(CoordinatorEntity[YeelightProCoordinator], SelectEnt
     async def async_select_option(self, option: str) -> None:
         """选择房间."""
         if option == EMPTY_OPTION:
-            return
+            raise translated_error("select_no_options")
         _, name_to_id = _extract_options(self.coordinator.rooms)
         if option not in name_to_id:
-            raise HomeAssistantError(ERROR_UNKNOWN_ROOM_OPTION)
+            raise translated_error("select_unknown_room_option")
         self._selected = option
         self.async_write_ha_state()
         _LOGGER.debug("已选择房间: %s (ID: %s)", option, name_to_id[option])
 
 
-class YeelightProGroupSelect(CoordinatorEntity[YeelightProCoordinator], SelectEntity):
+class YeelightProGroupSelect(_HouseSelect):
     """Yeelight Pro 灯组选择器."""
 
     _attr_has_entity_name = True
@@ -184,7 +193,7 @@ class YeelightProGroupSelect(CoordinatorEntity[YeelightProCoordinator], SelectEn
     @property
     def device_info(self) -> DeviceInfo:
         """关联到家庭设备."""
-        return house_device_info(self.coordinator)
+        return house_device_info(self.coordinator, localizer=self.coordinator.localizer)
 
     @property
     def options(self) -> list[str]:
@@ -203,16 +212,16 @@ class YeelightProGroupSelect(CoordinatorEntity[YeelightProCoordinator], SelectEn
     async def async_select_option(self, option: str) -> None:
         """选择灯组."""
         if option == EMPTY_OPTION:
-            return
+            raise translated_error("select_no_options")
         _, name_to_id = _extract_options(self.coordinator.groups)
         if option not in name_to_id:
-            raise HomeAssistantError(ERROR_UNKNOWN_GROUP_OPTION)
+            raise translated_error("select_unknown_group_option")
         self._selected = option
         self.async_write_ha_state()
         _LOGGER.debug("已选择灯组: %s (ID: %s)", option, name_to_id[option])
 
 
-class YeelightProSceneSelect(CoordinatorEntity[YeelightProCoordinator], SelectEntity):
+class YeelightProSceneSelect(_HouseSelect):
     """Yeelight Pro 场景选择器."""
 
     _attr_has_entity_name = True
@@ -233,18 +242,22 @@ class YeelightProSceneSelect(CoordinatorEntity[YeelightProCoordinator], SelectEn
     @property
     def device_info(self) -> DeviceInfo:
         """关联到家庭设备."""
-        return house_device_info(self.coordinator)
+        return house_device_info(self.coordinator, localizer=self.coordinator.localizer)
 
     @property
     def options(self) -> list[str]:
         """返回可选场景列表."""
-        options, _ = _extract_scene_options(self.coordinator.scenes)
+        options, _ = _extract_scene_options(
+            self.coordinator.scenes, localizer=self.coordinator.localizer
+        )
         return options if options else [EMPTY_OPTION]
 
     @property
     def current_option(self) -> str | None:
         """返回最后执行的场景."""
-        options, _ = _extract_scene_options(self.coordinator.scenes)
+        options, _ = _extract_scene_options(
+            self.coordinator.scenes, localizer=self.coordinator.localizer
+        )
         if not options or self._last_executed not in options:
             return None
         return self._last_executed
@@ -252,11 +265,13 @@ class YeelightProSceneSelect(CoordinatorEntity[YeelightProCoordinator], SelectEn
     async def async_select_option(self, option: str) -> None:
         """选择并执行场景."""
         if option == EMPTY_OPTION:
-            return
-        _, name_to_id = _extract_scene_options(self.coordinator.scenes)
+            raise translated_error("select_no_options")
+        _, name_to_id = _extract_scene_options(
+            self.coordinator.scenes, localizer=self.coordinator.localizer
+        )
         scene_id = name_to_id.get(option)
         if scene_id is None:
-            raise HomeAssistantError(ERROR_UNKNOWN_SCENE_OPTION)
+            raise translated_error("select_unknown_scene_option")
 
         try:
             await self.coordinator.async_execute_scene(scene_id)

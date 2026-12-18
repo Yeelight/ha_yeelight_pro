@@ -5,6 +5,7 @@ from custom_components.yeelight_pro.device_display import (
     channel_name_label,
     switch_channel_count_hint,
 )
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_wireless_switch_component_without_product_evidence_keeps_output_label() -> None:
@@ -17,6 +18,7 @@ def test_wireless_switch_component_without_product_evidence_keeps_output_label()
             "category": "relay_switch",
         },
         device_payload={"category": "relay_switch"},
+        localizer=CHINESE_LOCALIZER,
     ) == "按键 1"
     assert channel_name_label(
         index=4,
@@ -26,6 +28,7 @@ def test_wireless_switch_component_without_product_evidence_keeps_output_label()
             "category": "relay_switch",
         },
         device_payload={"category": "relay_switch"},
+        localizer=CHINESE_LOCALIZER,
     ) == "按键 4"
 
 
@@ -38,8 +41,8 @@ def test_product_catalog_wireless_switch_uses_key_labels_without_component() -> 
     }
 
     assert switch_channel_count_hint(payload) == 4
-    assert channel_name_label(index=1, device_payload=payload) == "按键 1"
-    assert channel_name_label(index=4, device_payload=payload) == "按键 4"
+    assert channel_name_label(index=1, device_payload=payload, localizer=CHINESE_LOCALIZER) == "按键 1"
+    assert channel_name_label(index=4, device_payload=payload, localizer=CHINESE_LOCALIZER) == "按键 4"
 
 
 def test_product_catalog_mixed_scene_switch_uses_key_labels_without_component() -> None:
@@ -51,8 +54,8 @@ def test_product_catalog_mixed_scene_switch_uses_key_labels_without_component() 
     }
 
     assert switch_channel_count_hint(payload) == 4
-    assert channel_name_label(index=1, device_payload=payload) == "按键 1"
-    assert channel_name_label(index=4, device_payload=payload) == "按键 4"
+    assert channel_name_label(index=1, device_payload=payload, localizer=CHINESE_LOCALIZER) == "按键 1"
+    assert channel_name_label(index=4, device_payload=payload, localizer=CHINESE_LOCALIZER) == "按键 4"
 
 
 def test_product_catalog_output_switch_still_uses_loop_labels() -> None:
@@ -64,5 +67,5 @@ def test_product_catalog_output_switch_still_uses_loop_labels() -> None:
     }
 
     assert switch_channel_count_hint(payload) == 2
-    assert channel_name_label(index=1, device_payload=payload) == "左键"
-    assert channel_name_label(index=2, device_payload=payload) == "右键"
+    assert channel_name_label(index=1, device_payload=payload, localizer=CHINESE_LOCALIZER) == "左键"
+    assert channel_name_label(index=2, device_payload=payload, localizer=CHINESE_LOCALIZER) == "右键"

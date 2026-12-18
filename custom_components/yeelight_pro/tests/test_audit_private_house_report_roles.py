@@ -8,6 +8,7 @@ from scripts.private_house_audit.io_helpers import entity_registry_by_unique_id
 from scripts.private_house_audit.report import build_report
 
 from .projection_helpers import projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_build_report_summarizes_user_visible_entity_roles() -> None:
@@ -30,7 +31,7 @@ def test_build_report_summarizes_user_visible_entity_roles() -> None:
     }
     diagnostic_unique_id = next(
         candidate.unique_id
-        for candidate in iter_device_entity_candidates(payload)
+        for candidate in iter_device_entity_candidates(payload, localizer=CHINESE_LOCALIZER)
         if candidate.entity_category == "diagnostic"
     )
     report = build_report(
@@ -148,7 +149,7 @@ def test_build_report_includes_redacted_stale_registry_samples() -> None:
     ]
     expected_unique_id = next(
         candidate.unique_id
-        for candidate in iter_device_entity_candidates(payload)
+        for candidate in iter_device_entity_candidates(payload, localizer=CHINESE_LOCALIZER)
         if candidate.component_id == "other_mpml_number"
     )
     stale_unique_id = expected_unique_id.removesuffix("_number") + "_switch"

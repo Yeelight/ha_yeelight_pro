@@ -23,6 +23,7 @@ from .entity_candidate_types import (
     EntityCandidateCoordinator,
     EntityKey,
 )
+from .localization import Localizer
 from .entity_category import (
     ENTITY_CATEGORY_CONFIG,
     ENTITY_CATEGORY_DIAGNOSTIC,
@@ -47,6 +48,8 @@ _LOGGER = logging.getLogger(__name__)
 
 def iter_entity_candidates(
     coordinator: EntityCandidateCoordinator,
+    *,
+    localizer: Localizer,
 ) -> Iterator[EntityCandidate]:
     """Yield all entity candidates for the current Yeelight topology."""
     hide_unknown_entities = bool(
@@ -59,6 +62,7 @@ def iter_entity_candidates(
             continue
         device_candidates = list(iter_device_entity_candidates(
             device_payload,
+            localizer=localizer,
             hide_unknown_entities=hide_unknown_entities,
         ))
         log_device_candidate_summary(_LOGGER, device_payload, device_candidates)
@@ -66,27 +70,29 @@ def iter_entity_candidates(
     yield from iter_topology_entity_candidates(
         coordinator,
         analytics_enabled=bool(getattr(coordinator, "analytics_enabled", False)),
+        localizer=localizer,
     )
 
 
 def iter_device_entity_candidates(
     device_payload: Mapping[str, Any],
     *,
+    localizer: Localizer,
     hide_unknown_entities: bool = DEFAULT_HIDE_UNKNOWN_ENTITIES,
 ) -> Iterator[EntityCandidate]:
     """Yield entity candidates projected from one runtime device payload."""
     device_id = _device_id(device_payload)
 
-    for light in project_lights(device_payload, domain=DOMAIN):
+    for light in project_lights(device_payload, domain=DOMAIN, localizer=localizer):
         yield _candidate("light", light.unique_id, "device", device_id, light)
 
-    for fan_projection in project_fans(device_payload, domain=DOMAIN):
+    for fan_projection in project_fans(device_payload, domain=DOMAIN, localizer=localizer):
         yield _candidate("fan", fan_projection.unique_id, "device", device_id, fan_projection)
 
-    for cover_projection in project_covers(device_payload, domain=DOMAIN):
+    for cover_projection in project_covers(device_payload, domain=DOMAIN, localizer=localizer):
         yield _candidate("cover", cover_projection.unique_id, "device", device_id, cover_projection)
 
-    for climate_projection in project_climates(device_payload, domain=DOMAIN):
+    for climate_projection in project_climates(device_payload, domain=DOMAIN, localizer=localizer):
         yield _candidate(
             "climate",
             climate_projection.unique_id,
@@ -95,7 +101,7 @@ def iter_device_entity_candidates(
             climate_projection,
         )
 
-    for switch_projection in project_switches(device_payload, domain=DOMAIN):
+    for switch_projection in project_switches(device_payload, domain=DOMAIN, localizer=localizer):
         yield _candidate(
             "switch",
             switch_projection.unique_id,
@@ -104,7 +110,7 @@ def iter_device_entity_candidates(
             switch_projection,
         )
 
-    for switch_control in project_switch_controls(device_payload, domain=DOMAIN):
+    for switch_control in project_switch_controls(device_payload, domain=DOMAIN, localizer=localizer):
         yield _candidate(
             "switch",
             switch_control.unique_id,
@@ -113,7 +119,7 @@ def iter_device_entity_candidates(
             switch_control,
         )
 
-    for number_projection in project_number_controls(device_payload, domain=DOMAIN):
+    for number_projection in project_number_controls(device_payload, domain=DOMAIN, localizer=localizer):
         yield _candidate(
             "number",
             number_projection.unique_id,
@@ -122,7 +128,7 @@ def iter_device_entity_candidates(
             number_projection,
         )
 
-    for select_projection in project_select_controls(device_payload, domain=DOMAIN):
+    for select_projection in project_select_controls(device_payload, domain=DOMAIN, localizer=localizer):
         yield _candidate(
             "select",
             select_projection.unique_id,
@@ -134,6 +140,7 @@ def iter_device_entity_candidates(
     for sensor_projection in project_sensors(
         device_payload,
         domain=DOMAIN,
+        localizer=localizer,
         hide_unknown_entities=hide_unknown_entities,
     ):
         yield _candidate(
@@ -144,7 +151,7 @@ def iter_device_entity_candidates(
             sensor_projection,
         )
 
-    for binary_sensor_projection in project_binary_sensors(device_payload, domain=DOMAIN):
+    for binary_sensor_projection in project_binary_sensors(device_payload, domain=DOMAIN, localizer=localizer):
         yield _candidate(
             "binary_sensor",
             binary_sensor_projection.unique_id,
@@ -153,7 +160,7 @@ def iter_device_entity_candidates(
             binary_sensor_projection,
         )
 
-    for event_projection in project_events(device_payload, domain=DOMAIN):
+    for event_projection in project_events(device_payload, domain=DOMAIN, localizer=localizer):
         yield _candidate(
             "event",
             event_projection.unique_id,
@@ -167,14 +174,22 @@ def collect_entity_candidate_keys(
     coordinator: EntityCandidateCoordinator,
 ) -> set[EntityKey]:
     """Return all active HA registry keys from projected candidates."""
-    return {candidate.key for candidate in iter_entity_candidates(coordinator)}
+    return {
+        candidate.key
+        for candidate in iter_entity_candidates(coordinator, localizer=coordinator.localizer)
+    }
 
 
 def collect_entity_candidates(
     coordinator: EntityCandidateCoordinator,
+    *,
+    localizer: Localizer,
 ) -> dict[EntityKey, EntityCandidate]:
     """Return active HA registry candidates keyed by domain and unique id."""
-    return {candidate.key: candidate for candidate in iter_entity_candidates(coordinator)}
+    return {
+        candidate.key: candidate
+        for candidate in iter_entity_candidates(coordinator, localizer=localizer)
+    }
 
 
 def _candidate(

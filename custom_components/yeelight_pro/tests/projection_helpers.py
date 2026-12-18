@@ -5,6 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
+from custom_components.yeelight_pro.localization import Localizer
+
+from .localization_helpers import CHINESE_LOCALIZER
+
 DOMAIN = "yeelight_pro"
 
 
@@ -22,6 +26,7 @@ class LifecycleCoordinator:
     analytics_enabled: bool = False
     analytics_data: object | None = None
     hide_unknown_entities: bool = True
+    localizer: Localizer = CHINESE_LOCALIZER
 
 
 def projection_payload(

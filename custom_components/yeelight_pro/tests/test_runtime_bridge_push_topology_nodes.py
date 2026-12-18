@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
 from custom_components.yeelight_pro.node_light import YeelightProNodeLight
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -20,6 +21,7 @@ async def test_push_update_resolves_loaded_group_id_alias(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.groups = [
         {
@@ -99,6 +101,7 @@ async def test_push_update_prefers_node_type_alias_over_colliding_id(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.rooms = [{"id": 999999, "name": "Collision Room", "params": {"p": True}}]
     coordinator.groups = [
@@ -166,6 +169,7 @@ async def test_push_updates_room_area_house_node_light_state(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.rooms = [{"id": 201, "name": "客厅", "params": {"p": True}}]
     coordinator.areas = [{"id": 301, "name": "一楼", "params": {"p": True}}]
@@ -272,6 +276,7 @@ async def test_push_unknown_update_summary_classifies_missing_node_type(
                 "mode": "or",
             }
         },
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.groups = [{"id": 401, "name": "灯组", "params": {"p": True}}]
     coordinator.data = {}
@@ -322,6 +327,7 @@ async def test_push_topology_update_routes_by_matching_relation_id(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     coordinator.devices = {}
     coordinator.data = {}

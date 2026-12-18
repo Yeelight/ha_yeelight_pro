@@ -3,10 +3,27 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
-from scripts.verify_local_ha import VerificationReport, verify_i18n_contracts
+import pytest
+
+from scripts.verify_local_ha import (
+    DEFAULT_ENTITY_COUNTS,
+    VerificationReport,
+    verify_i18n_contracts,
+    verify_storage,
+)
 
 from .i18n_helpers import translation_payload, write_installed_i18n
+from .storage_verifier_helpers import (
+    config_entry,
+    write_storage,
+    yeelight_devices,
+    yeelight_entities,
+)
+
+ENGLISH_SELECT_NAMES = ("Active room", "Active group", "Active scene")
+CHINESE_SELECT_NAMES = ("当前房间", "当前灯组", "当前场景")
 
 
 def test_verify_i18n_contracts_accepts_current_translation_boundary(
@@ -206,3 +223,139 @@ def test_verify_i18n_contracts_rejects_untranslated_repair_placeholder(
         "translation placeholders missing runtime keys" in failure
         for failure in report.failures
     )
+
+
+def _verify_house_storage(
+    config_dir: Path,
+    *,
+    language: str | None,
+    devices: list[dict[str, Any]] | None = None,
+    select_names: tuple[str, ...] | None = None,
+) -> VerificationReport:
+    """Run the storage verifier on a house saved by an HA with ``language``."""
+    if language is not None:
+        write_storage(config_dir, "core.config", {"language": language})
+    entities: list[dict[str, Any]] = list(yeelight_entities())
+    selects = [entity for entity in entities if entity["unique_id"].endswith(
+        ("_select_room", "_select_group", "_select_scene")
+    )]
+    for entity, name in zip(selects, select_names or ()):
+        entity["original_name"] = name
+    write_storage(config_dir, "core.config_entries", {"entries": [config_entry()]})
+    write_storage(config_dir, "core.device_registry", {"devices": devices or yeelight_devices()})
+    write_storage(config_dir, "core.entity_registry", {"entities": entities})
+    report = VerificationReport()
+    verify_storage(
+        config_dir,
+        report,
+        expected_config_entries=1,
+        expected_devices=2,
+        expected_entities=sum(DEFAULT_ENTITY_COUNTS.values()),
+        expected_entity_counts=DEFAULT_ENTITY_COUNTS,
+    )
+    return report
+
+
+def _failures_with(report: VerificationReport, text: str) -> list[str]:
+    return [failure for failure in report.failures if text in failure]
+
+
+@pytest.mark.parametrize(
+    ("language", "names", "accepted"),
+    [
+        ("en", ENGLISH_SELECT_NAMES, True),
+        ("de", ENGLISH_SELECT_NAMES, True),
+        ("en", CHINESE_SELECT_NAMES, False),
+        ("zh-Hans", CHINESE_SELECT_NAMES, True),
+        ("zh-Hans", ENGLISH_SELECT_NAMES, False),
+        (None, CHINESE_SELECT_NAMES, True),
+        (None, ENGLISH_SELECT_NAMES, True),
+    ],
+)
+def test_house_select_names_follow_the_system_language(
+    tmp_path: Path,
+    language: str | None,
+    names: tuple[str, ...],
+    accepted: bool,
+) -> None:
+    """House selectors are named in Chinese only on a zh-Hans system."""
+    report = _verify_house_storage(tmp_path, language=language, select_names=names)
+
+    assert bool(_failures_with(report, "house selector")) is not accepted
+
+
+@pytest.mark.parametrize(
+    ("language", "model", "failure"),
+    [
+        ("en", "Color light", None),
+        ("en", "Light", "generic model labels"),
+        ("en", "彩光灯", "in Chinese on an English system"),
+        ("en", "筒灯", "in Chinese on an English system"),
+        ("zh-Hans", "彩光灯", None),
+        ("zh-Hans", "筒灯", None),
+        ("zh-Hans", "灯具", "generic model labels"),
+        (None, "彩光灯", None),
+    ],
+)
+def test_device_models_follow_the_system_language(
+    tmp_path: Path,
+    language: str | None,
+    model: str,
+    failure: str | None,
+) -> None:
+    """Models are Chinese only on zh-Hans, and broad models fail in either language."""
+    devices = yeelight_devices()
+    for device in devices:
+        device["model"] = model
+
+    report = _verify_house_storage(tmp_path, language=language, devices=devices)
+
+    language_failures = [
+        text
+        for text in report.failures
+        if "generic model labels" in text or "in Chinese on an English system" in text
+    ]
+    assert language_failures == ([] if failure is None else _failures_with(report, failure))
+    assert bool(language_failures) is (failure is not None)
+
+
+@pytest.mark.parametrize(
+    ("language", "house_name", "house_model", "failures"),
+    [
+        ("en", "Yeelight home", "Yeelight Pro home", []),
+        ("en", "易来家庭", "Yeelight Pro home", ["house helper names"]),
+        ("en", "Yeelight home", "Yeelight Pro 家庭", ["in Chinese on an English system"]),
+        ("zh-Hans", "易来家庭", "Yeelight Pro 家庭", []),
+        ("zh-Hans", "Yeelight home", "Yeelight Pro 家庭", ["house helper names"]),
+        (None, "易来家庭", "Yeelight Pro 家庭", []),
+    ],
+)
+def test_house_helper_device_follows_the_system_language(
+    tmp_path: Path,
+    language: str | None,
+    house_name: str,
+    house_model: str,
+    failures: list[str],
+) -> None:
+    """The default house name and model are written in the system language."""
+    devices = [
+        *yeelight_devices(),
+        {
+            "id": "house-device",
+            "identifiers": [["yeelight_pro", "1"]],
+            "name": house_name,
+            "manufacturer": "Yeelight",
+            "model": house_model,
+        },
+    ]
+    for device in devices[:2]:
+        device["model"] = "Color light" if language != "zh-Hans" else "彩光灯"
+
+    report = _verify_house_storage(tmp_path, language=language, devices=devices)
+
+    found = [
+        marker
+        for marker in ("house helper names", "in Chinese on an English system")
+        if _failures_with(report, marker)
+    ]
+    assert found == failures

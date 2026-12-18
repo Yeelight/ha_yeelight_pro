@@ -12,6 +12,7 @@ from .core.coordinator import YeelightProCoordinator
 from .dynamic_entities import async_track_dynamic_entities
 from .entity_device_id import source_device_id
 from .entity_category import device_entity_enabled_by_default, ha_entity_category
+from .entity_english_id import DeviceEnglishEntityId
 from .identity import device_entity_unique_id
 from .projector.binary_sensor import (
     HABinarySensorProjection,
@@ -46,7 +47,7 @@ def _iter_binary_sensor_entities(
     binary_sensors: list[YeelightProBinarySensor] = []
     for device_key, device_data in coordinator.data.items():
         device_id = source_device_id(device_key, device_data)
-        projections = project_binary_sensors(device_data, domain=DOMAIN)
+        projections = project_binary_sensors(device_data, domain=DOMAIN, localizer=coordinator.localizer)
         for projection in projections:
             binary_sensors.append(
                 YeelightProBinarySensor(
@@ -66,7 +67,9 @@ BINARY_SENSOR_DEVICE_CLASS_MAP = {
 }
 
 
-class YeelightProBinarySensor(CoordinatorEntity[YeelightProCoordinator], BinarySensorEntity):
+class YeelightProBinarySensor(
+    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], BinarySensorEntity
+):
     """Representation of a Yeelight Pro Binary Sensor."""
 
     def __init__(
@@ -97,6 +100,7 @@ class YeelightProBinarySensor(CoordinatorEntity[YeelightProCoordinator], BinaryS
         projections = project_binary_sensors(
             device,
             domain=DOMAIN,
+            localizer=self.coordinator.localizer,
         )
         return next(
             (item for item in projections if item.component_id == self._component_id),

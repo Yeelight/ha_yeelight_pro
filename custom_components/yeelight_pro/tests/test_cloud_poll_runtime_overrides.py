@@ -15,6 +15,7 @@ from custom_components.yeelight_pro.core.runtime_state import (
 )
 
 from .coordinator_helpers import _client_with_payloads
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 class _Clock:
@@ -65,7 +66,7 @@ async def test_poll_shows_outside_change_after_ha_control(
 ) -> None:
     """Live updates off: HA turns the lamp on, a wall switch turns it off, the poll must show off."""
     client = _client_with_payloads(devices=[[_lamp(power=False)], [_lamp(power=False)]])
-    coordinator = YeelightProCoordinator(hass, client, house_id=1)
+    coordinator = YeelightProCoordinator(hass, client, house_id=1, localizer=CHINESE_LOCALIZER)
     await coordinator.async_refresh()
     await coordinator.async_control_device(1, {"p": True})
     assert _power(coordinator) is True
@@ -81,7 +82,7 @@ async def test_poll_shows_outside_change_after_ha_control(
 async def test_poll_corrects_missed_push(hass: HomeAssistant, clock: _Clock) -> None:
     """A push turned the lamp off; the push that turned it back on was missed; the poll must show on."""
     client = _client_with_payloads(devices=[[_lamp(power=True)], [_lamp(power=True)]])
-    coordinator = YeelightProCoordinator(hass, client, house_id=1)
+    coordinator = YeelightProCoordinator(hass, client, house_id=1, localizer=CHINESE_LOCALIZER)
     await coordinator.async_refresh()
     await _push_power(coordinator, False)
 
@@ -99,7 +100,7 @@ async def test_poll_within_grace_keeps_fresh_ha_control(
 ) -> None:
     """A poll that may predate the cloud catching up must not flip a just-sent command back."""
     client = _client_with_payloads(devices=[[_lamp(power=False)], [_lamp(power=False)]])
-    coordinator = YeelightProCoordinator(hass, client, house_id=1)
+    coordinator = YeelightProCoordinator(hass, client, house_id=1, localizer=CHINESE_LOCALIZER)
     await coordinator.async_refresh()
     await coordinator.async_control_device(1, {"p": True})
 
@@ -117,7 +118,7 @@ async def test_poll_keeps_pushed_property_the_cloud_does_not_return(
 ) -> None:
     """A pushed property the poll does not read has no fresher source, so it stays."""
     client = _client_with_payloads(devices=[[_lamp(power=True)], [_lamp(power=True)]])
-    coordinator = YeelightProCoordinator(hass, client, house_id=1)
+    coordinator = YeelightProCoordinator(hass, client, house_id=1, localizer=CHINESE_LOCALIZER)
     await coordinator.async_refresh()
     await coordinator.async_handle_push_payload(
         {"type": "prop", "nodes": [{"id": 1, "nt": 2, "params": {"ct": 4000}}]}
@@ -139,7 +140,7 @@ async def test_poll_keeps_push_that_arrives_while_the_poll_is_fetching(
 ) -> None:
     """The grace window counts from when the poll started, so a push during a slow fetch survives."""
     client = _client_with_payloads(devices=[[_lamp(power=False)]])
-    coordinator = YeelightProCoordinator(hass, client, house_id=1)
+    coordinator = YeelightProCoordinator(hass, client, house_id=1, localizer=CHINESE_LOCALIZER)
     await coordinator.async_refresh()
 
     async def _slow_fetch(_house_id: int) -> list[dict[str, Any]]:
@@ -162,7 +163,7 @@ async def test_poll_shows_device_back_online_after_pushed_offline(
 ) -> None:
     """A push marked the lamp offline; once settled, the poll's online state wins."""
     client = _client_with_payloads(devices=[[_lamp(power=True)], [_lamp(power=True)]])
-    coordinator = YeelightProCoordinator(hass, client, house_id=1)
+    coordinator = YeelightProCoordinator(hass, client, house_id=1, localizer=CHINESE_LOCALIZER)
     await coordinator.async_refresh()
     await coordinator.async_handle_push_payload(
         {"type": "prop", "nodes": [{"id": 1, "nt": 2, "params": {"o": False}}]}

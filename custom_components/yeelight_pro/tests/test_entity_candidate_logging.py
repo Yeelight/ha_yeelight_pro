@@ -8,6 +8,7 @@ from custom_components.yeelight_pro.entity_candidates import iter_entity_candida
 
 from .test_entity_candidates import _Coordinator, _light_payload
 from .test_entity_candidate_device_sections import _schema_rich_light_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_entity_candidate_logging_reports_projected_domain_summary(
@@ -23,7 +24,7 @@ def test_entity_candidate_logging_reports_projected_domain_summary(
         logging.DEBUG,
         logger="custom_components.yeelight_pro.entity_candidates",
     ):
-        candidates = list(iter_entity_candidates(coordinator))
+        candidates = list(iter_entity_candidates(coordinator, localizer=CHINESE_LOCALIZER))
 
     assert [(item.platform, item.available) for item in candidates] == [
         ("light", False)
@@ -59,7 +60,7 @@ def test_entity_candidate_logging_reports_filter_skip(caplog) -> None:
         logging.DEBUG,
         logger="custom_components.yeelight_pro.entity_candidates",
     ):
-        candidates = list(iter_entity_candidates(coordinator))
+        candidates = list(iter_entity_candidates(coordinator, localizer=CHINESE_LOCALIZER))
 
     assert candidates == []
     assert (
@@ -78,7 +79,7 @@ def test_entity_candidate_logging_reports_device_page_sections(caplog) -> None:
         logging.DEBUG,
         logger="custom_components.yeelight_pro.entity_candidates",
     ):
-        candidates = list(iter_entity_candidates(coordinator))
+        candidates = list(iter_entity_candidates(coordinator, localizer=CHINESE_LOCALIZER))
 
     assert candidates
     assert "device_id=rich-light-1" in caplog.text
@@ -110,7 +111,7 @@ def test_entity_candidate_logging_reports_no_candidate_evidence(caplog) -> None:
         logging.DEBUG,
         logger="custom_components.yeelight_pro.entity_candidates",
     ):
-        candidates = list(iter_entity_candidates(coordinator))
+        candidates = list(iter_entity_candidates(coordinator, localizer=CHINESE_LOCALIZER))
 
     assert candidates == []
     assert "reason=no_projected_candidates" in caplog.text

@@ -170,12 +170,9 @@ IOT_REGISTRY_CONTRACT_TEST_TOKENS: dict[str, dict[str, str]] = {
         ),
     },
     "test_iot_registry_property_labels.py": {
-        "IOT_PROPERTY_DESCRIPTIONS": "CSV property description registry",
-        "test_property_descriptions_match_iot_csv": (
-            "CSV property description parity coverage"
-        ),
-        "test_registry_uses_csv_descriptions_for_property_display_names": (
-            "CSV property display-name coverage"
+        "zh-Hans.json": "zh-Hans property label source",
+        "test_chinese_property_labels_match_iot_csv": (
+            "zh-Hans property label CSV parity coverage"
         ),
     },
     "test_iot_registry_integrity.py": {

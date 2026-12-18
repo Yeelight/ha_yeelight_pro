@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from homeassistant.components.select import SelectEntity
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -12,16 +11,15 @@ from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .entity_device_id import source_device_id
 from .entity_category import device_entity_enabled_by_default, ha_entity_category
-from .entity_errors import raise_service_error
+from .entity_english_id import DeviceEnglishEntityId
+from .entity_errors import raise_service_error, translated_error
 from .identity import device_entity_unique_id
 from .projector.property_controls import (
     HASelectControlProjection,
     project_select_controls,
 )
 
-EMPTY_OPTION = "无可用选项"
-ERROR_UNKNOWN_DEVICE_OPTION = "未知设备选项"
-ERROR_SELECT_PROJECTION_UNAVAILABLE = "无法解析 select 投影"
+EMPTY_OPTION = "no_options_available"
 
 
 def iter_device_select_entities(
@@ -31,7 +29,9 @@ def iter_device_select_entities(
     entities: list[YeelightProDeviceSelect] = []
     for device_key, device_data in coordinator.data.items():
         device_id = source_device_id(device_key, device_data)
-        for projection in project_select_controls(device_data, domain=DOMAIN):
+        for projection in project_select_controls(
+            device_data, domain=DOMAIN, localizer=coordinator.localizer
+        ):
             entities.append(
                 YeelightProDeviceSelect(
                     coordinator,
@@ -42,7 +42,9 @@ def iter_device_select_entities(
     return entities
 
 
-class YeelightProDeviceSelect(CoordinatorEntity[YeelightProCoordinator], SelectEntity):
+class YeelightProDeviceSelect(
+    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], SelectEntity
+):
     """设备级可写枚举属性选择器."""
 
     _attr_has_entity_name = True
@@ -64,6 +66,8 @@ class YeelightProDeviceSelect(CoordinatorEntity[YeelightProCoordinator], SelectE
             if projection is not None
             else device_entity_unique_id(coordinator, device_id, component_id)
         )
+        if projection is not None:
+            self._attr_translation_key = projection.translation_key
 
     @property
     def _projection(self) -> HASelectControlProjection | None:
@@ -73,7 +77,9 @@ class YeelightProDeviceSelect(CoordinatorEntity[YeelightProCoordinator], SelectE
         return next(
             (
                 item
-                for item in project_select_controls(device, domain=DOMAIN)
+                for item in project_select_controls(
+                    device, domain=DOMAIN, localizer=self.coordinator.localizer
+                )
                 if item.component_id == self._component_id
             ),
             None,
@@ -116,34 +122,34 @@ class YeelightProDeviceSelect(CoordinatorEntity[YeelightProCoordinator], SelectE
 
     @property
     def options(self) -> list[str]:
-        """返回可选枚举标签."""
+        """返回可选枚举选项."""
         projection = self._projection
         if projection is None:
             return [EMPTY_OPTION]
-        return [item.label for item in projection.options] or [EMPTY_OPTION]
+        return [item.option for item in projection.options] or [EMPTY_OPTION]
 
     @property
     def current_option(self) -> str | None:
-        """返回当前枚举标签."""
+        """返回当前枚举选项."""
         projection = self._projection
         if projection is None:
             return None
         for option in projection.options:
             if str(option.value) == str(projection.value):
-                return option.label
+                return option.option
         return None
 
     async def async_select_option(self, option: str) -> None:
         """设置设备级枚举属性."""
         if option == EMPTY_OPTION:
-            return
+            raise translated_error("select_no_options")
         projection = self._projection
         if projection is None:
-            raise HomeAssistantError(ERROR_SELECT_PROJECTION_UNAVAILABLE)
+            raise translated_error("select_projection_unavailable")
 
-        option_map = {item.label: item.value for item in projection.options}
+        option_map = {item.option: item.value for item in projection.options}
         if option not in option_map:
-            raise HomeAssistantError(ERROR_UNKNOWN_DEVICE_OPTION)
+            raise translated_error("select_unknown_device_option")
         try:
             await self.coordinator.async_control_device(
                 self._device_id,
@@ -154,6 +160,7 @@ class YeelightProDeviceSelect(CoordinatorEntity[YeelightProCoordinator], SelectE
 
 
 __all__ = [
+    "EMPTY_OPTION",
     "YeelightProDeviceSelect",
     "iter_device_select_entities",
 ]

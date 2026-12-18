@@ -6,6 +6,7 @@ from custom_components.yeelight_pro.entity_candidates import iter_device_entity_
 
 from .openapi_subdevice_helpers import build_openapi_device as _build_device
 from .openapi_subdevice_helpers import openapi_prop as _prop
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_openapi_subdevice_sensor_properties_create_sensor_entities() -> None:
@@ -32,7 +33,7 @@ def test_openapi_subdevice_sensor_properties_create_sensor_entities() -> None:
 
     candidates = {
         (item.platform, item.component_id)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     }
 
     assert candidates == {

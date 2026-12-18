@@ -13,6 +13,7 @@ from custom_components.yeelight_pro.identity import (
 )
 
 from .coordinator_helpers import _client_with_payloads, _lamp_schema
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -38,7 +39,7 @@ async def test_update_data_attaches_schema_aware_canonical_models(
         ],
         product_schemas={100: _lamp_schema()},
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     data = await coordinator._async_update_data()
     device = data[1]
@@ -90,7 +91,7 @@ async def test_runtime_overrides_update_schema_aware_canonical_state(
         ],
         product_schemas={100: _lamp_schema()},
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
     coordinator._runtime_state.store_update(
         1,
         {"p": True, "l": 80},
@@ -134,7 +135,7 @@ async def test_update_data_infers_device_info_when_product_schema_missing(
         product_schemas={},
         rooms=[{"id": "397", "name": "客厅"}],
     )
-    coordinator = YeelightProCoordinator(hass, client, house_id=12345)
+    coordinator = YeelightProCoordinator(hass, client, house_id=12345, localizer=CHINESE_LOCALIZER)
 
     data = await coordinator._async_update_data()
     device = data[304784333]

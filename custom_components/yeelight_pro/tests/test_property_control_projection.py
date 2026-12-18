@@ -9,6 +9,7 @@ from custom_components.yeelight_pro.projector.property_controls import (
 )
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def _property_control_payload() -> dict:
@@ -80,7 +81,7 @@ def _property_control_payload() -> dict:
 
 def test_writable_value_range_projects_device_number_control() -> None:
     """非主实体占用的可写 valueRange 属性应投影为设备级 number."""
-    projections = project_number_controls(_property_control_payload(), domain=DOMAIN)
+    projections = project_number_controls(_property_control_payload(), domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(projections) == 1
     projection = projections[0]
@@ -99,8 +100,8 @@ def test_indicator_switch_projects_device_switch_not_number() -> None:
     """li 是文档中的指示灯开关，不应被错误暴露为 0-100 number."""
     payload = _property_control_payload()
 
-    numbers = project_number_controls(payload, domain=DOMAIN)
-    switches = project_switch_controls(payload, domain=DOMAIN)
+    numbers = project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    switches = project_switch_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert {item.prop_id for item in numbers} == {"rg"}
     assert len(switches) == 1
@@ -126,7 +127,7 @@ def test_numeric_component_id_projects_friendly_control_name() -> None:
         "component_state_keys": {"1": {"rg": "1-rg", "tra": "1-tra"}}
     }
 
-    projection = project_number_controls(payload, domain=DOMAIN)[0]
+    projection = project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)[0]
 
     assert projection.component_id == "1_rg_number"
     assert projection.name == "按键 1 旋转档位"
@@ -164,7 +165,7 @@ def test_generic_light_component_label_is_not_prefixed_to_auxiliary_number() -> 
     ]
     payload["ha_device_instance"]["components"][0]["name"] = "light"
 
-    projections = project_number_controls(payload, domain=DOMAIN)
+    projections = project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(projections) == 1
     assert projections[0].component_id == "light_angle_number"
@@ -173,17 +174,18 @@ def test_generic_light_component_label_is_not_prefixed_to_auxiliary_number() -> 
 
 def test_writable_value_list_projects_device_select_control() -> None:
     """非主实体占用的可写 valueList 属性应投影为设备级 select."""
-    projections = project_select_controls(_property_control_payload(), domain=DOMAIN)
+    projections = project_select_controls(_property_control_payload(), domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(projections) == 1
     projection = projections[0]
     assert projection.unique_id == "yeelight_pro_curtain-1_curtain_1_rd_select"
     assert projection.component_id == "curtain_1_rd_select"
     assert projection.name == "窗帘 电机方向"
-    assert [(item.value, item.label) for item in projection.options] == [
-        ("0", "正向"),
-        ("1", "反向"),
+    assert [(item.option, item.value) for item in projection.options] == [
+        ("0", "0"),
+        ("1", "1"),
     ]
+    assert projection.translation_key == "property_rd"
     assert projection.value == "0"
     assert projection.control_key == "1-rd"
     assert projection.entity_category == "config"
@@ -199,14 +201,14 @@ def test_reverse_direction_uses_registry_options_when_schema_list_is_missing() -
     )
     rd_prop.pop("value_list")
 
-    projections = project_select_controls(payload, domain=DOMAIN)
+    projections = project_select_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert len(projections) == 1
     projection = projections[0]
     assert projection.component_id == "curtain_1_rd_select"
-    assert [(item.value, item.label) for item in projection.options] == [
-        ("0", "正向"),
-        ("1", "反向"),
+    assert [(item.option, item.value) for item in projection.options] == [
+        ("0", "0"),
+        ("1", "1"),
     ]
     assert projection.value == "0"
     assert projection.control_key == "1-rd"
@@ -219,8 +221,8 @@ def test_schema_backed_auxiliary_controls_remain_available_without_read_state() 
     component["state"] = {}
     payload["params"] = {}
 
-    numbers = project_number_controls(payload, domain=DOMAIN)
-    selects = project_select_controls(payload, domain=DOMAIN)
+    numbers = project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    selects = project_select_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert numbers[0].available is True
     assert numbers[0].value is None
@@ -236,8 +238,8 @@ def test_schema_backed_auxiliary_controls_ignore_empty_unavailable_component() -
     component["state"] = {}
     payload["params"] = {}
 
-    numbers = project_number_controls(payload, domain=DOMAIN)
-    selects = project_select_controls(payload, domain=DOMAIN)
+    numbers = project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    selects = project_select_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert numbers[0].available is True
     assert selects[0].available is True
@@ -253,8 +255,8 @@ def test_auxiliary_controls_are_unavailable_when_device_is_offline() -> None:
     component["state"] = {}
     payload["params"] = {}
 
-    numbers = project_number_controls(payload, domain=DOMAIN)
-    selects = project_select_controls(payload, domain=DOMAIN)
+    numbers = project_number_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    selects = project_select_controls(payload, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert numbers[0].available is False
     assert selects[0].available is False
@@ -262,8 +264,8 @@ def test_auxiliary_controls_are_unavailable_when_device_is_offline() -> None:
 
 def test_main_entity_properties_are_not_projected_as_duplicate_controls() -> None:
     """主实体已消费的 tp 等属性不能重复生成 number/select."""
-    numbers = project_number_controls(_property_control_payload(), domain=DOMAIN)
-    selects = project_select_controls(_property_control_payload(), domain=DOMAIN)
+    numbers = project_number_controls(_property_control_payload(), domain=DOMAIN, localizer=CHINESE_LOCALIZER)
+    selects = project_select_controls(_property_control_payload(), domain=DOMAIN, localizer=CHINESE_LOCALIZER)
 
     assert {item.prop_id for item in numbers} == {"rg"}
     assert {item.prop_id for item in selects} == {"rd"}

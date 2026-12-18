@@ -38,7 +38,8 @@ Pro 家庭、设备、网关、情景和运行时诊断。它通过同一个配�
 - 注册表清理服务：先 dry-run 返回 audit_id，二次确认后通过 Home Assistant entity registry 禁用 stale entities
 - `debug_mode` 控制的调试服务
 - 只读手动刷新服务，可立即刷新已加载 coordinator 并同步 Home Assistant 设备/实体注册表
-- 英文和简体中文翻译
+- 英文和简体中文文本跟随 Home Assistant 系统语言：系统语言为 `zh-Hans` 时，实体名称、设备型号、选项名称和提示信息显示简体中文，其他语言一律显示英文。在易来 APP 中设置的名称按原样显示
+- 新实体在任何系统语言下都使用英文 entity ID；升级时保留既有 entity ID
 
 ## 安装
 
@@ -208,6 +209,7 @@ python3 scripts/sync_local_ha_runtime.py --config-dir /path/to/homeassistant/con
 - 该集成不会把未支持或未知的可写能力泛化为普通 switch、select、number、text 或 button。
 - 未知标量属性只有在相关选项允许时，才可能成为保守的只读 sensor。
 - 设备导入过滤只作用于新的设备来源实体提交路径。
+- 集成文本跟随 Home Assistant 系统语言，而不是各用户的个人资料语言；只有 select 选项名称跟随个人资料语言。英文和简体中文以外的语言（包括繁体中文）显示英文。
 - 调试服务只有在启用 `debug_mode` 后才可用。
 - 受控生产探针需要显式确认 flag；没有确认 flag 时必须保持 fail-closed。
 

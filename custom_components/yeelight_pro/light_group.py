@@ -18,10 +18,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .core.group_rows import group_capability_keys, group_value_range
+from .entity_english_id import EnglishEntityId, house_english_object_id
 from .entity_errors import raise_service_error
 from .house_metadata import house_device_info
 from .identity import entity_unique_id
 from .light_control_helpers import transition_duration_ms
+from .localization import Localizer
 from .projector.light_helpers import (
     DEFAULT_MAX_COLOR_TEMP_KELVIN,
     DEFAULT_MIN_COLOR_TEMP_KELVIN,
@@ -34,7 +36,9 @@ except ImportError:  # pragma: no cover - 兼容旧版 HA
     from homeassistant.components.light import ATTR_COLOR_TEMP as ATTR_COLOR_TEMP_KELVIN
 
 
-class YeelightProGroupLight(CoordinatorEntity[YeelightProCoordinator], LightEntity):
+class YeelightProGroupLight(
+    EnglishEntityId, CoordinatorEntity[YeelightProCoordinator], LightEntity
+):
     """Yeelight Pro 灯组灯光实体。"""
 
     _attr_has_entity_name = True
@@ -64,18 +68,33 @@ class YeelightProGroupLight(CoordinatorEntity[YeelightProCoordinator], LightEnti
                 return group
         return None
 
+    def english_object_id(self, domain: str) -> str | None:
+        """Return the English object id this entity registers under the first time."""
+        english = self.coordinator.localizer.english
+        name = self._name_in(english)
+        if name is None:
+            return None
+        return house_english_object_id(self.coordinator, name, english=english)
+
     @property
     def name(self) -> str | None:
         """返回灯组名称。"""
+        return self._name_in(self.coordinator.localizer)
+
+    def _name_in(self, localizer: Localizer) -> str | None:
         group = self._group
         if group is None:
             return None
-        return str(group.get("name") or group.get("groupName") or f"灯组 {self._group_id}")
+        return str(
+            group.get("name")
+            or group.get("groupName")
+            or localizer.text("placeholder_group", id=self._group_id)
+        )
 
     @property
     def device_info(self) -> DeviceInfo:
         """返回关联的家庭设备信息。"""
-        return house_device_info(self.coordinator)
+        return house_device_info(self.coordinator, localizer=self.coordinator.localizer)
 
     @property
     def available(self) -> bool:

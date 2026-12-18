@@ -6,6 +6,7 @@ from custom_components.yeelight_pro.entity_candidates import iter_entity_candida
 from custom_components.yeelight_pro.identity import entry_identity_scope, scoped_entity_unique_id
 
 from .test_entity_candidates import _Coordinator
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_entity_candidates_project_cloud_scenes_as_buttons_only() -> None:
@@ -14,7 +15,7 @@ def test_entity_candidates_project_cloud_scenes_as_buttons_only() -> None:
         data={},
         scenes=[{"sceneId": "same_scene", "sceneName": "回家"}],
     )
-    candidates = list(iter_entity_candidates(coordinator))
+    candidates = list(iter_entity_candidates(coordinator, localizer=CHINESE_LOCALIZER))
 
     scene_uid = scoped_entity_unique_id(entry_identity_scope({}, 0), "scene", "same_scene")
     assert [(item.platform, item.unique_id) for item in candidates] == [
@@ -30,7 +31,7 @@ def test_entity_candidates_project_cloud_scenes_as_buttons_only() -> None:
 def test_entity_candidates_use_friendly_scene_fallback_name() -> None:
     """无名称的云端情景按钮也应使用中文情景 fallback，不暴露 raw platform."""
     coordinator = _Coordinator(data={}, scenes=[{"id": "scene_1"}])
-    candidates = list(iter_entity_candidates(coordinator))
+    candidates = list(iter_entity_candidates(coordinator, localizer=CHINESE_LOCALIZER))
 
     assert len(candidates) == 1
     assert candidates[0].platform == "button"

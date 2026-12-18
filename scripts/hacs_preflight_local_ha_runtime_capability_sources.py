@@ -20,7 +20,7 @@ LOCAL_HA_RUNTIME_CAPABILITY_SOURCE_TOKENS = {
     },
     "custom_components/yeelight_pro/capabilities/sensor_safety.py": {
         "safe_registry_sensor_property": "registry-backed safe sensor evidence helper",
-        "SENSITIVE_SENSOR_TOKENS": "sensor evidence sensitive-field guard",
+        "SENSITIVE_SENSOR_PROPS": "sensor evidence sensitive-property guard",
         "MAIN_ENTITY_SENSOR_EXCLUDED_PROPS": "main entity property exclusion guard",
     },
     "custom_components/yeelight_pro/capabilities/platform_contract_logging.py": {

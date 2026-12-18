@@ -20,6 +20,7 @@ from custom_components.yeelight_pro.event_support import (
     normalize_runtime_event_payload,
     runtime_event_to_bus_payload,
 )
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_normalize_runtime_event_payload_uses_supported_aliases() -> None:
@@ -91,6 +92,7 @@ async def test_coordinator_dispatches_runtime_event_to_ha_bus(
         hass=hass,
         client=MagicMock(),
         house_id=12345,
+        localizer=CHINESE_LOCALIZER,
     )
     events: list[dict] = []
     hass.bus.async_listen(DEVICE_EVENT_TYPE, lambda event: events.append(event.data))

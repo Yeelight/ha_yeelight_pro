@@ -14,6 +14,7 @@ from custom_components.yeelight_pro.converter.product import (
 )
 
 from .projection_helpers import DOMAIN, projection_payload
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def test_sensor_projection_logs_missing_property_evidence(caplog) -> None:
@@ -31,7 +32,7 @@ def test_sensor_projection_logs_missing_property_evidence(caplog) -> None:
         logging.DEBUG,
         logger="custom_components.yeelight_pro.projector.sensor",
     ):
-        assert project_sensors(device, domain=DOMAIN) == []
+        assert project_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
     assert "reason=missing_sensor_property_evidence" in caplog.text
     assert "device_id=sensor-empty-log" in caplog.text
@@ -53,7 +54,7 @@ def test_binary_sensor_projection_logs_event_style_block(caplog) -> None:
         logging.DEBUG,
         logger="custom_components.yeelight_pro.projector.binary_sensor",
     ):
-        assert project_binary_sensors(device, domain=DOMAIN) == []
+        assert project_binary_sensors(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
     assert "reason=event_style_component_owns_property" in caplog.text
     assert "prop_id=mv" in caplog.text
@@ -76,7 +77,7 @@ def test_event_projection_logs_unsupported_schema_events(caplog) -> None:
         logging.DEBUG,
         logger="custom_components.yeelight_pro.projector.event_helpers",
     ):
-        assert project_events(device, domain=DOMAIN) == []
+        assert project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
     assert "reason=missing_supported_event_evidence" in caplog.text
     assert "component_id=vendor_component" in caplog.text
@@ -99,7 +100,7 @@ def test_cover_projection_logs_missing_position_evidence(caplog) -> None:
         logging.DEBUG,
         logger="custom_components.yeelight_pro.projector.cover",
     ):
-        assert project_covers(device, domain=DOMAIN) == []
+        assert project_covers(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
     assert "reason=missing_cover_position_properties" in caplog.text
     assert "component_id=vendor_curtain_component" in caplog.text
@@ -122,7 +123,7 @@ def test_climate_projection_logs_missing_property_evidence(caplog) -> None:
         logging.DEBUG,
         logger="custom_components.yeelight_pro.projector.climate",
     ):
-        assert project_climates(device, domain=DOMAIN) == []
+        assert project_climates(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
     assert "reason=missing_climate_properties" in caplog.text
     assert "component_id=vendor_climate_component" in caplog.text
@@ -141,7 +142,7 @@ def test_event_projection_logs_missing_product_model(caplog) -> None:
         logging.DEBUG,
         logger="custom_components.yeelight_pro.projector.event",
     ):
-        assert project_events(device, domain=DOMAIN) == []
+        assert project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER) == []
 
     assert "reason=missing_product_model" in caplog.text
     assert "device_id=event-no-schema-log" in caplog.text

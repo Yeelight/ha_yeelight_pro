@@ -8,52 +8,73 @@ from typing import Any
 
 from homeassistant.helpers.device_registry import DeviceInfo
 
-from .const import CONF_HOUSE_NAME, DEFAULT_HOUSE_NAME, DOMAIN
+from .const import CONF_HOUSE_NAME, DOMAIN
 from .identity import coordinator_identity_scope, scoped_house_identifier
+from .localization import SUPPORTED_LANGUAGES, Localizer
 
 _HOUSE_PLACEHOLDER_RE = re.compile(
-    r"^(?:house|home|project|yeelight(?:\s+pro)?)\s+[\w:-]+$",
+    r"^(?:house|home|project|yeelight(?:\s+pro)?)\s+(?=[\w:-]*\d)[\w:-]+$",
     re.IGNORECASE,
 )
+_DEFAULT_HOUSE_KEY = "placeholder_default_home"
 
 
-def house_name_from_data(entry_data: Mapping[str, Any] | None) -> str:
-    """Return the friendly house name stored on a config entry."""
+def house_name_from_data(
+    entry_data: Mapping[str, Any] | None,
+    *,
+    localizer: Localizer,
+) -> str:
+    """Return the house name stored on a config entry, in the system language.
+
+    A stored default home name, written in either language by an earlier
+    setup, is the placeholder, so it shows in the system language.
+    """
     if isinstance(entry_data, Mapping):
         name = friendly_house_name(entry_data.get(CONF_HOUSE_NAME))
-        if name:
+        if name and not _is_default_house_name(name, localizer):
             return name
-    return DEFAULT_HOUSE_NAME
+    return localizer.text(_DEFAULT_HOUSE_KEY)
 
 
-def house_device_fields(coordinator: Any) -> dict[str, Any]:
+def house_device_fields(coordinator: Any, *, localizer: Localizer) -> dict[str, Any]:
     """Return the shared house device's identity and labels as a plain dict.
 
     Integration code reads these fields directly. Home Assistant's ``DeviceInfo``
     became a dataclass that can no longer be read like a dict, so only entities
     get the wrapped form from :func:`house_device_info`.
     """
-    house_id = _text(getattr(coordinator, "house_id", None)) or "0"
     base_name = _coordinator_house_name(coordinator) or house_name_from_data(
-        getattr(coordinator, "entry_data", None)
+        getattr(coordinator, "entry_data", None),
+        localizer=localizer,
     )
-    scope = coordinator_identity_scope(coordinator)
     return {
-        "identifiers": {(DOMAIN, scoped_house_identifier(scope, house_id))},
+        "identifiers": house_device_identifiers(coordinator),
         "manufacturer": "Yeelight",
-        "model": "Yeelight Pro 家庭",
+        "model": localizer.text("model_home"),
         "name": base_name,
     }
 
 
-def house_device_info(coordinator: Any) -> DeviceInfo:
+def house_device_identifiers(coordinator: Any) -> set[tuple[str, str]]:
+    """Return the shared house device's registry identifiers."""
+    house_id = _text(getattr(coordinator, "house_id", None)) or "0"
+    scope = coordinator_identity_scope(coordinator)
+    return {(DOMAIN, scoped_house_identifier(scope, house_id))}
+
+
+def house_device_info(coordinator: Any, *, localizer: Localizer) -> DeviceInfo:
     """返回家庭级辅助实体交给 HA 的 device_info。"""
-    return DeviceInfo(**house_device_fields(coordinator))
+    return DeviceInfo(**house_device_fields(coordinator, localizer=localizer))
 
 
-def house_name_from_choice(choices: Mapping[Any, str], house_id: Any) -> str:
+def house_name_from_choice(
+    choices: Mapping[Any, str],
+    house_id: Any,
+    *,
+    localizer: Localizer,
+) -> str:
     """Resolve a selected house id back to the friendly choice label."""
-    return friendly_house_name(choices.get(house_id)) or DEFAULT_HOUSE_NAME
+    return friendly_house_name(choices.get(house_id)) or localizer.text(_DEFAULT_HOUSE_KEY)
 
 
 def _coordinator_house_name(coordinator: Any) -> str | None:
@@ -83,6 +104,14 @@ def is_house_placeholder_name(value: Any) -> bool:
     return bool(_HOUSE_PLACEHOLDER_RE.match(text))
 
 
+def _is_default_house_name(name: str, localizer: Localizer) -> bool:
+    """Return whether ``name`` is the default home name in a supported language."""
+    return any(
+        localizer.in_language(language).get(_DEFAULT_HOUSE_KEY) == name
+        for language in SUPPORTED_LANGUAGES
+    )
+
+
 def _text(value: Any) -> str | None:
     text = str(value).strip() if value not in (None, "") else ""
     return text or None
@@ -91,6 +120,7 @@ def _text(value: Any) -> str | None:
 __all__ = [
     "friendly_house_name",
     "house_device_fields",
+    "house_device_identifiers",
     "house_device_info",
     "house_name_from_choice",
     "house_name_from_data",

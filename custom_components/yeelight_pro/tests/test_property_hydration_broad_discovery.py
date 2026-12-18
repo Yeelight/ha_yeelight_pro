@@ -11,6 +11,7 @@ from custom_components.yeelight_pro.core.property_hydration import (
     async_hydrate_device_properties,
 )
 from custom_components.yeelight_pro.entity_candidates import iter_device_entity_candidates
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 @pytest.mark.asyncio
@@ -44,7 +45,7 @@ async def test_broad_cloud_light_discovers_actual_device_properties() -> None:
         ],
         product_schemas={},
     )
-    data, _gateways = DevicePayloadBuilder().build_runtime_payloads(
+    data, _gateways = DevicePayloadBuilder(localizer=CHINESE_LOCALIZER).build_runtime_payloads(
         devices=devices,
         gateways=[],
         product_schemas={},
@@ -59,7 +60,7 @@ async def test_broad_cloud_light_discovers_actual_device_properties() -> None:
     assert device["ha_platform_candidates"] == ["binary_sensor", "sensor"]
     assert {
         (item.platform, item.component_id)
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
     } == {
         ("binary_sensor", "motion"),
         ("sensor", "illuminance"),

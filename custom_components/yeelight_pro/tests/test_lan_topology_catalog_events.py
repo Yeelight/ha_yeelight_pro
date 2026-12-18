@@ -13,6 +13,7 @@ from custom_components.yeelight_pro.core.lan_topology_payload import (
 )
 from custom_components.yeelight_pro.entity_candidates import iter_device_entity_candidates
 from custom_components.yeelight_pro.projector.event import project_events
+from .localization_helpers import CHINESE_LOCALIZER
 
 
 def _build(nodes: list[dict], *, live_params: dict | None = None) -> dict[int, dict]:
@@ -25,7 +26,7 @@ def _build(nodes: list[dict], *, live_params: dict | None = None) -> dict[int, d
 
     return build_lan_topology_payloads(
         nodes,
-        builder=DevicePayloadBuilder(),
+        builder=DevicePayloadBuilder(localizer=CHINESE_LOCALIZER),
         apply_runtime_overrides=_apply_runtime_overrides,
     ).devices
 
@@ -33,7 +34,7 @@ def _build(nodes: list[dict], *, live_params: dict | None = None) -> dict[int, d
 def _event_component_ids(device: dict) -> list[str]:
     return [
         item.component_id
-        for item in iter_device_entity_candidates(device)
+        for item in iter_device_entity_candidates(device, localizer=CHINESE_LOCALIZER)
         if item.platform == "event"
     ]
 
@@ -72,7 +73,7 @@ def test_lan_keeps_type_events_the_catalog_does_not_provide() -> None:
     ])[1013]
     handwave = [
         event
-        for event in project_events(device, domain=DOMAIN)
+        for event in project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
         if "handwave" in event.event_types
     ]
 
@@ -86,7 +87,7 @@ def test_lan_keeps_type_events_when_catalog_events_belong_to_another_category() 
     ])[1014]
     motion = [
         event
-        for event in project_events(device, domain=DOMAIN)
+        for event in project_events(device, domain=DOMAIN, localizer=CHINESE_LOCALIZER)
         if "motion_detected" in event.event_types
     ]
 

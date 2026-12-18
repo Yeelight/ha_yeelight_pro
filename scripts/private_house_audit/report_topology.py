@@ -7,6 +7,8 @@ from collections.abc import Mapping, Sequence
 from typing import Any, cast
 
 from custom_components.yeelight_pro.entity_candidate_topology import iter_topology_entity_candidates
+from custom_components.yeelight_pro.localization import SIMPLIFIED_CHINESE
+from scripts.shipped_localizer import shipped_localizer
 from scripts.private_house_audit.coverage_model import TopologyCoverage
 from scripts.private_house_audit.report_samples import (
     actual_row_role,
@@ -43,6 +45,7 @@ def _topology_coverage(
         iter_topology_entity_candidates(
             cast(Any, coordinator),
             analytics_enabled=analytics_enabled,
+            localizer=shipped_localizer(SIMPLIFIED_CHINESE),
         )
     )
     by_source: dict[str, list[Any]] = {}
