@@ -4,6 +4,8 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-17
+
 ### Changed
 
 - **Breaking:** select options and climate fan modes are now stored as
