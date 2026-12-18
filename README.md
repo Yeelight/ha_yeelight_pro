@@ -8,7 +8,7 @@ private deployment, and LAN gateway connection modes through one config flow.
 
 ## Current Status
 
-- Current release: `v1.0.9`, with the HACS zip asset `yeelight_pro.zip`
+- Current release: `v2.0.0`, with the HACS zip asset `yeelight_pro.zip`
 - Available in the HACS default repository — search **Yeelight Pro** in HACS
   (tracking PR [#8516](https://github.com/hacs/default/pull/8516))
 - Custom repository path remains available for early access to unreleased

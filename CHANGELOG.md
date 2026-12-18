@@ -4,7 +4,7 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ## [Unreleased]
 
-## [1.0.9] - 2026-12-17
+## [2.0.0] - 2026-12-18
 
 ### Changed
 
@@ -42,72 +42,9 @@ All notable changes to the Yeelight Pro integration will be documented in this f
   IDs.
 - Selecting the empty "No options available" option now shows an error
   instead of doing nothing.
-- Register the advanced configuration and diagnostic entities of each device
-  as disabled. On a home with many lights these were most of the entities,
-  and each one adds work whenever its device changes. This applies to
-  `number`, `select`, `sensor` and `binary_sensor` entities of a device that
-  have the configuration or diagnostic category, for example default fade
-  duration, minimum and maximum level, power-on state, online status and
-  battery charging. Battery level, power and energy sensors stay enabled.
-  The house-level "Active room", "Active group" and "Active scene" selects
-  and the mesh group brightness and colour temperature numbers are
-  unchanged. To use a disabled entity, enable it in its settings.
 
 ### Fixed
 
-- Show the real state of mesh light groups on cloud and private deployment
-  entries. The cloud sends each group's values in a list of properties, but
-  the integration only read a field the cloud does not send. Each poll
-  then cleared the group state: group lights showed off and the group
-  brightness and colour temperature numbers showed unknown, even after Home
-  Assistant or the LAN gateway had set them. Now:
-  - Group lights and numbers show the power, brightness, colour temperature
-    and online state that the cloud reports, including changes made outside
-    Home Assistant.
-  - Group lights offer the colour modes the cloud lists for the group, for
-    example colour temperature, instead of on/off only. The colour
-    temperature range of the light and of the number comes from the cloud.
-  - A group value that Home Assistant sends, or that the LAN gateway or
-    cloud pushes, is kept for 15 seconds. The cloud can take up to about 10
-    seconds to show a group change, and a poll in that time no longer
-    switches the group back.
-- Stop catalogued scene panels in LAN mode from gaining one extra event
-  entity named `scene_panel事件`. After the gateway pushed a property and
-  then refreshed the topology, a 6-button panel showed 7 event entities and
-  a 4-button panel showed 5. Panels now keep one event entity per button.
-  An extra entity created by an earlier version stays in the entity
-  registry as unavailable; delete it from its settings.
-- Stop LAN Gateway Mode from recalculating the state of every entity when
-  nothing changed. This made Home Assistant slow on homes with many
-  devices, because each pass blocks the event loop:
-  - The polling timer no longer runs in LAN Gateway Mode. The gateway
-    pushes all changes and there is no cloud to poll, but every polling
-    interval still woke all entities. The polling interval option has no
-    effect in this mode. The same applies while an entry runs from the LAN
-    gateway because the cloud was unreachable at startup. Cloud and private
-    deployment entries poll as before.
-  - The gateway's full state sync, sent every 10 minutes, now wakes only
-    the entities of nodes whose state changed. The same applies to cloud
-    push messages that repeat the current state.
-  - A topology frame that repeats the current topology, which the gateway
-    sends after each reconnect, is skipped. Before, it rebuilt all devices
-    and reset mesh group state until the next state sync.
-- Keep the state of mesh groups, rooms, areas, the house and scenes when
-  LAN Gateway Mode rebuilds its devices. The room reply that arrives after
-  the first state sync at startup cleared this state, so mesh group lights
-  showed "off" until their next change or the next full state sync. A
-  repeated room reply is now also ignored after a room has received state.
-
-### Fixed
-
-- Let the cloud poll correct a device state that changed outside Home
-  Assistant. Cloud and private deployment entries kept the last value that
-  Home Assistant sent or received by push until a restart. With live
-  updates off, a light switched off in the Yeelight app or at the wall
-  stayed "on" in Home Assistant. With live updates on, the same happened
-  after a missed push. A value sent or pushed in the last 10 seconds still
-  wins over the poll, because the cloud can take a few seconds to report
-  it. Properties the poll does not read keep their pushed value.
 - Stop the cloud poll of cloud and private deployment entries from
   recalculating the state of every entity when nothing changed. On a home
   with 187 entities, each 30-second poll recalculated 182 of them and
@@ -130,6 +67,28 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 - Keep the intended entity IDs of newly added house analytics sensors on
   Home Assistant 2026.12 and later. A change in how Home Assistant stores
   device information made the integration skip the suggested entity ID.
+- Show the real state of mesh light groups on cloud and private deployment
+  entries. The cloud sends each group's values in a list of properties, but
+  the integration only read a field the cloud does not send. Each poll
+  then cleared the group state: group lights showed off and the group
+  brightness and colour temperature numbers showed unknown, even after Home
+  Assistant or the LAN gateway had set them. Now:
+  - Group lights and numbers show the power, brightness, colour temperature
+    and online state that the cloud reports, including changes made outside
+    Home Assistant.
+  - Group lights offer the colour modes the cloud lists for the group, for
+    example colour temperature, instead of on/off only. The colour
+    temperature range of the light and of the number comes from the cloud.
+  - A group value that Home Assistant sends, or that the LAN gateway or
+    cloud pushes, is kept for 15 seconds. The cloud can take up to about 10
+    seconds to show a group change, and a poll in that time no longer
+    switches the group back.
+- Stop catalogued scene panels in LAN mode from gaining one extra event
+  entity named `scene_panel事件`. After the gateway pushed a property and
+  then refreshed the topology, a 6-button panel showed 7 event entities and
+  a 4-button panel showed 5. Panels now keep one event entity per button.
+  An extra entity created by an earlier version stays in the entity
+  registry as unavailable; delete it from its settings.
 
 ### Upgrade notes
 
@@ -151,6 +110,59 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 - Version 1.0.7 and earlier set new users' profile language to Simplified
   Chinese. If you still see a Chinese interface or Chinese option names,
   check the language in your user profile.
+- The minimum Home Assistant version is now 2024.3.3, the oldest release
+  the test suite runs against. The integration already needed the floor
+  registry, which Home Assistant added in 2024.3.
+
+## [1.0.9] - 2026-12-17
+
+### Changed
+
+- Register the advanced configuration and diagnostic entities of each device
+  as disabled. On a home with many lights these were most of the entities,
+  and each one adds work whenever its device changes. This applies to
+  `number`, `select`, `sensor` and `binary_sensor` entities of a device that
+  have the configuration or diagnostic category, for example default fade
+  duration, minimum and maximum level, power-on state, online status and
+  battery charging. Battery level, power and energy sensors stay enabled.
+  The house-level "Active room", "Active group" and "Active scene" selects
+  and the mesh group brightness and colour temperature numbers are
+  unchanged. To use a disabled entity, enable it in its settings.
+
+### Fixed
+
+- Stop LAN Gateway Mode from recalculating the state of every entity when
+  nothing changed. This made Home Assistant slow on homes with many
+  devices, because each pass blocks the event loop:
+  - The polling timer no longer runs in LAN Gateway Mode. The gateway
+    pushes all changes and there is no cloud to poll, but every polling
+    interval still woke all entities. The polling interval option has no
+    effect in this mode. The same applies while an entry runs from the LAN
+    gateway because the cloud was unreachable at startup. Cloud and private
+    deployment entries poll as before.
+  - The gateway's full state sync, sent every 10 minutes, now wakes only
+    the entities of nodes whose state changed. The same applies to cloud
+    push messages that repeat the current state.
+  - A topology frame that repeats the current topology, which the gateway
+    sends after each reconnect, is skipped. Before, it rebuilt all devices
+    and reset mesh group state until the next state sync.
+- Keep the state of mesh groups, rooms, areas, the house and scenes when
+  LAN Gateway Mode rebuilds its devices. The room reply that arrives after
+  the first state sync at startup cleared this state, so mesh group lights
+  showed "off" until their next change or the next full state sync. A
+  repeated room reply is now also ignored after a room has received state.
+
+- Let the cloud poll correct a device state that changed outside Home
+  Assistant. Cloud and private deployment entries kept the last value that
+  Home Assistant sent or received by push until a restart. With live
+  updates off, a light switched off in the Yeelight app or at the wall
+  stayed "on" in Home Assistant. With live updates on, the same happened
+  after a missed push. A value sent or pushed in the last 10 seconds still
+  wins over the poll, because the cloud can take a few seconds to report
+  it. Properties the poll does not read keep their pushed value.
+
+### Upgrade notes
+
 - Entities that are already registered keep their enabled or disabled
   state. Only entities registered after the upgrade, such as those of a
   newly added device, start disabled. To reduce the load on an existing
@@ -159,9 +171,6 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 - The integration no longer re-enables an entity of these kinds that it
   disabled itself, for example through the registry cleanup service. Enable
   it again in its settings.
-- The minimum Home Assistant version is now 2024.3.3, the oldest release
-  the test suite runs against. The integration already needed the floor
-  registry, which Home Assistant added in 2024.3.
 
 ## [1.0.8] - 2026-12-15
 
