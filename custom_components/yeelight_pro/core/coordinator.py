@@ -23,11 +23,8 @@ from .auxiliary_data import AuxiliaryData, async_fetch_auxiliary_data
 from .client import YeelightProClient
 from .coordinator_controls import CoordinatorControlMixin
 from .device_payload import DevicePayloadBuilder
-from .exceptions import (
-    AuthenticationError,
-    ConnectionError,
-    safe_error_summary,
-)
+from .exceptions import AuthenticationError, ConnectionError, safe_error_summary
+from .group_rows import GroupRowsApplier, GroupWriteHold
 from .property_hydration import async_hydrate_device_properties
 from .property_hydration_summary import PropertyHydrationDiagnostics
 from .coordinator_listeners import ScopedListenerCoordinator
@@ -81,6 +78,7 @@ class YeelightProCoordinator(
         self.analytics_enabled = False
         self.analytics_data: Any | None = None
         self._runtime_state = RuntimeStateStore()
+        self._group_write_hold = GroupWriteHold()
         self._push_event_deduper = RuntimeEventDeduper()
         self.last_push_property_summary = RuntimePropertyUpdateSummary()
         self.last_push_event_count = 0
@@ -147,6 +145,7 @@ class YeelightProCoordinator(
         try:
             previous_nodes = PollNodes.capture(self)
             apply_runtime_overrides = self._runtime_state.poll_override_applier()
+            apply_group_holds = self._group_write_hold.poll_applier()
             devices = await client.get_devices(self.house_id)
             gateways = await self._async_get_gateways(client)
 
@@ -164,7 +163,7 @@ class YeelightProCoordinator(
             )
             self.property_hydration_diagnostics = hydration_diagnostics.as_dict()
 
-            await self._async_fetch_auxiliary_data()
+            await self._async_fetch_auxiliary_data(apply_group_holds)
 
             data, gateway_data = self._device_payload_builder.build_runtime_payloads(
                 devices=devices,
@@ -207,7 +206,7 @@ class YeelightProCoordinator(
         except Exception as err:
             raise self._update_failed("Error communicating with API", err) from None
 
-    async def _async_fetch_auxiliary_data(self) -> None:
+    async def _async_fetch_auxiliary_data(self, apply_group_holds: GroupRowsApplier) -> None:
         """获取 areas/rooms/groups/houses/scenes 辅助数据."""
         if self.client is None:
             return
@@ -224,7 +223,7 @@ class YeelightProCoordinator(
         )
         self.areas = auxiliary.areas
         self.rooms = auxiliary.rooms
-        self.groups = auxiliary.groups
+        self.groups = apply_group_holds(auxiliary.groups)
         self.houses = auxiliary.houses
         self.scenes = auxiliary.scenes
 

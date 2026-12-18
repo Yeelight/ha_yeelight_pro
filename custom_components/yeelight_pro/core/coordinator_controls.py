@@ -23,6 +23,7 @@ from .lan_control import (
     async_try_lan_toggle_device,
     lan_runtime_connected,
 )
+from .group_rows import GroupWriteHold
 from .runtime_state import (
     RuntimeStateStore,
     capture_loaded_payload_snapshot,
@@ -51,6 +52,7 @@ class _ControlCoordinator(Protocol):
     _device_payload_builder: DevicePayloadBuilder
     _lan_runtime: Any | None
     _runtime_state: RuntimeStateStore
+    _group_write_hold: GroupWriteHold
 
     def get_device(self, device_id: int | str) -> dict[str, Any] | None:
         """Return a device payload by id."""
@@ -218,6 +220,8 @@ class CoordinatorControlMixin:
             )
 
         normalized_group_id = _normalized_device_id(group_id)
+        if normalized_group_id is not None:
+            self._group_write_hold.remember(normalized_group_id, params)
         if normalized_group_id is not None and merge_runtime_state_into_group_payloads(
             self.groups,
             group_id=normalized_group_id,

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 import logging
 from typing import Any
 
@@ -24,7 +24,7 @@ from .runtime_bridge_types import (
     RuntimePropertyUpdateSummary,
     RuntimeUpdateContext,
 )
-from .runtime_state import CanonicalRebuilder, RuntimeStateStore, merge_runtime_state_into_group_payloads, merge_runtime_state_into_node_payloads, online_from_params
+from .runtime_state import CanonicalRebuilder, RuntimeStateStore, merge_runtime_state_into_node_payloads, online_from_params
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -37,6 +37,7 @@ class RuntimePropertyApplyMixin:
     _gateways: Mapping[int, dict[str, Any]]
     _data: Mapping[int, Any]
     _groups: list[dict[str, Any]] | None
+    _merge_group_update: Callable[[int, Mapping[str, Any]], bool]
     _rooms: list[dict[str, Any]] | None
     _areas: list[dict[str, Any]] | None
     _houses: list[dict[str, Any]] | None
@@ -75,12 +76,7 @@ class RuntimePropertyApplyMixin:
                     applied_node_samples.append(
                         self._applied_update_sample(update, params, ["groups"])
                     )
-                if self._groups is not None and merge_runtime_state_into_group_payloads(
-                    self._groups,
-                    group_id=update.node_id,
-                    params=params,
-                    online=online_from_params(params),
-                ):
+                if self._merge_group_update(update.node_id, params):
                     affected_contexts.add(("group", str(update.node_id)))
                     changed = True
                 continue

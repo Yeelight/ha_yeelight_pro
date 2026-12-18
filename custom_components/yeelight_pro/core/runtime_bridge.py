@@ -41,8 +41,11 @@ from .runtime_bridge_types import (
     RuntimePropertyUpdate,
     RuntimePropertyUpdateSummary,
 )
+from .group_rows import GroupWriteHold
 from .runtime_state import (
     RuntimeStateStore,
+    merge_runtime_state_into_group_payloads,
+    online_from_params,
 )
 
 CanonicalRebuilder = Callable[[dict[str, Any]], None]
@@ -61,6 +64,7 @@ class RuntimePayloadBridge(RuntimePropertyApplyMixin):
         gateways: Mapping[int, dict[str, Any]],
         data: Mapping[int, Any],
         groups: list[dict[str, Any]] | None = None,
+        group_write_hold: GroupWriteHold | None = None,
         rooms: list[dict[str, Any]] | None = None,
         areas: list[dict[str, Any]] | None = None,
         houses: list[dict[str, Any]] | None = None,
@@ -76,6 +80,7 @@ class RuntimePayloadBridge(RuntimePropertyApplyMixin):
         self._gateways = gateways
         self._data = data
         self._groups = groups
+        self._group_write_hold = group_write_hold
         self._rooms = rooms
         self._areas = areas
         self._houses = houses
@@ -85,6 +90,19 @@ class RuntimePayloadBridge(RuntimePropertyApplyMixin):
         self._entry_id = _non_empty_str(entry_id)
         self._identity_scope = _non_empty_str(identity_scope)
         self.last_apply_summary = RuntimePropertyUpdateSummary()
+
+    def _merge_group_update(self, group_id: int, params: Mapping[str, Any]) -> bool:
+        """Merge a pushed group update, holding it so a lagging cloud poll does not revert it."""
+        if self._group_write_hold is not None:
+            self._group_write_hold.remember(group_id, params)
+        if self._groups is None:
+            return False
+        return merge_runtime_state_into_group_payloads(
+            self._groups,
+            group_id=group_id,
+            params=params,
+            online=online_from_params(params),
+        )
 
     async def dispatch_event_payloads(
         self,
