@@ -11,12 +11,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .dynamic_entities import async_track_dynamic_entities
+from .entity import YeelightProEntity
 from .entity_device_id import source_device_id
 from .entity_candidate_topology import group_row_name
 from .entity_category import device_entity_enabled_by_default, ha_entity_category
@@ -100,7 +100,7 @@ def _iter_number_entities(coordinator: YeelightProCoordinator) -> list[NumberEnt
 
 
 class YeelightProDeviceNumber(
-    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], NumberEntity
+    DeviceEnglishEntityId, YeelightProEntity, NumberEntity
 ):
     """设备级可写数值属性实体."""
 
@@ -151,6 +151,8 @@ class YeelightProDeviceNumber(
     @property
     def available(self) -> bool:
         """返回实体是否可用."""
+        if not super().available:
+            return False
         projection = self._projection
         return projection.available if projection is not None else False
 

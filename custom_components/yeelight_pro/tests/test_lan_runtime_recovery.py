@@ -237,3 +237,125 @@ async def test_cloud_coordinator_lan_topology_schedules_refresh_without_wiping_d
     coordinator.async_refresh_from_lan_topology.assert_awaited_once()
     await coordinator.async_shutdown()
 
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("endpoint,probe_method", [
+    ("gateway", "gateway_get.room"),
+    ("wifi_panel", "device_get.topology"),
+])
+async def test_idle_gateway_that_answers_probes_keeps_its_socket(
+    monkeypatch, endpoint, probe_method,
+):
+    """A quiet home is not a dead gateway: answer the probe, keep the socket."""
+    from custom_components.yeelight_pro import lan_runtime as lan_runtime_module
+
+    monkeypatch.setattr(lan_runtime_module, "_LAN_IDLE_PROBE_AFTER", 0.05)
+    monkeypatch.setattr(lan_runtime_module, "_LAN_PROBE_REPLY_TIMEOUT", 0.5)
+    probes = []
+    connections = 0
+
+    async def peer(reader, writer):
+        nonlocal connections
+        connections += 1
+        try:
+            while request := await reader.readline():
+                message = decode_lan_frames(request)[0]
+                probes.append(message["method"])
+                writer.write(encode_lan_frame({"id": message["id"], "rooms": []}))
+                await writer.drain()
+        finally:
+            writer.close()
+            await writer.wait_closed()
+
+    async def receive(message):
+        return None
+
+    async with connected_runtime(peer, receive, endpoint) as runtime:
+        async with asyncio.timeout(2):
+            while len(probes) < 3:
+                await asyncio.sleep(0.01)
+        assert set(probes) == {probe_method}
+        assert connections == 1
+        assert runtime.health.connected is True
+
+
+@pytest.mark.asyncio
+async def test_gateway_that_ignores_the_probe_is_treated_as_dead(monkeypatch):
+    """No reply to the liveness probe means the socket is gone: reconnect."""
+    from custom_components.yeelight_pro import lan_runtime as lan_runtime_module
+
+    monkeypatch.setattr(lan_runtime_module, "_LAN_IDLE_PROBE_AFTER", 0.05)
+    monkeypatch.setattr(lan_runtime_module, "_LAN_PROBE_REPLY_TIMEOUT", 0.05)
+    monkeypatch.setattr(lan_runtime_module, "_LAN_RECONNECT_DELAY_MIN", 0.01)
+    connections = 0
+
+    async def peer(reader, writer):
+        nonlocal connections
+        connections += 1
+        try:
+            await reader.read()  # swallow probes, never answer
+        finally:
+            writer.close()
+            await writer.wait_closed()
+
+    async def receive(message):
+        return None
+
+    async with connected_runtime(peer, receive) as runtime:
+        async with asyncio.timeout(2):
+            while connections < 2:
+                await asyncio.sleep(0.01)
+        assert runtime.health.reconnect_attempts >= 1
+
+
+@pytest.mark.asyncio
+async def test_reconnect_that_fails_topology_never_reports_the_gateway_connected(
+    monkeypatch,
+):
+    """A gateway that accepts TCP but drops the topology request is not available."""
+    from custom_components.yeelight_pro import lan_runtime as lan_runtime_module
+    from custom_components.yeelight_pro.tests.lan_runtime_helpers import (
+        FakeLanReader,
+        FakeLanWriter,
+    )
+
+    monkeypatch.setattr(lan_runtime_module, "_LAN_RECONNECT_DELAY_MIN", 0.01)
+    recovered = asyncio.get_running_loop().create_future()
+    payload = {"method": "gateway_post.topology", "name": "主卫"}
+    attempts = 0
+
+    class ResettingWriter(FakeLanWriter):
+        async def drain(self) -> None:
+            raise ConnectionResetError(104, "Connection reset by peer")
+
+    class StayOpenReader(FakeLanReader):
+        async def read(self, size: int) -> bytes:
+            if self._chunks:
+                return await super().read(size)
+            await asyncio.Event().wait()
+            return b""
+
+    async def open_connection(host, port):
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            return FakeLanReader([]), FakeLanWriter()  # peer closes at once
+        if attempts == 2:
+            return FakeLanReader([]), ResettingWriter()  # accept, then reset
+        return StayOpenReader([encode_lan_frame(payload)]), FakeLanWriter()
+
+    async def receive(message):
+        if not recovered.done():
+            recovered.set_result(message)
+
+    runtime = LanGatewayRuntime("10.0.30.22", open_connection=open_connection)
+    transitions = []
+    runtime.on_connection_change = lambda: transitions.append(runtime.health.connected)
+    try:
+        await runtime.async_start(receive)
+        assert await asyncio.wait_for(recovered, 2) == payload
+        assert attempts == 3
+        assert transitions == [True, False, True]
+    finally:
+        await runtime.async_stop()

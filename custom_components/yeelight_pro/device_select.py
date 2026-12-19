@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
+from .entity import YeelightProEntity
 from .entity_device_id import source_device_id
 from .entity_category import device_entity_enabled_by_default, ha_entity_category
 from .entity_english_id import DeviceEnglishEntityId
@@ -43,7 +43,7 @@ def iter_device_select_entities(
 
 
 class YeelightProDeviceSelect(
-    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], SelectEntity
+    DeviceEnglishEntityId, YeelightProEntity, SelectEntity
 ):
     """设备级可写枚举属性选择器."""
 
@@ -92,6 +92,8 @@ class YeelightProDeviceSelect(
 
     @property
     def available(self) -> bool:
+        if not super().available:
+            return False
         projection = self._projection
         return projection.available if projection is not None else False
 

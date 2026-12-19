@@ -12,10 +12,10 @@ from homeassistant.components.light import (
     LightEntityFeature,
 )
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
+from .entity import YeelightProEntity
 from .entity_english_id import EnglishEntityId, house_english_object_id
 from .entity_errors import raise_service_error
 from .house_metadata import house_device_info
@@ -46,7 +46,7 @@ except ImportError:  # pragma: no cover - 兼容旧版 HA
 
 
 class YeelightProNodeLight(
-    EnglishEntityId, CoordinatorEntity[YeelightProCoordinator], LightEntity
+    EnglishEntityId, YeelightProEntity, LightEntity
 ):
     """Yeelight Pro 房间/区域/整屋总控灯光实体。"""
 
@@ -113,6 +113,8 @@ class YeelightProNodeLight(
     @property
     def available(self) -> bool:
         """返回节点是否可用。"""
+        if not super().available:
+            return False
         node = self._node
         if node is None:
             return False

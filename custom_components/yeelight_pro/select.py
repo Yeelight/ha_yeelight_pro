@@ -13,13 +13,13 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .device_select import EMPTY_OPTION, iter_device_select_entities
 from .dynamic_entities import async_track_dynamic_entities
+from .entity import YeelightProEntity
 from .entity_english_id import EnglishEntityId, house_english_object_id
 from .entity_errors import raise_service_error, translated_error
 from .house_metadata import house_device_info
@@ -101,7 +101,7 @@ def _extract_scene_options(
     return options, name_to_id
 
 
-class _HouseSelect(EnglishEntityId, CoordinatorEntity[YeelightProCoordinator], SelectEntity):
+class _HouseSelect(EnglishEntityId, YeelightProEntity, SelectEntity):
     """House-level selector named by its translation key."""
 
     def english_object_id(self, domain: str) -> str | None:

@@ -8,11 +8,11 @@ from typing import Any
 
 from homeassistant.components.number import NumberEntity
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .core.group_rows import group_value_range
+from .entity import YeelightProEntity
 from .entity_candidate_topology import group_row_name
 from .entity_english_id import EnglishEntityId, house_english_object_id
 from .entity_errors import raise_service_error
@@ -24,7 +24,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class _YeelightProGroupNumber(
-    EnglishEntityId, CoordinatorEntity[YeelightProCoordinator], NumberEntity
+    EnglishEntityId, YeelightProEntity, NumberEntity
 ):
     """Yeelight Pro 灯组数值实体共享基类."""
 
