@@ -15,12 +15,14 @@ from .localization_helpers import CHINESE_LOCALIZER
 
 
 @asynccontextmanager
-async def connected_runtime(peer, receive, endpoint="gateway"):
+async def connected_runtime(peer, receive, endpoint="gateway", prepare_client=None):
     """Use real stream sockets without interference from local port scanners."""
     peers = []
 
     async def open_connection(host, port):
         client, server = socket.socketpair()
+        if prepare_client is not None:
+            prepare_client(client)
         reader, writer = await asyncio.open_connection(sock=client)
         peer_reader, peer_writer = await asyncio.open_connection(sock=server)
         peers.append(asyncio.create_task(peer(peer_reader, peer_writer)))

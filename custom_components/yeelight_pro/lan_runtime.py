@@ -229,7 +229,16 @@ class LanGatewayRuntime:
                         )
                         break
                     probing = True
-                    await self.async_send(probe_message(self._builder, self.endpoint_kind))
+                    probe = probe_message(self._builder, self.endpoint_kind)
+                    try:  # drain() 没有超时；对端停止读取时不能让读循环卡在发送上
+                        await asyncio.wait_for(
+                            self.async_send(probe), timeout=_LAN_PROBE_REPLY_TIMEOUT
+                        )
+                    except asyncio.TimeoutError:
+                        _LOGGER.warning("LAN gateway probe could not be sent, reconnecting")
+                        if transport := getattr(self._writer, "transport", None):
+                            transport.abort()  # 丢弃积压数据，重连不必卡在 wait_closed()
+                        break
                     continue
                 probing = False
                 if not data:
