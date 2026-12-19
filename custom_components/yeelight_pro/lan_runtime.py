@@ -8,14 +8,9 @@ from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Any
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.exceptions import HomeAssistantError
 
 from .const import (
-    CONF_LOCAL_GATEWAY_CONTROL,
-    CONF_LOCAL_GATEWAY_HOST,
-    CONF_LOCAL_GATEWAY_PORT,
-    CONF_LOCAL_GATEWAY_PRODUCT_ID,
     DEFAULT_LOCAL_GATEWAY_PORT,
 )
 from .lan_contract import (
@@ -25,18 +20,16 @@ from .lan_contract import (
     encode_lan_frame,
     is_lan_ack_response,
 )
-from .lan_discovery import async_discover_lan_gateway
 from .lan_methods import METHOD_POST_TOPOLOGY
 from .lan_runtime_batching import (
     LanPropertyBatcher,
     begin_lan_send_and_wait,
     finish_lan_send_and_wait,
 )
-from .lan_runtime_health import LanRuntimeHealth
+from .lan_runtime_health import LanAvailabilityGrace, LanRuntimeHealth
 from .lan_runtime_endpoints import (
     LAN_ENDPOINT_GATEWAY,
     LAN_ENDPOINT_WIFI_PANEL,
-    endpoint_kind_from_product_id,
     probe_message,
     topology_message,
 )
@@ -65,12 +58,15 @@ class LanGatewayRuntime:
     host: str
     port: int = DEFAULT_LOCAL_GATEWAY_PORT
     endpoint_kind: str = LAN_ENDPOINT_GATEWAY
+    # 断线后实体保持可用的秒数；0 表示连接断开即不可用（直接构造时的默认值）。
+    availability_grace: float = 0.0
     open_connection: Callable[..., Awaitable[tuple[Any, Any]]] = asyncio.open_connection
     _builder: LanMessageBuilder = field(default_factory=LanMessageBuilder)
     _reader: Any | None = None
     _writer: Any | None = None
     _reader_task: asyncio.Task[None] | None = None
     _reconnect_task: asyncio.Task[None] | None = None
+    _grace: LanAvailabilityGrace = field(init=False, repr=False)
     _callback: LanPayloadCallback | None = field(default=None, repr=False)
     on_connection_change: Callable[[], None] | None = field(default=None, repr=False)
     _health: LanRuntimeHealth = field(default_factory=LanRuntimeHealth)
@@ -85,6 +81,22 @@ class LanGatewayRuntime:
     def health(self) -> LanRuntimeHealth:
         """Return diagnostics-safe runtime health."""
         return self._health
+
+    def __post_init__(self) -> None:
+        self._grace = LanAvailabilityGrace(self._notify_connection_change)
+
+    @property
+    def available(self) -> bool:
+        """Return whether entities may stay available: connected or inside the grace window."""
+        return self._health.running and (
+            self._health.connected
+            or self._grace.is_within_grace(self.availability_grace)
+        )
+
+    @property
+    def disconnected_for(self) -> float | None:
+        """Return how long the socket has been down, or None while connected."""
+        return self._grace.disconnected_for()
 
     async def async_start(self, callback: LanPayloadCallback) -> None:
         """Open TCP connection and start dispatching received frames."""
@@ -106,6 +118,7 @@ class LanGatewayRuntime:
     async def async_stop(self) -> None:
         """Stop reader/reconnect tasks and close the TCP connection."""
         self._health.running = False
+        self._grace.cancel()
         self._callback = None
         self._flush_pending_acks("LAN runtime stopped")
         # 取消重连任务
@@ -169,6 +182,16 @@ class LanGatewayRuntime:
         if self._health.connected == connected:
             return
         self._health.connected = connected
+        if connected:
+            self._grace.mark_connected()
+        else:
+            # 停止中的 runtime 不进入宽限：卸载入口时实体应立即不可用。
+            self._grace.mark_disconnected(
+                self.availability_grace if self._health.running else 0.0
+            )
+        self._notify_connection_change()
+
+    def _notify_connection_change(self) -> None:
         if self.on_connection_change is not None:
             self.on_connection_change()
 
@@ -352,48 +375,10 @@ class LanGatewayRuntime:
             if self._reconnect_task is current_task:
                 self._reconnect_task = None
 
-
-def lan_runtime_options(entry: ConfigEntry) -> tuple[bool, str, int]:
-    """Return normalized LAN runtime option values."""
-    options = getattr(entry, "options", None)
-    if not isinstance(options, Mapping):
-        return False, "", DEFAULT_LOCAL_GATEWAY_PORT
-    enabled = bool(options.get(CONF_LOCAL_GATEWAY_CONTROL, False))
-    host = str(options.get(CONF_LOCAL_GATEWAY_HOST, "")).strip()
-    port = int(options.get(CONF_LOCAL_GATEWAY_PORT, DEFAULT_LOCAL_GATEWAY_PORT))
-    return enabled, host, port
-
-
-async def async_start_lan_runtime(
-    entry: ConfigEntry,
-    coordinator: Any,
-) -> LanGatewayRuntime | None:
-    """Start LAN gateway runtime when explicitly configured."""
-    enabled, host, port = lan_runtime_options(entry)
-    if not enabled:
-        return None
-    endpoint_kind = endpoint_kind_from_product_id(
-        entry.options.get(CONF_LOCAL_GATEWAY_PRODUCT_ID)
-        if isinstance(entry.options, Mapping)
-        else None
-    )
-    if not host:
-        discovered = await async_discover_lan_gateway()
-        if discovered is None:
-            raise HomeAssistantError("Yeelight Pro LAN gateway host is required")
-        host = discovered.ip
-        endpoint_kind = endpoint_kind_from_product_id(discovered.product_id)
-    runtime = LanGatewayRuntime(host=host, port=port, endpoint_kind=endpoint_kind)
-    await runtime.async_start(coordinator.async_handle_lan_payload)
-    await runtime.async_get_topology()
-    return runtime
-
 __all__ = [
     "LanGatewayRuntime",
     "LanPayloadCallback",
     "LanRuntimeHealth",
     "LAN_ENDPOINT_GATEWAY",
     "LAN_ENDPOINT_WIFI_PANEL",
-    "async_start_lan_runtime",
-    "lan_runtime_options",
 ]

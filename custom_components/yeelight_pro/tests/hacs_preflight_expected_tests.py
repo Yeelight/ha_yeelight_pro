@@ -67,6 +67,8 @@ EXPECTED_TEST_FILES = {
     "test_device_trigger_runtime.py",
     "test_diagnostic_options.py",
     "test_diagnostics_capabilities.py",
+    "test_gateway_health_service.py",
+    "test_lan_runtime_grace.py",
     "test_runtime_bridge_push_topology_nodes.py",
     "test_runtime_bridge_push_device_aliases.py",
     "test_push_transport_unsupported.py",

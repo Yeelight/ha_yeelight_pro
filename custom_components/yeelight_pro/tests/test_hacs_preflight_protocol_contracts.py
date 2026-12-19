@@ -302,6 +302,7 @@ def test_lan_contract_check_requires_coverage_tokens(
     )
     _write_test_file(component_root / "lan_discovery.py", "socket")
     _write_test_file(component_root / "lan_runtime.py", "")
+    _write_test_file(component_root / "lan_runtime_start.py", "")
     _write_test_file(component_root / "lan_payload.py", "socket")
     _write_test_file(core_root / "lan_control.py", "async_try_lan_control_device")
     _write_test_file(

@@ -123,7 +123,8 @@
           "private_push_domain": "Private deployment WebSocket push URL",
           "local_gateway_control": "Enable local gateway control",
           "local_gateway_host": "Local gateway address",
-          "local_gateway_port": "Local gateway port"
+          "local_gateway_port": "Local gateway port",
+          "lan_availability_grace": "Keep entities available after a gateway disconnect (seconds)"
         }
       },
       "filter_categories": {
@@ -392,6 +393,16 @@
         "entity_id": {
           "name": "Entity ID",
           "description": "Optional existing Yeelight Pro entity used to resolve the source device ID in Developer Tools."
+        }
+      }
+    },
+    "get_gateway_health": {
+      "name": "Get Gateway Health",
+      "description": "Report the local gateway connection state, availability grace window, and message counters (returns a service response)",
+      "fields": {
+        "entry_id": {
+          "name": "Config entry ID",
+          "description": "Optional; limit the report to one config entry. Leave empty to report every loaded entry"
         }
       }
     },

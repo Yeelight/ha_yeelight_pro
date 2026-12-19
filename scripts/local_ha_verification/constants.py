@@ -54,9 +54,12 @@ REQUIRED_SERVICES = {
     "debug_dump_push_health",
     "debug_emit_event",
     "debug_emit_push_payload",
+    "get_gateway_health",
     "refresh",
 }
 REQUIRED_RUNTIME_MODULES = (
+    "custom_components.yeelight_pro.gateway_health_service",
+    "custom_components.yeelight_pro.lan_runtime_start",
     "custom_components.yeelight_pro.refresh_service",
     "custom_components.yeelight_pro.registry_cleanup_service",
     "custom_components.yeelight_pro.lan_contract",

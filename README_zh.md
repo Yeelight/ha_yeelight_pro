@@ -163,6 +163,7 @@ python3 scripts/sync_local_ha_runtime.py --config-dir /path/to/homeassistant/con
 - 实时更新：云端/私有部署 entry 使用显式 `live_updates` WebSocket runtime。轮询仍作为默认全量状态刷新路径
 - 私有推送 URL：私有部署 entry 可覆盖 WebSocket 推送端点
 - 本地网关控制：局域网 entry 可配置网关 host 和端口
+- 局域网可用性宽限：局域网 entry 可设置网关断线后实体保持可用的时间（0-600 秒，默认 30 秒）；设为 0 则连接断开后实体立即不可用
 - 拓扑变化 Repairs 提示：设备/实体拓扑在启动后变化时创建 Home Assistant Repairs issue，并包含聚合数量和脱敏 diff 计数，默认启用
 
 ## 服务
@@ -194,6 +195,10 @@ python3 scripts/sync_local_ha_runtime.py --config-dir /path/to/homeassistant/con
 ### `yeelight_pro.cleanup_registry`
 
 执行 stale entity registry cleanup dry-run 预览。确认执行时必须提供同一个 `entry_id` 和 dry-run 返回的 `audit_id`；确认后通过 Home Assistant entity registry 禁用 stale entities。
+
+### `yeelight_pro.get_gateway_health`
+
+返回每个已加载配置条目的本地网关连接状态：host、端口、endpoint、可用性宽限窗口、断线持续秒数以及收发/ACK 计数。可选 `entry_id` 用于限定单个配置条目。结果以服务响应（`return_response: true`）返回。
 
 ## 运行时模型
 

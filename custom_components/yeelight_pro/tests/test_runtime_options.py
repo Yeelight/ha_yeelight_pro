@@ -14,6 +14,7 @@ from custom_components.yeelight_pro.const import (
     CONF_DEBUG_MODE,
     CONF_DEVICE_IMPORT_FILTER,
     CONF_HIDE_UNKNOWN_ENTITIES,
+    CONF_LAN_AVAILABILITY_GRACE,
     CONF_LIVE_UPDATES,
     CONF_LOCAL_GATEWAY_CONTROL,
     CONF_LOCAL_GATEWAY_HOST,
@@ -26,6 +27,7 @@ from custom_components.yeelight_pro.const import (
     DEFAULT_LIVE_UPDATES,
     DEFAULT_LOCAL_GATEWAY_CONTROL,
     DEFAULT_LOCAL_GATEWAY_HOST,
+    DEFAULT_LAN_AVAILABILITY_GRACE,
     DEFAULT_LOCAL_GATEWAY_PORT,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -134,6 +136,7 @@ async def test_options_update_applies_runtime_options_without_reload(
         CONF_LOCAL_GATEWAY_CONTROL: DEFAULT_LOCAL_GATEWAY_CONTROL,
         CONF_LOCAL_GATEWAY_HOST: DEFAULT_LOCAL_GATEWAY_HOST,
         CONF_LOCAL_GATEWAY_PORT: DEFAULT_LOCAL_GATEWAY_PORT,
+        CONF_LAN_AVAILABILITY_GRACE: DEFAULT_LAN_AVAILABILITY_GRACE,
     }
     assert hass.data[DOMAIN][mock_config_entry.entry_id]["entry"] is mock_config_entry
 
@@ -280,6 +283,7 @@ async def test_options_update_does_not_reload_for_equivalent_empty_device_filter
         CONF_LOCAL_GATEWAY_CONTROL: DEFAULT_LOCAL_GATEWAY_CONTROL,
         CONF_LOCAL_GATEWAY_HOST: DEFAULT_LOCAL_GATEWAY_HOST,
         CONF_LOCAL_GATEWAY_PORT: DEFAULT_LOCAL_GATEWAY_PORT,
+        CONF_LAN_AVAILABILITY_GRACE: DEFAULT_LAN_AVAILABILITY_GRACE,
     })
 
 

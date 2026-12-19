@@ -73,6 +73,8 @@ RELEASE_TEST_FILES = {
     "custom_components/yeelight_pro/tests/test_diagnostic_options.py",
     "custom_components/yeelight_pro/tests/test_diagnostic_summaries.py",
     "custom_components/yeelight_pro/tests/test_diagnostics_capabilities.py",
+    "custom_components/yeelight_pro/tests/test_gateway_health_service.py",
+    "custom_components/yeelight_pro/tests/test_lan_runtime_grace.py",
     "custom_components/yeelight_pro/tests/test_runtime_bridge_push_topology_nodes.py",
     "custom_components/yeelight_pro/tests/test_runtime_bridge_push_device_aliases.py",
     "custom_components/yeelight_pro/tests/test_push_transport_unsupported.py",

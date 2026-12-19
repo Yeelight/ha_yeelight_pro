@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from .const import (
     CONF_CONNECTION_MODE,
     CONF_HIDE_UNKNOWN_ENTITIES,
+    CONF_LAN_AVAILABILITY_GRACE,
     CONF_LIVE_UPDATES,
     CONF_LOCAL_GATEWAY_CONTROL,
     CONF_LOCAL_GATEWAY_HOST,
@@ -52,6 +53,7 @@ def options_require_reload(
         CONF_LOCAL_GATEWAY_CONTROL,
         CONF_LOCAL_GATEWAY_HOST,
         CONF_LOCAL_GATEWAY_PORT,
+        CONF_LAN_AVAILABILITY_GRACE,
     }
     if any(old.get(key) != new.get(key) for key in reload_keys):
         return True

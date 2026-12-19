@@ -10,6 +10,7 @@ from .const import (
     CONF_DEBUG_MODE,
     CONF_DEVICE_IMPORT_FILTER,
     CONF_HIDE_UNKNOWN_ENTITIES,
+    CONF_LAN_AVAILABILITY_GRACE,
     CONF_LIVE_UPDATES,
     CONF_LOCAL_GATEWAY_CONTROL,
     CONF_LOCAL_GATEWAY_HOST,
@@ -23,12 +24,14 @@ from .const import (
     CONNECTION_MODE_PRIVATE,
     DEFAULT_DEBUG_MODE,
     DEFAULT_HIDE_UNKNOWN_ENTITIES,
+    DEFAULT_LAN_AVAILABILITY_GRACE,
     DEFAULT_LIVE_UPDATES,
     DEFAULT_LOCAL_GATEWAY_CONTROL,
     DEFAULT_LOCAL_GATEWAY_HOST,
     DEFAULT_LOCAL_GATEWAY_PORT,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_TOPOLOGY_CHANGE_REPAIRS,
+    MAX_LAN_AVAILABILITY_GRACE,
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
 )
@@ -50,6 +53,7 @@ _LAN_OPTION_FORM_KEYS = (
     CONF_LOCAL_GATEWAY_CONTROL,
     CONF_LOCAL_GATEWAY_HOST,
     CONF_LOCAL_GATEWAY_PORT,
+    CONF_LAN_AVAILABILITY_GRACE,
 )
 _OPTION_FORM_KEYS = (
     *_BASE_OPTION_FORM_KEYS,
@@ -133,6 +137,14 @@ def options_schema(options: Mapping[str, Any], entry: object | None = None) -> v
                 DEFAULT_LOCAL_GATEWAY_PORT,
             ),
         )] = vol.All(vol.Coerce(int), vol.Range(min=1, max=65535))
+        # 断线后实体保持可用的秒数；0 表示连接断开即不可用。
+        fields[vol.Optional(
+            CONF_LAN_AVAILABILITY_GRACE,
+            default=normalized.get(
+                CONF_LAN_AVAILABILITY_GRACE,
+                DEFAULT_LAN_AVAILABILITY_GRACE,
+            ),
+        )] = vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_LAN_AVAILABILITY_GRACE))
 
     return vol.Schema(fields)
 

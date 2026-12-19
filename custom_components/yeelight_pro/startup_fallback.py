@@ -20,7 +20,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
 from .core.exceptions import AuthenticationError, safe_error_summary
-from .lan_runtime import lan_runtime_options
+from .lan_runtime_start import lan_runtime_options
 
 _LOGGER = logging.getLogger(__name__)
 

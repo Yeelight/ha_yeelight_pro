@@ -19,8 +19,8 @@ from custom_components.yeelight_pro.lan_contract import (
 from custom_components.yeelight_pro.lan_runtime import (
     LAN_ENDPOINT_WIFI_PANEL,
     LanGatewayRuntime,
-    async_start_lan_runtime,
 )
+from custom_components.yeelight_pro.lan_runtime_start import async_start_lan_runtime
 
 from .config_entry_lifecycle_helpers import make_config_entry
 from .lan_runtime_helpers import FakeLanReader, FakeLanWriter
@@ -34,7 +34,14 @@ async def test_start_lan_runtime_uses_wifi_panel_endpoint_for_discovered_pid_2(
     created: dict[str, Any] = {}
 
     class FakeRuntime:
-        def __init__(self, *, host: str, port: int, endpoint_kind: str) -> None:
+        def __init__(
+            self,
+            *,
+            host: str,
+            port: int,
+            endpoint_kind: str,
+            availability_grace: float = 0.0,
+        ) -> None:
             self.host = host
             self.port = port
             self.endpoint_kind = endpoint_kind
@@ -66,11 +73,11 @@ async def test_start_lan_runtime_uses_wifi_panel_endpoint_for_discovered_pid_2(
     }
     coordinator = AsyncMock()
     monkeypatch.setattr(
-        "custom_components.yeelight_pro.lan_runtime.async_discover_lan_gateway",
+        "custom_components.yeelight_pro.lan_runtime_start.async_discover_lan_gateway",
         discover,
     )
     monkeypatch.setattr(
-        "custom_components.yeelight_pro.lan_runtime.LanGatewayRuntime",
+        "custom_components.yeelight_pro.lan_runtime_start.LanGatewayRuntime",
         FakeRuntime,
     )
 

@@ -43,7 +43,7 @@ def async_register_refresh_service(
         """Refresh loaded coordinators and run registry reconciliation."""
         requested_entry_id = call.data.get(ATTR_ENTRY_ID)
         refresh_product_schemas = bool(call.data.get(ATTR_REFRESH_PRODUCT_SCHEMAS))
-        entries = _loaded_entries(hass, requested_entry_id)
+        entries = loaded_entries(hass, requested_entry_id)
         if requested_entry_id is not None and not entries:
             raise ServiceValidationError(ERROR_ENTRY_NOT_LOADED)
 
@@ -82,7 +82,7 @@ def async_register_refresh_service(
     )
 
 
-def _loaded_entries(
+def loaded_entries(
     hass: HomeAssistant,
     requested_entry_id: str | None,
 ) -> dict[str, dict[str, Any]]:

@@ -50,6 +50,7 @@ from .entry_migration import (
     async_migrate_config_entry,
     normalize_entry_data,
 )
+from .gateway_health_service import async_register_gateway_health_service
 from .ha_device_registry import (
     active_device_identifiers as _active_device_identifiers,
     async_sync_gateway_devices as _async_sync_gateway_devices,
@@ -100,6 +101,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     async_register_debug_event_service(hass)
     async_register_refresh_service(hass, _async_post_manual_refresh)
     async_register_registry_cleanup_service(hass)
+    async_register_gateway_health_service(hass)
 
     return True
 

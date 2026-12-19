@@ -26,7 +26,7 @@ from .coordinator_controls import CoordinatorControlMixin
 from .device_payload import DevicePayloadBuilder
 from .exceptions import AuthenticationError, ConnectionError, safe_error_summary
 from .group_rows import GroupRowsApplier, GroupWriteHold
-from .lan_control import lan_runtime_connected
+from .lan_control import lan_runtime_available
 from .property_hydration import async_hydrate_device_properties
 from .property_hydration_summary import PropertyHydrationDiagnostics
 from .coordinator_listeners import ScopedListenerCoordinator
@@ -145,7 +145,7 @@ class YeelightProCoordinator(
     @property
     def transport_available(self) -> bool:
         """Return whether cloud polling or the LAN gateway socket carries live state."""
-        return self._cloud_polling_healthy or lan_runtime_connected(self._lan_runtime)
+        return self._cloud_polling_healthy or lan_runtime_available(self._lan_runtime)
 
     @property
     def _cloud_polling_healthy(self) -> bool:
