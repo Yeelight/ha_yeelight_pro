@@ -32,6 +32,7 @@ from .lan_runtime_batching import (
     begin_lan_send_and_wait,
     finish_lan_send_and_wait,
 )
+from .lan_runtime_health import LanRuntimeHealth
 from .lan_runtime_endpoints import (
     LAN_ENDPOINT_GATEWAY,
     LAN_ENDPOINT_WIFI_PANEL,
@@ -55,33 +56,6 @@ _LAN_ACK_TIMEOUT = 5.0
 # 重连退避参数（秒）
 _LAN_RECONNECT_DELAY_MIN = 2.0
 _LAN_RECONNECT_DELAY_MAX = 60.0
-
-
-@dataclass(slots=True)
-class LanRuntimeHealth:
-    """Diagnostics-safe aggregate health for the LAN runtime."""
-
-    running: bool = False
-    connected: bool = False
-    sent_count: int = 0
-    received_count: int = 0
-    ack_count: int = 0
-    ack_timeout_count: int = 0
-    reconnect_attempts: int = 0
-    last_error_type: str | None = None
-
-    def as_dict(self) -> dict[str, Any]:
-        """Return aggregate LAN runtime health."""
-        return {
-            "running": self.running,
-            "connected": self.connected,
-            "sent_count": self.sent_count,
-            "received_count": self.received_count,
-            "ack_count": self.ack_count,
-            "ack_timeout_count": self.ack_timeout_count,
-            "reconnect_attempts": self.reconnect_attempts,
-            "last_error_type": self.last_error_type,
-        }
 
 
 @dataclass(slots=True)
