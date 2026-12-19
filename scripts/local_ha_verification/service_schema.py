@@ -45,6 +45,9 @@ SERVICE_FIELD_CONTRACTS: dict[str, dict[str, ServiceFieldContract]] = {
         "payload_shape": ServiceFieldContract(required=False, selector="select"),
         "params": ServiceFieldContract(required=True, selector="object"),
     },
+    "get_gateway_health": {
+        "entry_id": ServiceFieldContract(required=False, selector="text"),
+    },
     "refresh": {
         "entry_id": ServiceFieldContract(required=False, selector="text"),
         "refresh_product_schemas": ServiceFieldContract(

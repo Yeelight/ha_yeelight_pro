@@ -85,6 +85,11 @@ def service_yaml_lines() -> list[str]:
         "    area_id:",
         "      selector:",
         "        text:",
+        "get_gateway_health:",
+        "  fields:",
+        "    entry_id:",
+        "      selector:",
+        "        text:",
     ]
 
 
@@ -158,6 +163,16 @@ def service_translation_payload() -> dict[str, Any]:
                 "audit_id": {
                     "name": "Audit ID",
                     "description": "Audit ID from dry-run.",
+                },
+            },
+        },
+        "get_gateway_health": {
+            "name": "Get Gateway Health",
+            "description": "Report LAN gateway health.",
+            "fields": {
+                "entry_id": {
+                    "name": "Config entry ID",
+                    "description": "Target config entry.",
                 },
             },
         },

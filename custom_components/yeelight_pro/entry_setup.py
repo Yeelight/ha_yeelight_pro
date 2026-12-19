@@ -27,7 +27,7 @@ from .core.exceptions import safe_error_summary
 from .entity_lifecycle import async_reconcile_entity_registry
 from .entry_migration import normalize_entry_data
 from .ha_device_registry import async_sync_gateway_devices
-from .lan_runtime import async_start_lan_runtime
+from .lan_runtime_start import async_start_lan_runtime
 from .localization import async_load_localizer
 from .lan_runtime_endpoints import LAN_ENDPOINT_GATEWAY, endpoint_kind_from_product_id
 from .oauth_refresh import release_entry_refresh_lock
@@ -65,7 +65,8 @@ async def async_setup_lan_entry(
     """Set up Yeelight Pro in LAN-only mode."""
     import asyncio
 
-    from .lan_runtime import LanGatewayRuntime, lan_runtime_options
+    from .lan_runtime import LanGatewayRuntime
+    from .lan_runtime_start import lan_runtime_options
 
     entry_data = normalize_entry_data(entry.data)
     localizer = await async_load_localizer(hass)

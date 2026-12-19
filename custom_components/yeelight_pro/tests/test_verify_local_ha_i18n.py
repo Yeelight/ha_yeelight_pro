@@ -54,6 +54,7 @@ def test_verify_i18n_contracts_accepts_current_translation_boundary(
             "payload_shape",
             "source_device_id",
         ],
+        "get_gateway_health": ["entry_id"],
         "refresh": ["refresh_product_schemas"],
     }
 

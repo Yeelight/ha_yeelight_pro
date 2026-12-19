@@ -20,8 +20,8 @@ from custom_components.yeelight_pro.lan_contract import (
     LanDiscoveryResponse,
     decode_lan_frames,
 )
-from custom_components.yeelight_pro.lan_runtime import (
-    LanGatewayRuntime,
+from custom_components.yeelight_pro.lan_runtime import LanGatewayRuntime
+from custom_components.yeelight_pro.lan_runtime_start import (
     async_start_lan_runtime,
     lan_runtime_options,
 )
@@ -54,7 +54,7 @@ async def test_start_lan_runtime_requires_discovery_when_host_missing(
     entry.options = {CONF_LOCAL_GATEWAY_CONTROL: True}
     discover = AsyncMock(return_value=None)
     monkeypatch.setattr(
-        "custom_components.yeelight_pro.lan_runtime.async_discover_lan_gateway",
+        "custom_components.yeelight_pro.lan_runtime_start.async_discover_lan_gateway",
         discover,
     )
 
@@ -80,7 +80,14 @@ async def test_start_lan_runtime_opens_gateway_and_requests_topology(
     created: dict[str, Any] = {}
 
     class FakeRuntime:
-        def __init__(self, *, host: str, port: int, endpoint_kind: str) -> None:
+        def __init__(
+            self,
+            *,
+            host: str,
+            port: int,
+            endpoint_kind: str,
+            availability_grace: float = 0.0,
+        ) -> None:
             self.host = host
             self.port = port
             self.endpoint_kind = endpoint_kind
@@ -105,7 +112,7 @@ async def test_start_lan_runtime_opens_gateway_and_requests_topology(
     }
     coordinator = AsyncMock()
     monkeypatch.setattr(
-        "custom_components.yeelight_pro.lan_runtime.LanGatewayRuntime",
+        "custom_components.yeelight_pro.lan_runtime_start.LanGatewayRuntime",
         FakeRuntime,
     )
 
@@ -128,7 +135,14 @@ async def test_start_lan_runtime_discovers_gateway_when_host_is_empty(
     created: dict[str, Any] = {}
 
     class FakeRuntime:
-        def __init__(self, *, host: str, port: int, endpoint_kind: str) -> None:
+        def __init__(
+            self,
+            *,
+            host: str,
+            port: int,
+            endpoint_kind: str,
+            availability_grace: float = 0.0,
+        ) -> None:
             self.host = host
             self.port = port
             self.endpoint_kind = endpoint_kind
@@ -160,11 +174,11 @@ async def test_start_lan_runtime_discovers_gateway_when_host_is_empty(
     }
     coordinator = AsyncMock()
     monkeypatch.setattr(
-        "custom_components.yeelight_pro.lan_runtime.async_discover_lan_gateway",
+        "custom_components.yeelight_pro.lan_runtime_start.async_discover_lan_gateway",
         discover,
     )
     monkeypatch.setattr(
-        "custom_components.yeelight_pro.lan_runtime.LanGatewayRuntime",
+        "custom_components.yeelight_pro.lan_runtime_start.LanGatewayRuntime",
         FakeRuntime,
     )
 

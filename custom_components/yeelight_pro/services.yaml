@@ -174,3 +174,14 @@ cleanup_registry:
       required: false
       selector:
         text:
+
+get_gateway_health:
+  name: Get Gateway Health
+  description: Report the local gateway connection state, availability grace window, and message counters for a Yeelight Pro config entry (returns a service response)
+  fields:
+    entry_id:
+      name: Config entry ID
+      description: Optional; limit to a specific Yeelight Pro config entry to avoid reading an unexpected entry in multi-hub setups
+      required: false
+      selector:
+        text:

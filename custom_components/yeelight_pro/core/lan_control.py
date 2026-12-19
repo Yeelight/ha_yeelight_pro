@@ -128,6 +128,22 @@ def lan_runtime_connected(lan_runtime: Any) -> bool:
     """Return whether an injected LAN runtime can currently send commands."""
     return _lan_runtime_connected(lan_runtime)
 
+def lan_runtime_available(lan_runtime: Any) -> bool:
+    """Return whether an injected LAN runtime still carries live state for availability.
+
+    A runtime with an availability grace window keeps entities available for a
+    bounded time after the gateway connection drops. Runtimes without that
+    window fall back to the strict connection check, and command sending never
+    uses the grace window.
+    """
+    try:
+        available = getattr(lan_runtime, "available", None)
+    except Exception:
+        available = None
+    if isinstance(available, bool):
+        return available
+    return _lan_runtime_connected(lan_runtime)
+
 
 async def async_try_lan_toggle_device(
     lan_runtime: Any,

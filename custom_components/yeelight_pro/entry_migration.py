@@ -9,8 +9,8 @@ from homeassistant.core import HomeAssistant
 from .config_flow_account import account_key_from_entry_data
 from .const import (
     CONF_ACCESS_TOKEN,
-    CONF_ACCOUNT_USER_ID,
     CONF_ACCOUNT_USERNAME,
+    CONF_ACCOUNT_USER_ID,
     CONF_CLOUD_DOMAIN,
     CONF_CLOUD_REGION,
     CONF_CONNECTION_MODE,
@@ -19,6 +19,7 @@ from .const import (
     CONF_HIDE_UNKNOWN_ENTITIES,
     CONF_HOUSE_ID,
     CONF_HOUSE_NAME,
+    CONF_LAN_AVAILABILITY_GRACE,
     CONF_LAN_GATEWAY_IP,
     CONF_LAN_GATEWAY_PORT,
     CONF_LIVE_UPDATES,
@@ -43,6 +44,7 @@ from .const import (
     DEFAULT_CLOUD_REGION,
     DEFAULT_DEBUG_MODE,
     DEFAULT_HIDE_UNKNOWN_ENTITIES,
+    DEFAULT_LAN_AVAILABILITY_GRACE,
     DEFAULT_LAN_GATEWAY_PORT,
     DEFAULT_LIVE_UPDATES,
     DEFAULT_LOCAL_GATEWAY_CONTROL,
@@ -51,6 +53,7 @@ from .const import (
     DEFAULT_PRIVATE_DOMAIN,
     DEFAULT_SCAN_INTERVAL,
     DEFAULT_TOPOLOGY_CHANGE_REPAIRS,
+    MAX_LAN_AVAILABILITY_GRACE,
     MAX_SCAN_INTERVAL,
     MIN_SCAN_INTERVAL,
 )
@@ -275,6 +278,12 @@ def normalize_entry_options(value: Any) -> dict[str, Any]:
             default=DEFAULT_LOCAL_GATEWAY_PORT,
             minimum=1,
             maximum=65535,
+        ),
+        CONF_LAN_AVAILABILITY_GRACE: _coerce_int(
+            options.get(CONF_LAN_AVAILABILITY_GRACE),
+            default=DEFAULT_LAN_AVAILABILITY_GRACE,
+            minimum=0,
+            maximum=MAX_LAN_AVAILABILITY_GRACE,
         ),
     }
     filter_config = (

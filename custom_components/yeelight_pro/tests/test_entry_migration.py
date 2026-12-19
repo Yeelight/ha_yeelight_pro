@@ -11,8 +11,8 @@ from homeassistant.core import HomeAssistant
 from custom_components.yeelight_pro import async_migrate_entry
 from custom_components.yeelight_pro.const import (
     CONF_ACCESS_TOKEN,
-    CONF_ACCOUNT_USER_ID,
     CONF_ACCOUNT_USERNAME,
+    CONF_ACCOUNT_USER_ID,
     CONF_CLOUD_DOMAIN,
     CONF_CLOUD_REGION,
     CONF_CONNECTION_MODE,
@@ -20,6 +20,7 @@ from custom_components.yeelight_pro.const import (
     CONF_HIDE_UNKNOWN_ENTITIES,
     CONF_HOUSE_ID,
     CONF_HOUSE_NAME,
+    CONF_LAN_AVAILABILITY_GRACE,
     CONF_LIVE_UPDATES,
     CONF_LOCAL_GATEWAY_CONTROL,
     CONF_LOCAL_GATEWAY_HOST,
@@ -39,6 +40,7 @@ from custom_components.yeelight_pro.const import (
     DEFAULT_CLOUD_DOMAIN,
     DEFAULT_DEBUG_MODE,
     DEFAULT_HIDE_UNKNOWN_ENTITIES,
+    DEFAULT_LAN_AVAILABILITY_GRACE,
     DEFAULT_LIVE_UPDATES,
     DEFAULT_LOCAL_GATEWAY_CONTROL,
     DEFAULT_LOCAL_GATEWAY_HOST,
@@ -88,6 +90,7 @@ def _expected_default_options() -> dict[str, object]:
         CONF_LOCAL_GATEWAY_CONTROL: DEFAULT_LOCAL_GATEWAY_CONTROL,
         CONF_LOCAL_GATEWAY_HOST: DEFAULT_LOCAL_GATEWAY_HOST,
         CONF_LOCAL_GATEWAY_PORT: DEFAULT_LOCAL_GATEWAY_PORT,
+        CONF_LAN_AVAILABILITY_GRACE: DEFAULT_LAN_AVAILABILITY_GRACE,
     }
 
 
@@ -157,6 +160,7 @@ async def test_migrate_cloud_entry_aliases_and_option_defaults(
             CONF_LOCAL_GATEWAY_CONTROL: DEFAULT_LOCAL_GATEWAY_CONTROL,
             CONF_LOCAL_GATEWAY_HOST: DEFAULT_LOCAL_GATEWAY_HOST,
             CONF_LOCAL_GATEWAY_PORT: DEFAULT_LOCAL_GATEWAY_PORT,
+        CONF_LAN_AVAILABILITY_GRACE: DEFAULT_LAN_AVAILABILITY_GRACE,
         },
         title="Yeelight Pro Cloud (user-1 · CN)",
         unique_id="cloud:cn:user-1:429392",
@@ -245,6 +249,7 @@ async def test_migrate_current_entry_is_noop(hass: HomeAssistant) -> None:
             CONF_LOCAL_GATEWAY_CONTROL: DEFAULT_LOCAL_GATEWAY_CONTROL,
             CONF_LOCAL_GATEWAY_HOST: DEFAULT_LOCAL_GATEWAY_HOST,
             CONF_LOCAL_GATEWAY_PORT: DEFAULT_LOCAL_GATEWAY_PORT,
+        CONF_LAN_AVAILABILITY_GRACE: DEFAULT_LAN_AVAILABILITY_GRACE,
         },
         version=ENTRY_VERSION,
         minor_version=ENTRY_MINOR_VERSION,

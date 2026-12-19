@@ -123,7 +123,8 @@
           "private_push_domain": "私有部署 WebSocket 推送 URL",
           "local_gateway_control": "启用本地网关控制",
           "local_gateway_host": "本地网关地址",
-          "local_gateway_port": "本地网关端口"
+          "local_gateway_port": "本地网关端口",
+          "lan_availability_grace": "网关断线后实体保持可用的时间（秒）"
         }
       },
       "filter_categories": {
@@ -392,6 +393,16 @@
         "entity_id": {
           "name": "实体 ID",
           "description": "可选；从现有 Yeelight Pro 实体解析源设备 ID，便于在开发者工具中验证"
+        }
+      }
+    },
+    "get_gateway_health": {
+      "name": "网关健康状态",
+      "description": "返回本地网关的连接状态、可用性宽限窗口与收发计数（以服务响应形式返回）",
+      "fields": {
+        "entry_id": {
+          "name": "配置条目 ID",
+          "description": "可选；限定单个配置条目，留空则返回全部已加载条目"
         }
       }
     },

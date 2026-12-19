@@ -111,7 +111,7 @@ def check_lan_contract_tests(component_root: Path) -> list[str]:
             "device_set_properties": "WiFi panel property method selector",
             "unsupported_wifi_panel_request": "unsupported WiFi panel request guard",
         },
-        "lan_runtime.py": {
+        "lan_runtime_start.py": {
             "async_discover_lan_gateway": "hostless LAN discovery fallback",
             "Yeelight Pro LAN gateway host is required": "discovery failure guard",
             "endpoint_kind_from_product_id": "discovered pid endpoint selection",

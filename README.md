@@ -215,6 +215,9 @@ Open the integration options to configure:
   WebSocket runtime. Polling remains the default full-state refresh path.
 - Private push URL: private entries can override the WebSocket push endpoint
 - Local gateway control: LAN entries can configure gateway host and port
+- LAN availability grace: LAN entries choose how long entities stay available
+  after the gateway connection drops (0-600 seconds, default 30). Set 0 to mark
+  entities unavailable as soon as the socket closes
 - Topology change Repairs: creates a Home Assistant Repairs issue with
   aggregate and sanitized diff counts when device/entity topology changes after
   setup; enabled by default
@@ -258,6 +261,13 @@ cached schemas if the refresh fails.
 Run a dry-run stale entity registry cleanup preview. Confirmation requires the
 same `entry_id` and returned `audit_id`; confirmed cleanup disables stale
 entities through Home Assistant's entity registry.
+
+### `yeelight_pro.get_gateway_health`
+
+Return the local gateway connection state for each loaded config entry: host,
+port, endpoint, availability grace window, seconds since the last disconnect,
+and send/receive/ACK counters. Optional `entry_id` limits the report to one
+entry. The result comes back as a service response (`return_response: true`).
 
 ## Runtime Model
 

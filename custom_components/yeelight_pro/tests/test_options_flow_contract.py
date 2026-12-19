@@ -12,18 +12,19 @@ from custom_components.yeelight_pro.const import (
     CONF_DEBUG_MODE,
     CONF_DEVICE_IMPORT_FILTER,
     CONF_HIDE_UNKNOWN_ENTITIES,
+    CONF_LAN_AVAILABILITY_GRACE,
     CONF_LIVE_UPDATES,
     CONF_LOCAL_GATEWAY_CONTROL,
     CONF_LOCAL_GATEWAY_HOST,
     CONF_LOCAL_GATEWAY_PORT,
     CONF_SCAN_INTERVAL,
     CONF_TOPOLOGY_CHANGE_REPAIRS,
+    CONNECTION_MODE_LAN,
     DEFAULT_LIVE_UPDATES,
     DEFAULT_LOCAL_GATEWAY_CONTROL,
     DEFAULT_LOCAL_GATEWAY_HOST,
     DEFAULT_LOCAL_GATEWAY_PORT,
     DEFAULT_SCAN_INTERVAL,
-    CONNECTION_MODE_LAN,
 )
 
 
@@ -174,6 +175,7 @@ async def test_options_flow_background_runtime_options_require_reload(
         pytest.param(CONF_LOCAL_GATEWAY_CONTROL, True, id="local_gateway_control"),
         pytest.param(CONF_LOCAL_GATEWAY_HOST, "192.168.1.20", id="local_gateway_host"),
         pytest.param(CONF_LOCAL_GATEWAY_PORT, 65444, id="local_gateway_port"),
+        pytest.param(CONF_LAN_AVAILABILITY_GRACE, 45, id="lan_availability_grace"),
     ],
 )
 @pytest.mark.asyncio
