@@ -14,6 +14,13 @@ All notable changes to the Yeelight Pro integration will be documented in this f
   state, grace window, seconds since the last disconnect, and message counters
   for each loaded config entry, or for one entry with `entry_id`.
 
+### Fixed
+
+- Mark battery level sensors as batteries in Home Assistant, in both cloud
+  and LAN Gateway Mode. They had no device class, so Home Assistant did not
+  show them as batteries or list them with other battery levels. Scene
+  panels such as the E-Series 6-key panel were affected.
+
 ## [2.0.1] - 2026-12-19
 
 ### Fixed

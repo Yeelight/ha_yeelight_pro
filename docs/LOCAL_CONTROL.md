@@ -29,6 +29,7 @@
 - 当前未在 manifest 中声明 `zeroconf`、`dhcp`、`ssdp` 或 `bluetooth` 自动发现 matcher。
 - 不伪造自动发现能力；如果设备不能稳定提供 Home Assistant 可用的发现信号，应通过手动配置或项目侧说明处理。
 - 网关地址、token、设备 ID、MAC、私有 endpoint 和原始 payload 不应出现在日志、诊断或测试报告中。
+- 网关不会按请求返回电池电量：`gateway_get.node` 对情景面板等电池设备返回空 `params`，按键事件的 `params` 也只有 `key`/`count`。LAN 模式下电池 sensor 只能等网关主动推送 `bl`，在此之前显示为未知；需要电量时请使用 Cloud entry。
 
 ## 验证模板
 
