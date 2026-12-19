@@ -23,21 +23,6 @@ from .projector.sensor import HASensorProjection, project_sensors
 
 _LOGGER = logging.getLogger(__name__)
 
-# 传感器设备类映射
-SENSOR_DEVICE_CLASS_MAP = {
-    "temperature": SensorDeviceClass.TEMPERATURE,
-    "humidity": SensorDeviceClass.HUMIDITY,
-    "illuminance": SensorDeviceClass.ILLUMINANCE,
-    "power": SensorDeviceClass.POWER,
-    "energy": SensorDeviceClass.ENERGY,
-    "voltage": SensorDeviceClass.VOLTAGE,
-}
-SENSOR_STATE_CLASS_MAP = {
-    "measurement": SensorStateClass.MEASUREMENT,
-    "total_increasing": SensorStateClass.TOTAL_INCREASING,
-}
-
-
 async def async_setup_entry(
     hass: HomeAssistant,
     config_entry: ConfigEntry,
@@ -163,7 +148,7 @@ class YeelightProSensor(
             return None
         if projection.device_class is None:
             return None
-        return SENSOR_DEVICE_CLASS_MAP.get(projection.device_class)
+        return SensorDeviceClass(projection.device_class)
 
     @property
     def native_unit_of_measurement(self) -> str | None:
@@ -179,7 +164,7 @@ class YeelightProSensor(
         projection = self._projection
         if projection is None or projection.state_class is None:
             return None
-        return SENSOR_STATE_CLASS_MAP.get(projection.state_class)
+        return SensorStateClass(projection.state_class)
 
     @property
     def entity_registry_enabled_default(self) -> bool:
