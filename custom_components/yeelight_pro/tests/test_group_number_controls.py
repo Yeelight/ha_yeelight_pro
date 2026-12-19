@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from types import MethodType
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -105,7 +106,7 @@ def test_iter_number_entities_recognizes_group_id_aliases_and_tracks_name_and_av
     """number 平台应识别 groupId/group_id，且群组 number 动态读取名称并正确覆写 available."""
     from custom_components.yeelight_pro.number import _iter_number_entities
 
-    coordinator = YeelightProCoordinator(hass=hass, client=None, house_id=12345, localizer=CHINESE_LOCALIZER)
+    coordinator = YeelightProCoordinator(hass=hass, client=MagicMock(), house_id=12345, localizer=CHINESE_LOCALIZER)
     coordinator.data = {}
     coordinator.groups = [
         {"groupId": "grp-camel", "name": "客厅灯组", "online": True, "params": {"l": 30, "ct": 3500}},

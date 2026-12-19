@@ -9,12 +9,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .dynamic_entities import async_track_dynamic_entities
+from .entity import YeelightProEntity
 from .entity_device_id import source_device_id
 from .entity_category import ha_entity_category
 from .entity_english_id import DeviceEnglishEntityId
@@ -69,7 +69,7 @@ def _iter_switch_entities(coordinator: YeelightProCoordinator) -> list["Yeelight
 
 
 class YeelightProSwitch(
-    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], SwitchEntity
+    DeviceEnglishEntityId, YeelightProEntity, SwitchEntity
 ):
     """Yeelight Pro 开关实体."""
 
@@ -137,6 +137,8 @@ class YeelightProSwitch(
     @property
     def available(self) -> bool:
         """返回开关是否可用."""
+        if not super().available:
+            return False
         projection = self._projection
         if projection is not None:
             return projection.available

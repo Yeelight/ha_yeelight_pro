@@ -13,12 +13,12 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .dynamic_entities import async_track_dynamic_entities
+from .entity import YeelightProEntity
 from .entity_english_id import EnglishEntityId, house_english_object_id
 from .entity_errors import raise_service_error
 from .house_metadata import house_device_info
@@ -58,7 +58,7 @@ def _iter_button_entities(coordinator: YeelightProCoordinator) -> list[ButtonEnt
 
 
 class YeelightProSceneButton(
-    EnglishEntityId, CoordinatorEntity[YeelightProCoordinator], ButtonEntity
+    EnglishEntityId, YeelightProEntity, ButtonEntity
 ):
     """Yeelight Pro 场景快速执行按钮."""
 

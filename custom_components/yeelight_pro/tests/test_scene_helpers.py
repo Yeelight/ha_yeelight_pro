@@ -104,7 +104,7 @@ def test_scene_button_dynamic_name_and_availability() -> None:
     coordinator = MagicMock()
     coordinator.entry_data = {}
     coordinator.house_id = 0
-    coordinator.last_update_success = True
+    coordinator.transport_available = True
     coordinator.scenes = [{"sceneId": "scene_9", "sceneName": "会客"}]
 
     button = YeelightProSceneButton(coordinator, coordinator.scenes[0])
@@ -114,9 +114,9 @@ def test_scene_button_dynamic_name_and_availability() -> None:
     coordinator.scenes[0]["sceneName"] = "晚安模式"
     assert button.name == "晚安模式"
 
-    coordinator.last_update_success = False
+    coordinator.transport_available = False
     assert button.available is False
 
-    coordinator.last_update_success = True
+    coordinator.transport_available = True
     coordinator.scenes = []
     assert button.available is False

@@ -7,12 +7,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .dynamic_entities import async_track_dynamic_entities
+from .entity import YeelightProEntity
 from .entity_device_id import source_device_id
 from .entity_english_id import DeviceEnglishEntityId
 from .entity_errors import raise_service_error, translated_error
@@ -71,7 +71,7 @@ def _iter_cover_entities(coordinator: YeelightProCoordinator) -> list["YeelightP
 
 
 class YeelightProCover(
-    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], CoverEntity
+    DeviceEnglishEntityId, YeelightProEntity, CoverEntity
 ):
     """Representation of a Yeelight Pro Cover."""
 
@@ -123,6 +123,8 @@ class YeelightProCover(
     @property
     def available(self) -> bool:
         """Return if the cover is available."""
+        if not super().available:
+            return False
         projection = self._projection
         if projection is not None:
             return projection.available

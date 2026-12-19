@@ -9,12 +9,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .dynamic_entities import async_track_dynamic_entities
+from .entity import YeelightProEntity
 from .entity_device_id import source_device_id
 from .entity_english_id import DeviceEnglishEntityId
 from .entity_errors import raise_service_error, translated_error
@@ -71,7 +71,7 @@ def _iter_climate_entities(coordinator: YeelightProCoordinator) -> list["Yeeligh
 
 
 class YeelightProClimate(
-    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], ClimateEntity
+    DeviceEnglishEntityId, YeelightProEntity, ClimateEntity
 ):
     """Yeelight Pro 空调实体。"""
 
@@ -123,6 +123,8 @@ class YeelightProClimate(
     @property
     def available(self) -> bool:
         """返回空调是否可用。"""
+        if not super().available:
+            return False
         projection = self._projection
         if projection is not None:
             return projection.available

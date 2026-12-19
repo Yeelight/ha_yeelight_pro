@@ -4,6 +4,26 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ## [Unreleased]
 
+### Fixed
+
+- Show entities as unavailable when the integration has no live
+  connection to the home. Before, entities stayed available, showing
+  their last known state, through a LAN gateway disconnect or a cloud
+  outage:
+  - A LAN entry's entities become unavailable while its gateway connection
+    is down, and come back when it reconnects.
+  - A cloud or private deployment entry's entities become unavailable when
+    a cloud poll fails, and come back on the next successful poll. House
+    analytics sensors keep their last values.
+  - An entry that uses both the cloud and local gateway control stays
+    available while either connection works.
+- Keep the LAN gateway connection open while the home is quiet. The
+  gateway sends nothing when nothing changes, so the integration used to
+  drop and reopen a healthy connection about every 11 minutes. It now
+  sends a small request after 60 seconds of silence, and reconnects only
+  if the gateway does not answer within 10 seconds. A gateway that loses
+  power is now detected in about a minute instead of 11.
+
 ## [2.0.0] - 2026-12-18
 
 ### Changed

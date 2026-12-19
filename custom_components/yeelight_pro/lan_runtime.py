@@ -32,10 +32,12 @@ from .lan_runtime_batching import (
     begin_lan_send_and_wait,
     finish_lan_send_and_wait,
 )
+from .lan_runtime_health import LanRuntimeHealth
 from .lan_runtime_endpoints import (
     LAN_ENDPOINT_GATEWAY,
     LAN_ENDPOINT_WIFI_PANEL,
     endpoint_kind_from_product_id,
+    probe_message,
     topology_message,
 )
 
@@ -45,39 +47,15 @@ LanPayloadCallback = Callable[[Mapping[str, Any]], Awaitable[object]]
 
 # 连接与读取超时
 _LAN_CONNECT_TIMEOUT = 10.0
-_LAN_READ_TIMEOUT = 660.0  # 11分钟（协议规定网关每10分钟全量同步一次）
+# 网关在家中无变化时会长时间静默（实测远超协议所述的 10 分钟全量同步），
+# 因此静默本身不代表断线：先发探测请求，收不到任何回复才判定连接已失效。
+_LAN_IDLE_PROBE_AFTER = 60.0
+_LAN_PROBE_REPLY_TIMEOUT = 10.0
 _LAN_ACK_TIMEOUT = 5.0
 
 # 重连退避参数（秒）
 _LAN_RECONNECT_DELAY_MIN = 2.0
 _LAN_RECONNECT_DELAY_MAX = 60.0
-
-
-@dataclass(slots=True)
-class LanRuntimeHealth:
-    """Diagnostics-safe aggregate health for the LAN runtime."""
-
-    running: bool = False
-    connected: bool = False
-    sent_count: int = 0
-    received_count: int = 0
-    ack_count: int = 0
-    ack_timeout_count: int = 0
-    reconnect_attempts: int = 0
-    last_error_type: str | None = None
-
-    def as_dict(self) -> dict[str, Any]:
-        """Return aggregate LAN runtime health."""
-        return {
-            "running": self.running,
-            "connected": self.connected,
-            "sent_count": self.sent_count,
-            "received_count": self.received_count,
-            "ack_count": self.ack_count,
-            "ack_timeout_count": self.ack_timeout_count,
-            "reconnect_attempts": self.reconnect_attempts,
-            "last_error_type": self.last_error_type,
-        }
 
 
 @dataclass(slots=True)
@@ -94,6 +72,7 @@ class LanGatewayRuntime:
     _reader_task: asyncio.Task[None] | None = None
     _reconnect_task: asyncio.Task[None] | None = None
     _callback: LanPayloadCallback | None = field(default=None, repr=False)
+    on_connection_change: Callable[[], None] | None = field(default=None, repr=False)
     _health: LanRuntimeHealth = field(default_factory=LanRuntimeHealth)
     _reconnect_delay: float = _LAN_RECONNECT_DELAY_MIN
     # ACK 响应关联：消息 ID → asyncio.Future
@@ -120,6 +99,8 @@ class LanGatewayRuntime:
             self._callback = None
             self._health.last_error_type = type(err).__name__
             raise
+        self._set_connected(True)
+        self._reconnect_delay = _LAN_RECONNECT_DELAY_MIN
         self._reader_task = asyncio.create_task(self._read_loop())
 
     async def async_stop(self) -> None:
@@ -183,14 +164,23 @@ class LanGatewayRuntime:
     # 内部：连接与关闭
     # ------------------------------------------------------------------
 
+    def _set_connected(self, connected: bool) -> None:
+        """Record socket state and report each transition."""
+        if self._health.connected == connected:
+            return
+        self._health.connected = connected
+        if self.on_connection_change is not None:
+            self.on_connection_change()
+
     async def _connect(self) -> None:
-        """Establish TCP connection with timeout."""
+        """Establish TCP connection with timeout.
+
+        只打开套接字；由调用方在连接确认可用后再标记 connected 并重置退避。
+        """
         self._reader, self._writer = await asyncio.wait_for(
             self.open_connection(self.host, self.port),
             timeout=_LAN_CONNECT_TIMEOUT,
         )
-        self._health.connected = True
-        self._reconnect_delay = _LAN_RECONNECT_DELAY_MIN
         _LOGGER.info("LAN gateway connected: %s:%s", self.host, self.port)
 
     async def _close_writer(self) -> None:
@@ -198,7 +188,7 @@ class LanGatewayRuntime:
         writer = self._writer
         self._writer = None
         self._reader = None
-        self._health.connected = False
+        self._set_connected(False)
         if writer is None:
             return
         with suppress(OSError):
@@ -224,16 +214,33 @@ class LanGatewayRuntime:
         """Read CRLF-delimited frames from the gateway."""
         buffer = b""
         separator = LAN_FRAME_SEPARATOR.encode("utf-8")
+        probing = False
         try:
             while self._health.running and self._reader is not None:
                 try:
                     data = await asyncio.wait_for(
                         self._reader.read(4096),
-                        timeout=_LAN_READ_TIMEOUT,
+                        timeout=_LAN_PROBE_REPLY_TIMEOUT if probing else _LAN_IDLE_PROBE_AFTER,
                     )
                 except asyncio.TimeoutError:
-                    _LOGGER.warning("LAN gateway read timeout, triggering reconnect")
-                    break
+                    if probing:
+                        _LOGGER.warning(
+                            "LAN gateway did not answer the liveness probe, reconnecting"
+                        )
+                        break
+                    probing = True
+                    probe = probe_message(self._builder, self.endpoint_kind)
+                    try:  # drain() 没有超时；对端停止读取时不能让读循环卡在发送上
+                        await asyncio.wait_for(
+                            self.async_send(probe), timeout=_LAN_PROBE_REPLY_TIMEOUT
+                        )
+                    except asyncio.TimeoutError:
+                        _LOGGER.warning("LAN gateway probe could not be sent, reconnecting")
+                        if transport := getattr(self._writer, "transport", None):
+                            transport.abort()  # 丢弃积压数据，重连不必卡在 wait_closed()
+                        break
+                    continue
+                probing = False
                 if not data:
                     _LOGGER.debug("LAN gateway connection closed by peer")
                     break
@@ -261,7 +268,7 @@ class LanGatewayRuntime:
             self._health.last_error_type = type(err).__name__
             _LOGGER.warning("LAN read loop error: %s", type(err).__name__)
         finally:
-            self._health.connected = False
+            self._set_connected(False)
             self._flush_pending_acks("read loop exited")
             if self._health.running:
                 self._schedule_reconnect()
@@ -323,12 +330,17 @@ class LanGatewayRuntime:
                     await self._close_writer()
                     await self._connect()
                     await self.async_get_topology()
+                    # 拓扑请求发出后才算可用：接受 TCP 却立即断开的网关不会让实体闪烁为可用，
+                    # 也不会把退避重置回最小值。
+                    self._set_connected(True)
+                    self._reconnect_delay = _LAN_RECONNECT_DELAY_MIN
                     _LOGGER.info("LAN gateway reconnected successfully")
                     self._reader_task = asyncio.create_task(self._read_loop())
                     return
                 except asyncio.CancelledError:
                     raise
                 except Exception as err:
+                    await self._close_writer()
                     self._health.last_error_type = type(err).__name__
                     _LOGGER.warning(
                         "LAN gateway reconnect failed: %s", type(err).__name__

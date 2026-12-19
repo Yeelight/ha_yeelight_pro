@@ -5,7 +5,7 @@ import logging
 from datetime import timedelta
 from typing import Any, Dict, Mapping
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
@@ -26,6 +26,7 @@ from .coordinator_controls import CoordinatorControlMixin
 from .device_payload import DevicePayloadBuilder
 from .exceptions import AuthenticationError, ConnectionError, safe_error_summary
 from .group_rows import GroupRowsApplier, GroupWriteHold
+from .lan_control import lan_runtime_connected
 from .property_hydration import async_hydrate_device_properties
 from .property_hydration_summary import PropertyHydrationDiagnostics
 from .coordinator_listeners import ScopedListenerCoordinator
@@ -136,8 +137,25 @@ class YeelightProCoordinator(
         )
 
     def set_lan_runtime(self, lan_runtime: Any | None) -> None:
-        """Attach the optional local gateway runtime used for device writes."""
+        """Attach the optional local gateway runtime for device writes and availability."""
         self._lan_runtime = lan_runtime
+        if lan_runtime is not None:
+            lan_runtime.on_connection_change = self._async_lan_connection_changed
+
+    @property
+    def transport_available(self) -> bool:
+        """Return whether cloud polling or the LAN gateway socket carries live state."""
+        return self._cloud_polling_healthy or lan_runtime_connected(self._lan_runtime)
+
+    @property
+    def _cloud_polling_healthy(self) -> bool:
+        return self.client is not None and self.last_update_success
+
+    @callback
+    def _async_lan_connection_changed(self) -> None:
+        """Wake entities when the LAN socket is what decides their availability."""
+        if not self._cloud_polling_healthy:
+            self.async_update_listeners()
 
     async def _async_update_data(self) -> Dict[int, Any]:
         """从 API 获取数据（LAN-only 模式下跳过云端轮询）."""

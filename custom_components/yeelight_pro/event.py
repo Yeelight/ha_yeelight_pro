@@ -15,7 +15,6 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
     ATTR_COMPONENT_ID,
@@ -29,6 +28,7 @@ from .const import (
 )
 from .core.coordinator import YeelightProCoordinator
 from .dynamic_entities import async_track_dynamic_entities
+from .entity import YeelightProEntity
 from .entity_device_id import source_device_id
 from .entity_english_id import DeviceEnglishEntityId
 from .identity import (
@@ -76,7 +76,7 @@ def _iter_event_entities(coordinator: YeelightProCoordinator) -> list["YeelightP
 
 
 class YeelightProEventEntity(
-    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], EventEntity
+    DeviceEnglishEntityId, YeelightProEntity, EventEntity
 ):
     """Yeelight Pro event 实体."""
 
@@ -140,6 +140,8 @@ class YeelightProEventEntity(
     @property
     def available(self) -> bool:
         """返回实体是否可用."""
+        if not super().available:
+            return False
         projection = self._projection
         if projection is None:
             return False

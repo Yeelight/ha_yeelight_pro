@@ -13,11 +13,11 @@ from homeassistant.components.light import (
     LightEntityFeature,
 )
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
 from .core.group_rows import group_capability_keys, group_value_range
+from .entity import YeelightProEntity
 from .entity_english_id import EnglishEntityId, house_english_object_id
 from .entity_errors import raise_service_error
 from .house_metadata import house_device_info
@@ -37,7 +37,7 @@ except ImportError:  # pragma: no cover - 兼容旧版 HA
 
 
 class YeelightProGroupLight(
-    EnglishEntityId, CoordinatorEntity[YeelightProCoordinator], LightEntity
+    EnglishEntityId, YeelightProEntity, LightEntity
 ):
     """Yeelight Pro 灯组灯光实体。"""
 
@@ -99,6 +99,8 @@ class YeelightProGroupLight(
     @property
     def available(self) -> bool:
         """返回灯组是否可用。"""
+        if not super().available:
+            return False
         group = self._group
         if group is None:
             return False

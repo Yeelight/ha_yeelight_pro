@@ -9,12 +9,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .analytics_sensor import async_setup_analytics_sensors
 from .const import DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .dynamic_entities import async_track_dynamic_entities
+from .entity import YeelightProEntity
 from .entity_device_id import source_device_id
 from .entity_category import device_entity_enabled_by_default, ha_entity_category
 from .entity_english_id import DeviceEnglishEntityId
@@ -86,7 +86,7 @@ def _iter_sensor_entities(coordinator: YeelightProCoordinator) -> list["Yeelight
 
 
 class YeelightProSensor(
-    DeviceEnglishEntityId, CoordinatorEntity[YeelightProCoordinator], SensorEntity
+    DeviceEnglishEntityId, YeelightProEntity, SensorEntity
 ):
     """Yeelight Pro 传感器实体."""
 
@@ -140,6 +140,8 @@ class YeelightProSensor(
     @property
     def available(self) -> bool:
         """返回传感器是否可用."""
+        if not super().available:
+            return False
         projection = self._projection
         if projection is not None:
             return projection.available

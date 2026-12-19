@@ -35,6 +35,16 @@ def topology_message(builder: LanMessageBuilder, endpoint_kind: str) -> dict[str
     return builder.get_topology()
 
 
+def probe_message(builder: LanMessageBuilder, endpoint_kind: str) -> dict[str, Any]:
+    """Build a small request the endpoint always answers, used as a liveness probe.
+
+    Wi-Fi panels have no room request, so they get the topology request instead.
+    """
+    if endpoint_kind == LAN_ENDPOINT_WIFI_PANEL:
+        return builder.device_get_topology()
+    return builder.get_room(0)
+
+
 def set_properties_message(
     builder: LanMessageBuilder,
     endpoint_kind: str,
@@ -55,6 +65,7 @@ __all__ = [
     "LAN_ENDPOINT_WIFI_PANEL",
     "LAN_WIFI_PANEL_PRODUCT_ID",
     "endpoint_kind_from_product_id",
+    "probe_message",
     "set_properties_message",
     "topology_message",
 ]
