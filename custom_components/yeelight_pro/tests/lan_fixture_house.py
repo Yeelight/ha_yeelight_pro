@@ -60,7 +60,7 @@ LanCallback = Callable[[dict[str, Any]], Awaitable[Any]]
 class FakeLanGateway:
     """Answers the integration's LAN requests with the fixture house."""
 
-    def __init__(self, *, host: str, port: int, endpoint_kind: str) -> None:
+    def __init__(self, *, host: str, port: int, endpoint_kind: str, **_kw: Any):
         self.host = host
         self.port = port
         self._callback: LanCallback | None = None

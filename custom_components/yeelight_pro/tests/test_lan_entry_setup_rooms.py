@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -52,7 +54,7 @@ async def test_lan_entry_waits_for_late_room_reply_before_watching_topology(
     entry = _lan_entry(hass, "lan_entry_rooms")
 
     class FakeRuntime:
-        def __init__(self, *, host: str, port: int, endpoint_kind: str) -> None:
+        def __init__(self, *, host: str, port: int, endpoint_kind: str, **_kw: Any):
             self.callback = None
 
         async def async_start(self, callback) -> None:
@@ -121,7 +123,7 @@ async def test_wifi_panel_lan_entry_does_not_wait_for_rooms(
     endpoint_kinds: list[str] = []
 
     class FakePanelRuntime:
-        def __init__(self, *, host: str, port: int, endpoint_kind: str) -> None:
+        def __init__(self, *, host: str, port: int, endpoint_kind: str, **_kw: Any):
             endpoint_kinds.append(endpoint_kind)
             self.callback = None
 
