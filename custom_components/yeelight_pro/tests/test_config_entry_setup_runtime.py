@@ -159,7 +159,7 @@ async def test_lan_entry_waits_for_property_ready_without_fixed_sleep(
     runtime_holder: dict[str, Any] = {}
 
     class FakeRuntime:
-        def __init__(self, *, host: str, port: int, endpoint_kind: str) -> None:
+        def __init__(self, *, host: str, port: int, endpoint_kind: str, **_kw: Any):
             self.host = host
             self.port = port
             self.endpoint_kind = endpoint_kind
@@ -242,7 +242,7 @@ async def test_lan_entry_start_failure_raises_not_ready_and_cleans_runtime(
     registered_entry.mock_state(hass, ConfigEntryState.SETUP_IN_PROGRESS)
 
     class FailingRuntime:
-        def __init__(self, *, host: str, port: int, endpoint_kind: str) -> None:
+        def __init__(self, *, host: str, port: int, endpoint_kind: str, **_kw: Any):
             self.host = host
             self.port = port
             self.endpoint_kind = endpoint_kind
@@ -290,7 +290,7 @@ async def test_lan_entry_uses_saved_wifi_panel_endpoint_kind(
     runtime_holder: dict[str, Any] = {}
 
     class FakeRuntime:
-        def __init__(self, *, host: str, port: int, endpoint_kind: str) -> None:
+        def __init__(self, *, host: str, port: int, endpoint_kind: str, **_kw: Any):
             self.host = host
             self.port = port
             self.endpoint_kind = endpoint_kind
@@ -355,7 +355,7 @@ async def test_lan_entry_cleans_runtime_when_platform_forward_fails(
     runtime_holder: dict[str, Any] = {}
 
     class FakeRuntime:
-        def __init__(self, *, host: str, port: int, endpoint_kind: str) -> None:
+        def __init__(self, *, host: str, port: int, endpoint_kind: str, **_kw: Any):
             self.host = host
             self.port = port
             self.endpoint_kind = endpoint_kind

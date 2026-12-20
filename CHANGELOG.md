@@ -18,6 +18,9 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ### Fixed
 
+- Apply the LAN availability grace to LAN-only entries ("Yeelight Pro LAN").
+  They ignored the option and used 0 seconds, so entities became unavailable
+  as soon as the gateway connection dropped. Reported in [#22](https://github.com/Yeelight/ha_yeelight_pro/issues/22).
 - Mark battery level sensors as batteries in Home Assistant, in both cloud
   and LAN Gateway Mode. They had no device class, so Home Assistant did not
   show them as batteries or list them with other battery levels. Scene

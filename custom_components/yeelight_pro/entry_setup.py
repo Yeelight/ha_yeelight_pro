@@ -66,6 +66,7 @@ async def async_setup_lan_entry(
     import asyncio
 
     from .lan_runtime import LanGatewayRuntime
+    from .lan_runtime_start import lan_availability_grace
     from .lan_runtime_start import lan_runtime_options
 
     entry_data = normalize_entry_data(entry.data)
@@ -138,7 +139,10 @@ async def async_setup_lan_entry(
                 or entry_options(entry).get(CONF_LOCAL_GATEWAY_PRODUCT_ID)
             )
             runtime = LanGatewayRuntime(
-                host=lan_ip, port=lan_port, endpoint_kind=endpoint_kind
+                host=lan_ip,
+                port=lan_port,
+                endpoint_kind=endpoint_kind,
+                availability_grace=lan_availability_grace(entry),
             )
             await runtime.async_start(_lan_handler_with_topology_wait)
             runtime_data["lan_runtime"] = runtime

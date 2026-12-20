@@ -3,14 +3,23 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+
 from custom_components.yeelight_pro import lan_runtime as lan_runtime_module
 from custom_components.yeelight_pro.const import (
+    CONF_CONNECTION_MODE,
     CONF_LAN_AVAILABILITY_GRACE,
+    CONF_LAN_GATEWAY_IP,
+    CONF_LAN_GATEWAY_PORT,
     DEFAULT_LAN_AVAILABILITY_GRACE,
     MAX_LAN_AVAILABILITY_GRACE,
+    CONNECTION_MODE_LAN,
+    DOMAIN,
 )
 from custom_components.yeelight_pro.core.lan_control import (
     lan_runtime_available,
@@ -20,7 +29,7 @@ from custom_components.yeelight_pro.lan_runtime import LanGatewayRuntime
 from custom_components.yeelight_pro.lan_runtime_start import lan_availability_grace
 from custom_components.yeelight_pro.light_group import YeelightProGroupLight
 
-from .config_entry_lifecycle_helpers import make_config_entry
+from .config_entry_lifecycle_helpers import make_config_entry, register_config_entry
 from .test_transport_availability import _Gateway, _coordinator, _until
 
 GRACE = 0.2
@@ -143,3 +152,94 @@ async def test_stop_during_grace_leaves_no_pending_expiry() -> None:
     assert runtime.available is False
     await asyncio.sleep(GRACE + 0.05)
     assert notified == [True, True]
+
+
+class _FakeRuntime:
+    """Record what the LAN-only setup passes to the runtime constructor."""
+
+    holder: dict[str, Any] = {}
+
+    def __init__(
+        self,
+        *,
+        host: str,
+        port: int,
+        endpoint_kind: str,
+        availability_grace: float = 0.0,
+        **_extra: Any,
+    ) -> None:
+        self.host = host
+        self.port = port
+        self.endpoint_kind = endpoint_kind
+        self.availability_grace = availability_grace
+        self.callback = None
+        _FakeRuntime.holder["runtime"] = self
+
+    async def async_start(self, callback) -> None:
+        self.callback = callback
+
+    async def async_get_topology(self) -> None:
+        await self.callback(
+            {
+                "method": "gateway_post.topology",
+                "nodes": [{"id": 67890, "nt": 2, "type": 3, "name": "客厅灯"}],
+            }
+        )
+        await self.callback(
+            {
+                "method": "gateway_post.prop",
+                "nodes": [{"id": 67890, "nt": 2, "params": {"p": True}}],
+            }
+        )
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        ({}, float(DEFAULT_LAN_AVAILABILITY_GRACE)),
+        ({CONF_LAN_AVAILABILITY_GRACE: 45}, 45.0),
+        ({CONF_LAN_AVAILABILITY_GRACE: 0}, 0.0),
+    ],
+    ids=["default", "option", "disabled"],
+)
+@pytest.mark.asyncio
+async def test_lan_only_entry_passes_grace_to_runtime(
+    hass, enable_custom_integrations, options, expected
+) -> None:
+    """A LAN-only entry honours the grace option, like the cloud entry's runtime."""
+    hass.data.setdefault(DOMAIN, {})
+    entry = MagicMock(spec=ConfigEntry)
+    entry.entry_id = "lan_entry"
+    entry.domain = DOMAIN
+    entry.data = {
+        CONF_CONNECTION_MODE: CONNECTION_MODE_LAN,
+        CONF_LAN_GATEWAY_IP: "192.168.1.20",
+        CONF_LAN_GATEWAY_PORT: 65443,
+    }
+    entry.options = dict(options)
+    entry.async_on_unload = MagicMock()
+    entry.add_update_listener = MagicMock(return_value=MagicMock())
+    register_config_entry(hass, entry).mock_state(
+        hass, ConfigEntryState.SETUP_IN_PROGRESS
+    )
+
+    with patch(
+        "custom_components.yeelight_pro.lan_runtime.LanGatewayRuntime", _FakeRuntime
+    ), patch(
+        "homeassistant.config_entries.ConfigEntries.async_forward_entry_setups",
+        new_callable=AsyncMock,
+    ), patch(
+        "custom_components.yeelight_pro.entry_setup.async_sync_gateway_devices",
+        AsyncMock(),
+    ), patch(
+        "custom_components.yeelight_pro.entry_setup.async_reconcile_entity_registry",
+        AsyncMock(return_value=set()),
+    ):
+        from custom_components.yeelight_pro import async_setup_entry
+
+        assert await async_setup_entry(hass, entry) is True
+
+    runtime = hass.data[DOMAIN][entry.entry_id]["lan_runtime"]
+    assert runtime is _FakeRuntime.holder["runtime"]
+    assert runtime.availability_grace == expected
+    await hass.data[DOMAIN][entry.entry_id]["coordinator"].async_shutdown()
