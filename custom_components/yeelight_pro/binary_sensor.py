@@ -59,14 +59,6 @@ def _iter_binary_sensor_entities(
     return binary_sensors
 
 
-BINARY_SENSOR_DEVICE_CLASS_MAP = {
-    "motion": BinarySensorDeviceClass.MOTION,
-    "door": BinarySensorDeviceClass.DOOR,
-    "tamper": BinarySensorDeviceClass.TAMPER,
-    "battery_charging": BinarySensorDeviceClass.BATTERY_CHARGING,
-}
-
-
 class YeelightProBinarySensor(
     DeviceEnglishEntityId, YeelightProEntity, BinarySensorEntity
 ):
@@ -139,9 +131,9 @@ class YeelightProBinarySensor(
     def device_class(self):
         """Return the device class."""
         projection = self._projection
-        if projection is None:
+        if projection is None or projection.device_class is None:
             return None
-        return BINARY_SENSOR_DEVICE_CLASS_MAP.get(projection.device_class)
+        return BinarySensorDeviceClass(projection.device_class)
 
     @property
     def icon(self):
