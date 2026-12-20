@@ -14,6 +14,8 @@ All notable changes to the Yeelight Pro integration will be documented in this f
   state, grace window, seconds since the last disconnect, and message counters
   for each loaded config entry, or for one entry with `entry_id`.
 
+## [Unreleased]
+
 ### Fixed
 
 - Mark battery level sensors as batteries in Home Assistant, in both cloud
