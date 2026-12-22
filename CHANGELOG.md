@@ -25,6 +25,12 @@ All notable changes to the Yeelight Pro integration will be documented in this f
   and LAN Gateway Mode. They had no device class, so Home Assistant did not
   show them as batteries or list them with other battery levels. Scene
   panels such as the E-Series 6-key panel were affected.
+- Create entities for lights that belong to a light group in LAN Gateway
+  Mode. The gateway's topology lists only ungrouped devices and the groups
+  themselves, so grouped lights had no entity on a LAN entry. They now come
+  from the gateway's property sync, with the gateway's name and model. The
+  gateway does not say which room a grouped light is in, so these lights get
+  no area; assign one in Home Assistant.
 
 ## [2.0.1] - 2026-12-19
 
