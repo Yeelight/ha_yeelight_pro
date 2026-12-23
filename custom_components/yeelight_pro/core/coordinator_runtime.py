@@ -26,6 +26,7 @@ from .runtime_bridge import (
     RuntimePropertyUpdateSummary,
     property_updates_from_adapter,
 )
+from .lan_grouped_devices import LanGroupedDevices
 from .lan_topology_payload import build_lan_topology_payloads
 from .group_rows import GroupWriteHold
 from .runtime_state import RuntimeStateStore, carry_runtime_state_into_nodes
@@ -46,6 +47,7 @@ class _RuntimeCoordinator(Protocol):
     areas: list[dict[str, Any]]
     scenes: list[dict[str, Any]]
     _lan_topology_nodes: list[Any]
+    _lan_grouped: LanGroupedDevices
     last_update_success: bool
     _runtime_state: RuntimeStateStore
     _group_write_hold: GroupWriteHold
@@ -117,6 +119,7 @@ class CoordinatorRuntimeMixin:
         # 拓扑推送：设备增删、分组变化、改名等
         topology = lan_topology_update(payload)
         if topology is not None:
+            self._lan_grouped.topology_received(payload.get("nodes"))
             _LOGGER.info(
                 "LAN topology push received (%d nodes), updating coordinator state",
                 topology.node_count,
@@ -137,6 +140,7 @@ class CoordinatorRuntimeMixin:
             self.async_update_listeners()
             return []
 
+        inventory_changed = _apply_lan_grouped_devices(self, payload)
         bridge = _runtime_bridge(self)
         changed = bridge.apply_property_updates(
             property_updates_from_adapter(lan_property_updates(payload))
@@ -155,9 +159,10 @@ class CoordinatorRuntimeMixin:
                     update.state,
                 )
 
-        if changed:
+        if inventory_changed or changed:
             contexts = bridge.last_apply_summary.affected_contexts
-            self.async_update_listeners(None if scene_changed else contexts)
+            full = inventory_changed or scene_changed
+            self.async_update_listeners(None if full else contexts)
 
         return await bridge.dispatch_event_payloads(lan_event_payloads(payload))
 
@@ -211,12 +216,26 @@ def _apply_lan_topology_to_coordinator(
     coordinator._lan_topology_nodes = nodes
 
 
+def _apply_lan_grouped_devices(
+    coordinator: _RuntimeCoordinator,
+    payload: Mapping[str, Any],
+) -> bool:
+    if getattr(coordinator, "client", None) is not None:
+        return False
+    if not coordinator._lan_grouped.apply_prop(
+        payload, coordinator._lan_topology_nodes
+    ):
+        return False
+    _build_devices_from_lan_topology(coordinator, coordinator._lan_topology_nodes)
+    return True
+
+
 def _build_devices_from_lan_topology(
     coordinator: _RuntimeCoordinator,
     nodes: list[Any],
 ) -> None:
     topology_payloads = build_lan_topology_payloads(
-        nodes,
+        coordinator._lan_grouped.with_topology(nodes),
         builder=coordinator._device_payload_builder,
         apply_runtime_overrides=coordinator._runtime_state.apply_to_device,
         known_rooms=coordinator.rooms,

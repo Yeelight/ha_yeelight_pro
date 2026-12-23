@@ -27,6 +27,7 @@ from .device_payload import DevicePayloadBuilder
 from .exceptions import AuthenticationError, ConnectionError, safe_error_summary
 from .group_rows import GroupRowsApplier, GroupWriteHold
 from .lan_control import lan_runtime_available
+from .lan_grouped_devices import LanGroupedDevices
 from .property_hydration import async_hydrate_device_properties
 from .property_hydration_summary import PropertyHydrationDiagnostics
 from .coordinator_listeners import ScopedListenerCoordinator
@@ -80,6 +81,7 @@ class YeelightProCoordinator(
         self.houses: list[dict[str, Any]] = []
         self.scenes: list[dict[str, Any]] = []
         self._lan_topology_nodes: list[Any] = []
+        self._lan_grouped = LanGroupedDevices()
         self.analytics_enabled = False
         self.analytics_data: Any | None = None
         self._runtime_state = RuntimeStateStore()
