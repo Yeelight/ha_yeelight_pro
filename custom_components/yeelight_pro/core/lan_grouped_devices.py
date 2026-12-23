@@ -52,11 +52,7 @@ class LanGroupedDevices:
                 continue
             if (grouped := _topology_node(node_id, node)) is not None:
                 seen[node_id] = {**self.nodes.get(node_id, {}), **grouped}
-        full_sync = (
-            full_sync_expected
-            and bool(topology_ids)
-            and topology_ids <= _inventory_ids(rows)
-        )
+        full_sync = full_sync_expected and topology_ids <= _inventory_ids(rows)
         if not full_sync and not seen:
             return False
         updated = seen if full_sync else {**self.nodes, **seen}

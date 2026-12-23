@@ -191,13 +191,29 @@ async def test_full_prop_sync_without_grouped_light_removes_it(
         {
             "id": 6,
             "method": "gateway_post.prop",
-            "nodes": [
-                node for node in _PROP_SYNC["nodes"] if node["id"] != GROUPED_ID
-            ],
+            "nodes": [node for node in _PROP_SYNC["nodes"] if node["id"] != GROUPED_ID],
         }
     )
 
     assert set(coordinator.devices) == {UNGROUPED_ID}
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.asyncio
+async def test_empty_topology_full_sync_removes_stale_grouped_light(
+    hass: HomeAssistant,
+) -> None:
+    coordinator = _lan_only_coordinator(hass)
+    await _load(coordinator)
+
+    await coordinator.async_handle_lan_payload(
+        {"id": 7, "method": "gateway_post.topology", "nodes": []}
+    )
+    await coordinator.async_handle_lan_payload(
+        {"id": 8, "method": "gateway_post.prop", "nodes": []}
+    )
+
+    assert coordinator.devices == {}
     await coordinator.async_shutdown()
 
 
