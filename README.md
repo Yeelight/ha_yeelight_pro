@@ -338,15 +338,33 @@ device data. Use sanitized fixtures for tests.
 
 MIT License
 
-## Contributors
+## 🏆 Contributors Hall of Fame
 
-Thanks to everyone who has improved this integration through pull requests.
+> **Every improvement has a name behind it.**
+>
+> Huge thanks to the people who have tested real gateways, chased down protocol
+> edge cases, improved Home Assistant behavior, and shared those fixes with the
+> whole Yeelight Pro community. This integration is better because of you. 💛
 
-| Contributor | Merged pull requests |
-| --- | --- |
-| [@jackjinke](https://github.com/jackjinke) | [#3](https://github.com/Yeelight/ha_yeelight_pro/pull/3), [#6](https://github.com/Yeelight/ha_yeelight_pro/pull/6), [#7](https://github.com/Yeelight/ha_yeelight_pro/pull/7) |
-| [@chingyeowp](https://github.com/chingyeowp) | [#4](https://github.com/Yeelight/ha_yeelight_pro/pull/4), [#9](https://github.com/Yeelight/ha_yeelight_pro/pull/9), [#10](https://github.com/Yeelight/ha_yeelight_pro/pull/10), [#11](https://github.com/Yeelight/ha_yeelight_pro/pull/11), [#12](https://github.com/Yeelight/ha_yeelight_pro/pull/12), [#13](https://github.com/Yeelight/ha_yeelight_pro/pull/13) |
-| [@axdlee](https://github.com/axdlee) | [#5](https://github.com/Yeelight/ha_yeelight_pro/pull/5) |
+### 🌟 Core contributors
+
+| Contributor | Recognition | Merged PRs |
+| --- | --- | --- |
+| [@chingyeowp](https://github.com/chingyeowp) | **Protocol Pathfinder · 14 PRs** | [#4](https://github.com/Yeelight/ha_yeelight_pro/pull/4), [#9](https://github.com/Yeelight/ha_yeelight_pro/pull/9), [#10](https://github.com/Yeelight/ha_yeelight_pro/pull/10), [#11](https://github.com/Yeelight/ha_yeelight_pro/pull/11), [#12](https://github.com/Yeelight/ha_yeelight_pro/pull/12), [#13](https://github.com/Yeelight/ha_yeelight_pro/pull/13), [#14](https://github.com/Yeelight/ha_yeelight_pro/pull/14), [#15](https://github.com/Yeelight/ha_yeelight_pro/pull/15), [#16](https://github.com/Yeelight/ha_yeelight_pro/pull/16), [#17](https://github.com/Yeelight/ha_yeelight_pro/pull/17), [#18](https://github.com/Yeelight/ha_yeelight_pro/pull/18), [#19](https://github.com/Yeelight/ha_yeelight_pro/pull/19), [#21](https://github.com/Yeelight/ha_yeelight_pro/pull/21), [#25](https://github.com/Yeelight/ha_yeelight_pro/pull/25) |
+| [@axdlee](https://github.com/axdlee) | **Integration Guardian · 4 PRs** | [#5](https://github.com/Yeelight/ha_yeelight_pro/pull/5), [#20](https://github.com/Yeelight/ha_yeelight_pro/pull/20), [#23](https://github.com/Yeelight/ha_yeelight_pro/pull/23), [#24](https://github.com/Yeelight/ha_yeelight_pro/pull/24) |
+| [@jackjinke](https://github.com/jackjinke) | **LAN Trailblazer · 3 PRs** | [#3](https://github.com/Yeelight/ha_yeelight_pro/pull/3), [#6](https://github.com/Yeelight/ha_yeelight_pro/pull/6), [#7](https://github.com/Yeelight/ha_yeelight_pro/pull/7) |
+
+### 🎉 Milestones unlocked
+
+- **21 merged pull requests** from the community
+- **3 hall-of-fame contributors** across LAN, cloud, entities, CI, and i18n
+- **1 shared mission**: make Yeelight Pro feel at home in Home Assistant
+
+To every contributor: thank you for the careful reports, the patient debugging,
+the real-device validation, and the code you chose to give back. You are always
+welcome here—and your next contribution may be the next line on this wall. 🚀
 
 New contributions are welcome. Please read [Development](#development) before
 opening a pull request.
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
