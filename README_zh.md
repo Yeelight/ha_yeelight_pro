@@ -251,14 +251,32 @@ CI/release 入口保留在 `.github/workflows/test.yaml`、`.github/workflows/va
 
 MIT License
 
-## 贡献者
+## 🏆 贡献者荣誉墙
 
-感谢所有通过 Pull Request 改进本集成的贡献者。
+> **每一次改进，都有名字值得被记住。**
+>
+> 衷心感谢所有测试真实网关、追踪协议边界、改进 Home Assistant 体验，
+> 并愿意把修复分享给 Yeelight Pro 社区的贡献者。因为你们，这个集成变得
+> 更可靠、更好用，也更有温度。💛
 
-| 贡献者 | 已合并的 PR |
- --- | --- |
-| [@jackjinke](https://github.com/jackjinke) | [#3](https://github.com/Yeelight/ha_yeelight_pro/pull/3)、[#6](https://github.com/Yeelight/ha_yeelight_pro/pull/6)、[#7](https://github.com/Yeelight/ha_yeelight_pro/pull/7) |
-| [@chingyeowp](https://github.com/chingyeowp) | [#4](https://github.com/Yeelight/ha_yeelight_pro/pull/4)、[#9](https://github.com/Yeelight/ha_yeelight_pro/pull/9)、[#10](https://github.com/Yeelight/ha_yeelight_pro/pull/10)、[#11](https://github.com/Yeelight/ha_yeelight_pro/pull/11)、[#12](https://github.com/Yeelight/ha_yeelight_pro/pull/12)、[#13](https://github.com/Yeelight/ha_yeelight_pro/pull/13) |
-| [@axdlee](https://github.com/axdlee) | [#5](https://github.com/Yeelight/ha_yeelight_pro/pull/5) |
+### 🌟 核心贡献者
+
+| 贡献者 | 荣誉称号 | 已合并 PR |
+| --- | --- | --- |
+| [@chingyeowp](https://github.com/chingyeowp) | **协议探路者 · 14 个 PR** | [#4](https://github.com/Yeelight/ha_yeelight_pro/pull/4)、[#9](https://github.com/Yeelight/ha_yeelight_pro/pull/9)、[#10](https://github.com/Yeelight/ha_yeelight_pro/pull/10)、[#11](https://github.com/Yeelight/ha_yeelight_pro/pull/11)、[#12](https://github.com/Yeelight/ha_yeelight_pro/pull/12)、[#13](https://github.com/Yeelight/ha_yeelight_pro/pull/13)、[#14](https://github.com/Yeelight/ha_yeelight_pro/pull/14)、[#15](https://github.com/Yeelight/ha_yeelight_pro/pull/15)、[#16](https://github.com/Yeelight/ha_yeelight_pro/pull/16)、[#17](https://github.com/Yeelight/ha_yeelight_pro/pull/17)、[#18](https://github.com/Yeelight/ha_yeelight_pro/pull/18)、[#19](https://github.com/Yeelight/ha_yeelight_pro/pull/19)、[#21](https://github.com/Yeelight/ha_yeelight_pro/pull/21)、[#25](https://github.com/Yeelight/ha_yeelight_pro/pull/25) |
+| [@axdlee](https://github.com/axdlee) | **集成守护者 · 4 个 PR** | [#5](https://github.com/Yeelight/ha_yeelight_pro/pull/5)、[#20](https://github.com/Yeelight/ha_yeelight_pro/pull/20)、[#23](https://github.com/Yeelight/ha_yeelight_pro/pull/23)、[#24](https://github.com/Yeelight/ha_yeelight_pro/pull/24) |
+| [@jackjinke](https://github.com/jackjinke) | **局域网先行者 · 3 个 PR** | [#3](https://github.com/Yeelight/ha_yeelight_pro/pull/3)、[#6](https://github.com/Yeelight/ha_yeelight_pro/pull/6)、[#7](https://github.com/Yeelight/ha_yeelight_pro/pull/7) |
+
+### 🎉 已解锁的里程碑
+
+- 社区贡献已合并 **21 个 Pull Request**
+- **3 位荣誉贡献者**，共同覆盖局域网、云端、实体、CI 与国际化
+- **1 个共同目标**：让 Yeelight Pro 真正融入 Home Assistant 的每个家庭
+
+感谢每一位贡献者提供的细致报告、耐心排查、真实设备验证，以及愿意回馈
+社区的代码。这里永远欢迎你们——下一次贡献，也许就会成为荣誉墙上的下一
+个名字。🚀
 
 欢迎新的贡献，提交 Pull Request 前请先阅读[开发](#开发)。
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
