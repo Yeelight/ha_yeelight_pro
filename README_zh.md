@@ -278,5 +278,3 @@ MIT License
 个名字。🚀
 
 欢迎新的贡献，提交 Pull Request 前请先阅读[开发](#开发)。
-
-[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

@@ -366,5 +366,3 @@ welcome hereâ€”and your next contribution may be the next line on this wall. ðŸš
 
 New contributions are welcome. Please read [Development](#development) before
 opening a pull request.
-
-[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
