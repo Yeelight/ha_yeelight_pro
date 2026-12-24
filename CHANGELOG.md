@@ -2,19 +2,9 @@
 
 All notable changes to the Yeelight Pro integration will be documented in this file.
 
-## [2.0.2] - 2026-12-20
-
-### Added
-
-- LAN availability grace. LAN entries can set how long entities stay available
-  after the gateway connection drops (0-600 seconds, default 30). Set 0 to keep
-  the previous behavior and mark entities unavailable as soon as the socket
-  closes. Commands are still refused while the gateway is disconnected.
-- `yeelight_pro.get_gateway_health` service. It returns the gateway connection
-  state, grace window, seconds since the last disconnect, and message counters
-  for each loaded config entry, or for one entry with `entry_id`.
-
 ## [Unreleased]
+
+## [2.0.3] - 2026-12-24
 
 ### Fixed
 
@@ -31,6 +21,18 @@ All notable changes to the Yeelight Pro integration will be documented in this f
   from the gateway's property sync, with the gateway's name and model. The
   gateway does not say which room a grouped light is in, so these lights get
   no area; assign one in Home Assistant.
+
+## [2.0.2] - 2026-12-20
+
+### Added
+
+- LAN availability grace. LAN entries can set how long entities stay available
+  after the gateway connection drops (0-600 seconds, default 30). Set 0 to keep
+  the previous behavior and mark entities unavailable as soon as the socket
+  closes. Commands are still refused while the gateway is disconnected.
+- `yeelight_pro.get_gateway_health` service. It returns the gateway connection
+  state, grace window, seconds since the last disconnect, and message counters
+  for each loaded config entry, or for one entry with `entry_id`.
 
 ## [2.0.1] - 2026-12-19
 
