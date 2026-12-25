@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import MagicMock
+
 import pytest
 
 from homeassistant.data_entry_flow import FlowResultType
@@ -45,16 +47,15 @@ async def test_options_flow_shows_defaults(mock_config_entry) -> None:
     assert defaults[CONF_HIDE_UNKNOWN_ENTITIES] is True
     assert defaults[CONF_TOPOLOGY_CHANGE_REPAIRS] is True
     assert defaults[CONF_LIVE_UPDATES] is DEFAULT_LIVE_UPDATES
-    assert CONF_LOCAL_GATEWAY_CONTROL not in defaults
-    assert CONF_LOCAL_GATEWAY_HOST not in defaults
-    assert CONF_LOCAL_GATEWAY_PORT not in defaults
+    assert defaults[CONF_LOCAL_GATEWAY_CONTROL] is DEFAULT_LOCAL_GATEWAY_CONTROL
+    assert CONF_LAN_AVAILABILITY_GRACE not in defaults
 
 
 @pytest.mark.asyncio
 async def test_options_flow_shows_local_gateway_defaults_for_lan(
     mock_config_entry,
 ) -> None:
-    """局域网模式才应在通用页显示本地网关 options."""
+    """局域网模式在通用页显示本地网关 options."""
     mock_config_entry.data[CONF_CONNECTION_MODE] = CONNECTION_MODE_LAN
     mock_config_entry.options = {}
     flow = YeelightProOptionsFlow(mock_config_entry)
@@ -132,6 +133,9 @@ async def test_options_flow_confirms_runtime_only_options(mock_config_entry) -> 
         CONF_HIDE_UNKNOWN_ENTITIES: True,
         CONF_TOPOLOGY_CHANGE_REPAIRS: False,
         CONF_LIVE_UPDATES: DEFAULT_LIVE_UPDATES,
+        CONF_LOCAL_GATEWAY_CONTROL: DEFAULT_LOCAL_GATEWAY_CONTROL,
+        CONF_LOCAL_GATEWAY_HOST: DEFAULT_LOCAL_GATEWAY_HOST,
+        CONF_LOCAL_GATEWAY_PORT: DEFAULT_LOCAL_GATEWAY_PORT,
     }
 
 
@@ -311,6 +315,7 @@ async def test_options_flow_device_filter_wizard_requires_reload(
 async def test_options_flow_confirm_without_pending_returns_init(mock_config_entry) -> None:
     """直接访问确认步骤时应回到初始菜单，避免保存空 options."""
     flow = YeelightProOptionsFlow(mock_config_entry)
+    flow.hass = MagicMock(data={})
 
     result = await flow.async_step_confirm_runtime({})
 

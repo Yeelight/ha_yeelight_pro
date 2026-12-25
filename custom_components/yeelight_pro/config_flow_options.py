@@ -48,15 +48,16 @@ _BASE_OPTION_FORM_KEYS = (
     CONF_HIDE_UNKNOWN_ENTITIES,
     CONF_TOPOLOGY_CHANGE_REPAIRS,
 )
-_CLOUD_OPTION_FORM_KEYS = (CONF_LIVE_UPDATES,)
-_LAN_OPTION_FORM_KEYS = (
+_GATEWAY_OPTION_FORM_KEYS = (
     CONF_LOCAL_GATEWAY_CONTROL,
     CONF_LOCAL_GATEWAY_HOST,
     CONF_LOCAL_GATEWAY_PORT,
-    CONF_LAN_AVAILABILITY_GRACE,
 )
+_CLOUD_OPTION_FORM_KEYS = (CONF_LIVE_UPDATES,)
+_LAN_OPTION_FORM_KEYS = (CONF_LAN_AVAILABILITY_GRACE,)
 _OPTION_FORM_KEYS = (
     *_BASE_OPTION_FORM_KEYS,
+    *_GATEWAY_OPTION_FORM_KEYS,
     *_CLOUD_OPTION_FORM_KEYS,
     *_LAN_OPTION_FORM_KEYS,
 )
@@ -114,29 +115,29 @@ def options_schema(options: Mapping[str, Any], entry: object | None = None) -> v
                 default=_entry_private_push_domain(entry),
             )] = str
 
-    if connection_mode == CONNECTION_MODE_LAN:
-        # 局域网模式才暴露本地网关运行时参数，避免云端 entry 出现无关配置。
-        fields[vol.Required(
+    fields[vol.Required(
+        CONF_LOCAL_GATEWAY_CONTROL,
+        default=normalized.get(
             CONF_LOCAL_GATEWAY_CONTROL,
-            default=normalized.get(
-                CONF_LOCAL_GATEWAY_CONTROL,
-                DEFAULT_LOCAL_GATEWAY_CONTROL,
-            ),
-        )] = bool
-        fields[vol.Optional(
+            DEFAULT_LOCAL_GATEWAY_CONTROL,
+        ),
+    )] = bool
+    fields[vol.Optional(
+        CONF_LOCAL_GATEWAY_HOST,
+        default=normalized.get(
             CONF_LOCAL_GATEWAY_HOST,
-            default=normalized.get(
-                CONF_LOCAL_GATEWAY_HOST,
-                DEFAULT_LOCAL_GATEWAY_HOST,
-            ),
-        )] = str
-        fields[vol.Optional(
+            DEFAULT_LOCAL_GATEWAY_HOST,
+        ),
+    )] = str
+    fields[vol.Optional(
+        CONF_LOCAL_GATEWAY_PORT,
+        default=normalized.get(
             CONF_LOCAL_GATEWAY_PORT,
-            default=normalized.get(
-                CONF_LOCAL_GATEWAY_PORT,
-                DEFAULT_LOCAL_GATEWAY_PORT,
-            ),
-        )] = vol.All(vol.Coerce(int), vol.Range(min=1, max=65535))
+            DEFAULT_LOCAL_GATEWAY_PORT,
+        ),
+    )] = vol.All(vol.Coerce(int), vol.Range(min=1, max=65535))
+
+    if connection_mode == CONNECTION_MODE_LAN:
         # 断线后实体保持可用的秒数；0 表示连接断开即不可用。
         fields[vol.Optional(
             CONF_LAN_AVAILABILITY_GRACE,
@@ -154,9 +155,12 @@ def options_confirm_schema() -> vol.Schema:
     return vol.Schema({})
 
 
-def menu_options(entry: object) -> list[str]:
-    """返回主菜单步骤 ID，由前端按当前用户语言翻译标签."""
-    if options_support_device_filter(entry):
+def menu_options(entry: object, *, degraded: bool = False) -> list[str]:
+    """返回主菜单步骤 ID，由前端按当前用户语言翻译标签.
+
+    仅靠网关运行时设备列表不完整，因此不提供设备过滤步骤。
+    """
+    if not degraded and options_support_device_filter(entry):
         if _entry_connection_mode(entry) == CONNECTION_MODE_CLOUD:
             return ["general", "cloud_devices", "filter_categories"]
         return ["general", "filter_categories"]
@@ -289,12 +293,12 @@ def _normalize_optional_private_push(value: Any, entry: object | None) -> str:
 
 def _option_form_keys_for_entry(entry: object | None) -> tuple[str, ...]:
     """Return option keys that are visible for the entry connection mode."""
-    connection_mode = _entry_connection_mode(entry)
-    if connection_mode == CONNECTION_MODE_LAN:
-        return (*_BASE_OPTION_FORM_KEYS, *_LAN_OPTION_FORM_KEYS)
-    if connection_mode == CONNECTION_MODE_PRIVATE:
-        return (*_BASE_OPTION_FORM_KEYS, *_CLOUD_OPTION_FORM_KEYS)
-    return (*_BASE_OPTION_FORM_KEYS, *_CLOUD_OPTION_FORM_KEYS)
+    own_keys = (
+        _LAN_OPTION_FORM_KEYS
+        if _entry_connection_mode(entry) == CONNECTION_MODE_LAN
+        else _CLOUD_OPTION_FORM_KEYS
+    )
+    return (*_BASE_OPTION_FORM_KEYS, *_GATEWAY_OPTION_FORM_KEYS, *own_keys)
 
 
 def options_support_device_filter(entry: object) -> bool:

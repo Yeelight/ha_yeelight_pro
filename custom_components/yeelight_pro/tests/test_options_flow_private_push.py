@@ -14,12 +14,18 @@ from custom_components.yeelight_pro.const import (
     CONF_DEBUG_MODE,
     CONF_HIDE_UNKNOWN_ENTITIES,
     CONF_LIVE_UPDATES,
+    CONF_LOCAL_GATEWAY_CONTROL,
+    CONF_LOCAL_GATEWAY_HOST,
+    CONF_LOCAL_GATEWAY_PORT,
     CONF_PRIVATE_DOMAIN,
     CONF_PRIVATE_PUSH_DOMAIN,
     CONF_SCAN_INTERVAL,
     CONF_TOPOLOGY_CHANGE_REPAIRS,
     CONNECTION_MODE_LAN,
     CONNECTION_MODE_PRIVATE,
+    DEFAULT_LOCAL_GATEWAY_CONTROL,
+    DEFAULT_LOCAL_GATEWAY_HOST,
+    DEFAULT_LOCAL_GATEWAY_PORT,
 )
 
 
@@ -76,7 +82,12 @@ async def test_options_flow_private_push_change_updates_entry_data(
     result = await flow.async_step_confirm_reload({})
 
     assert result["type"] == FlowResultType.CREATE_ENTRY
-    assert result["data"] == mock_config_entry.options
+    assert result["data"] == {
+        **mock_config_entry.options,
+        CONF_LOCAL_GATEWAY_CONTROL: DEFAULT_LOCAL_GATEWAY_CONTROL,
+        CONF_LOCAL_GATEWAY_HOST: DEFAULT_LOCAL_GATEWAY_HOST,
+        CONF_LOCAL_GATEWAY_PORT: DEFAULT_LOCAL_GATEWAY_PORT,
+    }
     update = mock_hass.config_entries.async_update_entry.call_args
     assert update.args == (mock_config_entry,)
     assert update.kwargs["data"][CONF_PRIVATE_PUSH_DOMAIN] == (

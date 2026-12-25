@@ -4,6 +4,32 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ## [Unreleased]
 
+### Added
+
+- Local gateway control in the options of cloud and private deployment
+  entries. Before, only LAN entries showed the switch, host, and port. It is off
+  by default and suits a home where one gateway serves every device: while the
+  gateway is connected, commands go to it and are not retried through the cloud.
+  While it is not connected, commands go to the cloud.
+
+### Fixed
+
+- Start a cloud or private entry from its gateway after any failure to reach the
+  cloud, when local gateway control is on. Before, a request that timed out or a
+  failed device fetch stopped the start-up. The gateway must connect and deliver
+  devices; otherwise Home Assistant retries.
+- Return to the cloud when it is reachable again. On older Home Assistant
+  versions, the reload stopped halfway and the entry stayed on the gateway. An
+  expired sign-in now asks you to sign in again, and the checks go on.
+- Keep the device and entity registries unchanged while an entry runs without
+  the cloud. Before, the partial device list from the gateway could add entities
+  and move or clean up registry entries. The device filter is not offered
+  during that time.
+- Retry the gateway every minute when a cloud or private entry cannot reach it
+  at start-up. Before, the gateway was not used until the next reload.
+- Fire one event for a panel press that both the cloud and the gateway report.
+  Before, an automation could run twice.
+
 ## [2.0.3] - 2026-12-24
 
 ### Fixed

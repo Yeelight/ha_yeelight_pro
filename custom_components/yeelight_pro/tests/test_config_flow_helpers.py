@@ -1,6 +1,8 @@
 """Config flow helper regression tests."""
 from __future__ import annotations
 
+import pytest
+
 from custom_components.yeelight_pro.config_flow_helpers import (
     merge_options,
     options_schema,
@@ -11,6 +13,7 @@ from custom_components.yeelight_pro.const import (
     CONF_DEBUG_MODE,
     CONF_DEVICE_IMPORT_FILTER,
     CONF_HIDE_UNKNOWN_ENTITIES,
+    CONF_LAN_AVAILABILITY_GRACE,
     CONF_LIVE_UPDATES,
     CONF_LOCAL_GATEWAY_CONTROL,
     CONF_LOCAL_GATEWAY_HOST,
@@ -43,42 +46,30 @@ def test_options_schema_normalizes_legacy_visible_defaults() -> None:
     assert defaults[CONF_HIDE_UNKNOWN_ENTITIES] is False
     assert defaults[CONF_TOPOLOGY_CHANGE_REPAIRS] is False
     assert defaults[CONF_LIVE_UPDATES] is DEFAULT_LIVE_UPDATES
-    assert CONF_LOCAL_GATEWAY_CONTROL not in defaults
-    assert CONF_LOCAL_GATEWAY_HOST not in defaults
-    assert CONF_LOCAL_GATEWAY_PORT not in defaults
+    assert defaults[CONF_LOCAL_GATEWAY_CONTROL] is DEFAULT_LOCAL_GATEWAY_CONTROL
     assert "experimental_platforms" not in defaults
 
 
-def test_options_schema_shows_local_gateway_fields_only_for_lan_mode() -> None:
-    """本地网关字段只应出现在局域网连接模式的 options 页."""
-    cloud_entry = type(
-        "Entry",
-        (),
-        {"data": {CONF_CONNECTION_MODE: CONNECTION_MODE_CLOUD}},
-    )()
-    lan_entry = type(
-        "Entry",
-        (),
-        {"data": {CONF_CONNECTION_MODE: CONNECTION_MODE_LAN}},
-    )()
+@pytest.mark.parametrize(
+    ("mode", "own_field", "other_field"),
+    [
+        (CONNECTION_MODE_CLOUD, CONF_LIVE_UPDATES, CONF_LAN_AVAILABILITY_GRACE),
+        (CONNECTION_MODE_LAN, CONF_LAN_AVAILABILITY_GRACE, CONF_LIVE_UPDATES),
+    ],
+)
+def test_options_schema_shows_local_gateway_fields_in_every_mode(
+    mode: str, own_field: str, other_field: str
+) -> None:
+    """三种连接模式都显示本地网关字段；断线宽限只属于局域网模式."""
+    entry = type("Entry", (), {"data": {CONF_CONNECTION_MODE: mode}})()
 
-    cloud_defaults = {
-        marker.schema: marker.default()
-        for marker in options_schema({}, cloud_entry).schema
-    }
-    lan_defaults = {
-        marker.schema: marker.default()
-        for marker in options_schema({}, lan_entry).schema
-    }
+    defaults = {marker.schema: marker.default() for marker in options_schema({}, entry).schema}
 
-    assert CONF_LIVE_UPDATES in cloud_defaults
-    assert CONF_LOCAL_GATEWAY_CONTROL not in cloud_defaults
-    assert CONF_LOCAL_GATEWAY_HOST not in cloud_defaults
-    assert CONF_LOCAL_GATEWAY_PORT not in cloud_defaults
-    assert CONF_LIVE_UPDATES not in lan_defaults
-    assert lan_defaults[CONF_LOCAL_GATEWAY_CONTROL] is DEFAULT_LOCAL_GATEWAY_CONTROL
-    assert lan_defaults[CONF_LOCAL_GATEWAY_HOST] == DEFAULT_LOCAL_GATEWAY_HOST
-    assert lan_defaults[CONF_LOCAL_GATEWAY_PORT] == DEFAULT_LOCAL_GATEWAY_PORT
+    assert defaults[CONF_LOCAL_GATEWAY_CONTROL] is DEFAULT_LOCAL_GATEWAY_CONTROL
+    assert defaults[CONF_LOCAL_GATEWAY_HOST] == DEFAULT_LOCAL_GATEWAY_HOST
+    assert defaults[CONF_LOCAL_GATEWAY_PORT] == DEFAULT_LOCAL_GATEWAY_PORT
+    assert own_field in defaults
+    assert other_field not in defaults
 
 
 def test_merge_options_preserves_hidden_advanced_keys() -> None:
@@ -106,6 +97,9 @@ def test_merge_options_preserves_hidden_advanced_keys() -> None:
         CONF_HIDE_UNKNOWN_ENTITIES: False,
         CONF_TOPOLOGY_CHANGE_REPAIRS: False,
         CONF_LIVE_UPDATES: DEFAULT_LIVE_UPDATES,
+        CONF_LOCAL_GATEWAY_CONTROL: DEFAULT_LOCAL_GATEWAY_CONTROL,
+        CONF_LOCAL_GATEWAY_HOST: DEFAULT_LOCAL_GATEWAY_HOST,
+        CONF_LOCAL_GATEWAY_PORT: DEFAULT_LOCAL_GATEWAY_PORT,
         CONF_DEVICE_IMPORT_FILTER: {
             "enabled": True,
             "mode": "or",
@@ -115,8 +109,8 @@ def test_merge_options_preserves_hidden_advanced_keys() -> None:
     }
 
 
-def test_merge_options_removes_cloud_hidden_local_gateway_defaults() -> None:
-    """云端 options 保存时不应写入本地网关默认字段."""
+def test_merge_options_removes_the_lan_grace_from_cloud_entries() -> None:
+    """云端 options 保留本地网关字段，但不写入局域网专用的断线宽限."""
     cloud_entry = type(
         "Entry",
         (),
@@ -127,6 +121,7 @@ def test_merge_options_removes_cloud_hidden_local_gateway_defaults() -> None:
             CONF_LOCAL_GATEWAY_CONTROL: True,
             CONF_LOCAL_GATEWAY_HOST: "192.168.1.10",
             CONF_LOCAL_GATEWAY_PORT: 65444,
+            CONF_LAN_AVAILABILITY_GRACE: 45,
         },
         {
             CONF_SCAN_INTERVAL: 45,
@@ -138,9 +133,10 @@ def test_merge_options_removes_cloud_hidden_local_gateway_defaults() -> None:
         cloud_entry,
     )
 
-    assert CONF_LOCAL_GATEWAY_CONTROL not in result
-    assert CONF_LOCAL_GATEWAY_HOST not in result
-    assert CONF_LOCAL_GATEWAY_PORT not in result
+    assert result[CONF_LOCAL_GATEWAY_CONTROL] is True
+    assert result[CONF_LOCAL_GATEWAY_HOST] == "192.168.1.10"
+    assert result[CONF_LOCAL_GATEWAY_PORT] == 65444
+    assert CONF_LAN_AVAILABILITY_GRACE not in result
     assert result[CONF_LIVE_UPDATES] is True
 
 
