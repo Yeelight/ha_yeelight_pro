@@ -16,6 +16,7 @@ from .const import CONF_DEVICE_IMPORT_FILTER, DOMAIN
 from .core.coordinator import YeelightProCoordinator
 from .core.poll_wakeups import DYNAMIC_ENTITY_CONTEXT
 from .device_filter import matches_device_import_filter
+from .registry_freeze import is_cloud_degraded, is_registered_and_enabled
 
 EntityFactory = Callable[[YeelightProCoordinator], Iterable[Entity]]
 
@@ -67,6 +68,11 @@ def async_track_dynamic_entities(
             registry_entry = (
                 None if registry_entries is None else registry_entries.get(unique_id)
             )
+            if is_cloud_degraded(coordinator) and not is_registered_and_enabled(
+                registry_entry, config_entry
+            ):
+                skip_counts["not_registered_while_degraded"] += 1
+                continue
             if registry_entries is None:
                 if unique_id in fallback_submitted_unique_ids:
                     skip_counts["already_submitted_without_registry"] += 1

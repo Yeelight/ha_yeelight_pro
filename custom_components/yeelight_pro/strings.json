@@ -104,7 +104,7 @@
     "step": {
       "init": {
         "title": "Yeelight Pro Options",
-        "description": "Choose what to configure. Cloud mode does not show local gateway settings.",
+        "description": "Choose what to configure.",
         "menu_options": {
           "general": "General settings",
           "cloud_devices": "Real device picker",
@@ -113,7 +113,7 @@
       },
       "general": {
         "title": "Yeelight Pro General Settings",
-        "description": "Adjust polling, debug, and cloud live update settings. Cloud mode does not include local gateway settings; return to the previous step to configure device import filtering with the dedicated wizard.",
+        "description": "Adjust polling, debug, live update, and local gateway settings. Cloud and Private entries have optional local gateway control, off by default. It suits a home where one gateway serves every device. LAN-only entries always start the gateway connection and default to local control on. While connected, the gateway handles commands. Leave the address empty to find the gateway automatically.",
         "data": {
           "scan_interval": "Polling interval (seconds)",
           "debug_mode": "Enable debug services",
@@ -121,7 +121,7 @@
           "topology_change_repairs": "Create Repairs on topology changes",
           "live_updates": "Enable WebSocket event notifications",
           "private_push_domain": "Private deployment WebSocket push URL",
-          "local_gateway_control": "Enable local gateway control",
+          "local_gateway_control": "Enable local gateway control (optional for Cloud and Private)",
           "local_gateway_host": "Local gateway address",
           "local_gateway_port": "Local gateway port",
           "lan_availability_grace": "Keep entities available after a gateway disconnect (seconds)"
@@ -170,6 +170,9 @@
           "device_import_filter_include_devices": "Devices"
         }
       }
+    },
+    "abort": {
+      "cloud_unavailable": "The cloud is unreachable and the integration runs from the local gateway, which does not list every device. Edit the device filter after the cloud connection returns."
     }
   },
   "selector": {

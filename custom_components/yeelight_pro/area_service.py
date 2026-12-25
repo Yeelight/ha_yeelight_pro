@@ -18,6 +18,7 @@ from homeassistant.helpers import (
 from homeassistant.helpers.service import async_register_admin_service
 
 from .const import DOMAIN
+from .registry_freeze import is_entry_degraded
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -226,9 +227,11 @@ def _integration_devices(
     hass: HomeAssistant,
     device_registry: dr.DeviceRegistry,
 ) -> list[dr.DeviceEntry]:
-    """Return the devices of every Yeelight Pro config entry, each once."""
+    """Return each device once, without entries that run from their gateway only."""
     devices: dict[str, dr.DeviceEntry] = {}
     for config_entry in hass.config_entries.async_entries(DOMAIN):
+        if is_entry_degraded(hass, config_entry.entry_id):
+            continue
         for device in dr.async_entries_for_config_entry(device_registry, config_entry.entry_id):
             devices[device.id] = device
     return list(devices.values())

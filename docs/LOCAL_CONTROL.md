@@ -1,6 +1,6 @@
 # Local Control and Data Update Model
 
-更新时间：2026-06-29
+更新时间：2026-12-25
 
 ## 目标
 
@@ -10,8 +10,8 @@
 
 | 模式 | 当前用途 | 更新方式 | 说明 |
 | --- | --- | --- | --- |
-| Cloud | 易来账号、扫码登录、家庭和设备同步 | 轮询 + 可配置 WebSocket runtime | 适合普通云端账号体验 |
-| Private deployment | 私有服务端、指定家庭和可选私有推送 URL | 轮询 + 可配置 WebSocket runtime | 实际网络边界取决于部署环境 |
+| Cloud | 易来账号、扫码登录、家庭和设备同步 | 轮询 + 可配置 WebSocket runtime；可选本地网关 TCP 会话 | 适合普通云端账号体验；打开 `local_gateway_control` 后控制命令优先走网关 |
+| Private deployment | 私有服务端、指定家庭和可选私有推送 URL | 轮询 + 可配置 WebSocket runtime；可选本地网关 TCP 会话 | 实际网络边界取决于部署环境；`local_gateway_control` 的作用与 Cloud 相同 |
 | LAN gateway | 局域网网关 TCP runtime 和一次 UDP discovery fallback | 本地 TCP 会话 | 需要可访问的网关地址、端口和协议参数 |
 
 ## 数据更新方式
@@ -19,13 +19,30 @@
 - 轮询是默认全量状态刷新路径，默认间隔来自 `scan_interval`。
 - 纯局域网网关 entry 不轮询，状态完全由网关推送驱动，`scan_interval` 不生效。
 - Cloud/private entry 可通过 `live_updates` 使用 WebSocket 事件通知。
-- LAN entry 可通过 `local_gateway_control` 启用本地网关 runtime。
-- LAN entry 在启用本地网关控制且未配置 host 时，会按局域网协议进行一次 UDP discovery fallback，再尝试建立 TCP 会话。
+- Cloud 和 Private entry 可在通用设置中打开 `local_gateway_control`，默认关闭。纯局域网 entry 默认开启本地网关控制。
+- Cloud 和 Private entry 打开该选项且未配置 host 时，会按局域网协议进行一次 UDP discovery fallback，再尝试建立 TCP 会话。
+- 同一次按键可能同时由云端推送和网关上报，集成只触发一个事件。
 - Push/LAN 属性更新进入 runtime bridge 后，会按产品 schema 重新构建 canonical runtime state，避免绕过 schema-aware 状态转换。
+
+## 控制命令的路由
+
+- 网关已连接时，网关协议能够寻址的目标都由网关执行。网关没有确认或返回错误时，命令报错，不会再通过云端重发。
+- 网关未连接，或目标 id 不是协议能够寻址的 id 时，命令发往云端。
+- 因此 Cloud/private entry 上的 `local_gateway_control` 适合由一个网关连接全部设备的家庭。家里有多个网关时，不属于该网关的设备会控制失败。
+- Cloud/private entry 启动时连不上网关，会先用云端运行，并在后台每分钟重试一次。
+
+## 云端中断
+
+- 打开 `local_gateway_control` 的 Cloud/private entry 在云端不可达时启动，会改用网关；前提是网关连接成功并返回了设备。否则由 Home Assistant 稍后重试。
+- 此时全屋灯、区域灯和只有云端才有的设备显示为不可用，已注册的网关设备继续工作。
+- 在云端恢复之前，集成不新增、不移动、不清理注册表条目，选项菜单也不显示设备过滤。
+- 集成在后台检查云端，恢复后自动重新加载；登录失效时会提示重新登录。
 
 ## 本地网关边界
 
-- 当前 LAN runtime 位于显式的 LAN 连接模式和 `local_gateway_control` 选项边界内。
+- Cloud 和 Private entry 仅在打开 `local_gateway_control` 时启动 LAN runtime。纯局域网 entry 总会启动 LAN runtime。
+- 网关不提供灯组内灯具所在的房间。LAN entry 上这些灯没有区域，需要在 Home Assistant 中手动指定一次，之后会保留。
+- 网关不提供家庭节点，因此 LAN entry 没有全屋灯。
 - 当前未在 manifest 中声明 `zeroconf`、`dhcp`、`ssdp` 或 `bluetooth` 自动发现 matcher。
 - 不伪造自动发现能力；如果设备不能稳定提供 Home Assistant 可用的发现信号，应通过手动配置或项目侧说明处理。
 - 网关地址、token、设备 ID、MAC、私有 endpoint 和原始 payload 不应出现在日志、诊断或测试报告中。

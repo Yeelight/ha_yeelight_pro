@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import aiohttp
@@ -70,7 +71,7 @@ async def refresh_access_token(
                 )
             raise_for_body_error(payload)
             return parse_account_token(payload)
-    except aiohttp.ClientError as err:
+    except (aiohttp.ClientError, asyncio.TimeoutError) as err:
         raise ConnectionError(
             f"OAuth connection error: {safe_error_summary(err)}"
         ) from None

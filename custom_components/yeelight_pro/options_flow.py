@@ -44,9 +44,11 @@ from .const import (
 from .device_filter_options import (
     DIMENSION_NAMES,
     current_filter_selections,
+    device_import_filter_changed,
     filter_dimension_choices,
 )
 from .entry_migration import normalize_entry_options
+from .registry_freeze import is_entry_degraded
 from .runtime_options import options_require_reload
 
 
@@ -75,7 +77,7 @@ class YeelightProOptionsFlow(config_entries.OptionsFlow):
 
         return self.async_show_menu(
             step_id="init",
-            menu_options=menu_options(self._config_entry),
+            menu_options=menu_options(self._config_entry, degraded=self._degraded()),
         )
 
     async def async_step_general(
@@ -151,6 +153,8 @@ class YeelightProOptionsFlow(config_entries.OptionsFlow):
         user_input: dict[str, Any] | None = None,
     ) -> ConfigFlowResult:
         """Use the current cloud house device list to update import filtering."""
+        if self._degraded():
+            return self.async_abort(reason="cloud_unavailable")
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -194,6 +198,8 @@ class YeelightProOptionsFlow(config_entries.OptionsFlow):
         user_input: dict[str, Any] | None,
     ) -> ConfigFlowResult:
         """处理单个过滤维度，并线性进入下一页."""
+        if self._degraded():
+            return self.async_abort(reason="cloud_unavailable")
         await self._ensure_filter_loaded()
         choices = filter_dimension_choices(self._coordinator_devices(), dimension)
         all_values = [value for value, _label in choices]
@@ -276,6 +282,8 @@ class YeelightProOptionsFlow(config_entries.OptionsFlow):
             return await self.async_step_confirm_runtime()
 
         if user_input is not None:
+            if self._pending_filter_changed() and self._degraded():
+                return self.async_abort(reason="cloud_unavailable")
             if self._pending_entry_data is not None:
                 self.hass.config_entries.async_update_entry(
                     self._config_entry,
@@ -306,6 +314,16 @@ class YeelightProOptionsFlow(config_entries.OptionsFlow):
         )
 
     # ── 内部工具 ────────────────────────────────────────────────
+
+    def _degraded(self) -> bool:
+        """Return whether the entry runs from its gateway only."""
+        return is_entry_degraded(self.hass, self._config_entry.entry_id)
+
+    def _pending_filter_changed(self) -> bool:
+        """Return whether the pending options edit the device import filter."""
+        return self._pending_options is not None and device_import_filter_changed(
+            entry_options(self._config_entry), self._pending_options
+        )
 
     def _pending_options_require_reload(self) -> bool:
         """Return whether the pending options require a config entry reload."""

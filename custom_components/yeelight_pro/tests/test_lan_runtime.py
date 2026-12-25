@@ -194,14 +194,11 @@ async def test_start_lan_runtime_discovers_gateway_when_host_is_empty(
 
 
 @pytest.mark.asyncio
-async def test_lan_gateway_runtime_writes_topology_and_property_frames() -> None:
-    """LAN runtime 应写出 CRLF 分隔的 topology 与 set.prop 帧."""
+async def test_lan_gateway_runtime_writes_topology_and_property_frames(caplog) -> None:
+    """Check topology and property frames and keep the endpoint out of INFO logs."""
+    caplog.set_level("INFO", logger="custom_components.yeelight_pro.lan_runtime")
     writer = FakeLanWriter()
-    reader = FakeLanReader(
-        [
-            b'{"id":2,"result":"ok","data":{}}\r\n',
-        ]
-    )
+    reader = FakeLanReader([b'{"id":2,"result":"ok","data":{}}\r\n'])
 
     async def _open_connection(host: str, port: int) -> tuple[FakeLanReader, FakeLanWriter]:
         assert (host, port) == ("192.168.1.20", 65443)
@@ -230,6 +227,8 @@ async def test_lan_gateway_runtime_writes_topology_and_property_frames() -> None
 
     assert writer.closed is True
     assert writer.wait_closed_count == 1
+    assert "LAN gateway connected" in caplog.text
+    assert runtime.host not in caplog.text and str(runtime.port) not in caplog.text
 
 
 @pytest.mark.asyncio

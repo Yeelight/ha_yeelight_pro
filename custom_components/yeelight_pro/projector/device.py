@@ -2,11 +2,29 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping
+from typing import Any, Mapping, TypedDict
 
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo, DeviceRegistry
 
 from ..canonical.models import DeviceInfoModel, HADeviceInstanceModel
+from ..ha_registry_compat import method_supports
+
+_SUPPORTS_MODEL_ID = method_supports(DeviceRegistry.async_get_or_create, "model_id")
+
+
+class _DeviceFields(TypedDict, total=False):
+    """Plain fields collected before constructing HA's DeviceInfo."""
+    identifiers: set[tuple[str, str]]
+    connections: set[tuple[str, str]]
+    manufacturer: str
+    model_id: str
+    name: str
+    serial_number: str
+    sw_version: str
+    hw_version: str
+    configuration_url: str
+    entry_type: DeviceEntryType
+    suggested_area: str
 
 
 def project_device_info(instance: HADeviceInstanceModel) -> DeviceInfo | None:
@@ -41,7 +59,7 @@ def project_device_info_model(device_info: DeviceInfoModel | None) -> DeviceInfo
     if device_info is None:
         return None
 
-    projected: DeviceInfo = {}
+    projected: _DeviceFields = {}
 
     if device_info.identifiers:
         projected["identifiers"] = {
@@ -68,12 +86,12 @@ def project_device_info_model(device_info: DeviceInfoModel | None) -> DeviceInfo
         suggested_area=device_info.suggested_area,
     )
 
-    return projected or None
+    return DeviceInfo(**projected) if projected else None
 
 
 def _project_mapping_device_info(device_info: Mapping[str, Any]) -> DeviceInfo | None:
     """将 JSON 风格 device_info fallback 规范化为 HA DeviceInfo 结构（不含 model）."""
-    projected: DeviceInfo = {}
+    projected: _DeviceFields = {}
 
     if identifiers := _project_pair_set(device_info.get("identifiers")):
         projected["identifiers"] = identifiers
@@ -93,11 +111,11 @@ def _project_mapping_device_info(device_info: Mapping[str, Any]) -> DeviceInfo |
         suggested_area=device_info.get("suggested_area"),
     )
 
-    return projected or None
+    return DeviceInfo(**projected) if projected else None
 
 
 def _assign_device_info_scalars(
-    projected: DeviceInfo,
+    projected: _DeviceFields,
     *,
     manufacturer: Any,
     model_id: Any,
@@ -109,10 +127,10 @@ def _assign_device_info_scalars(
     entry_type: Any,
     suggested_area: Any,
 ) -> None:
-    """按 DeviceInfo TypedDict 精确字段赋值。"""
+    """Collect optional scalars supported by this HA version."""
     if manufacturer is not None:
         projected["manufacturer"] = manufacturer
-    if model_id is not None:
+    if model_id is not None and _SUPPORTS_MODEL_ID:
         projected["model_id"] = model_id
     if name is not None:
         projected["name"] = name

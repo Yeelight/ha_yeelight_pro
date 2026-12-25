@@ -10,7 +10,6 @@ from typing import Any, Mapping
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import (
     device_registry as dr,
 )
@@ -33,7 +32,7 @@ from .const import (
 from .core.client import YeelightProClient
 from .core.analytics_coordinator import YeelightProAnalyticsCoordinator
 from .core.coordinator import YeelightProCoordinator
-from .core.exceptions import AuthenticationError, ConnectionError, safe_error_summary
+from .core.exceptions import safe_error_summary
 from .debug_service import async_register_debug_event_service
 from .deployment_urls import deployment_iot_base_url
 from .entry_setup import (
@@ -42,6 +41,7 @@ from .entry_setup import (
     async_run_registry_maintenance as _async_run_registry_maintenance,
     async_setup_lan_entry as _async_setup_lan_entry,
     async_start_optional_lan_runtime as _async_start_optional_lan_runtime,
+    attach_lan_runtime as _attach_lan_runtime,
     async_stop_loaded_runtime as _async_stop_loaded_runtime,
     config_entry_context as _config_entry_context,
     setup_topology_listener as _setup_topology_listener,
@@ -65,13 +65,15 @@ from .oauth_refresh import (
 from .repair_issues import (
     async_delete_topology_changed_issues,
 )
+from .registry_freeze import is_cloud_degraded
 from .refresh_service import async_register_refresh_service
 from .registry_cleanup_service import async_register_registry_cleanup_service
 from .runtime_options import entry_options as _entry_options
 from .startup_fallback import (
-    async_schedule_cloud_recovery,
-    cloud_unavailable_to_not_ready,
-    lan_fallback_configured,
+    async_cloud_accepts_entry,
+    async_first_refresh_from_cloud,
+    async_start_degraded_gateway,
+    async_wait_for_cloud_recovery,
     mark_coordinator_lan_only,
 )
 
@@ -146,39 +148,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             failed_token=failed_token,
         )
     )
-    try:
-        refresh_result = await async_refresh_entry_token(hass, entry, client)
-        if refresh_result.refreshed:
-            entry_data = refresh_result.entry_data
-            access_token = entry_data[CONF_ACCESS_TOKEN]
-            client_id = entry_data.get(CONF_OPEN_API_CLIENT_ID, "")
-    except AuthenticationError:
-        raise ConfigEntryAuthFailed("Yeelight Pro authentication failed") from None
-    except ConnectionError as err:
-        # 凭据刷新阶段连不上云：若用户显式开启了局域网网关控制，
-        # 缓存 token 仍然有效，允许降级到 LAN 启动，由后台探测恢复云端。
-        if not lan_fallback_configured(entry):
-            raise cloud_unavailable_to_not_ready(entry, err) from None
-        cloud_degraded = True
-    else:
-        cloud_degraded = False
-
-    # 验证服务可达性（仅检查连通性，token 在 config_flow 已验证）
-    if not cloud_degraded:
-        try:
-            await client.check_health()
-        except AuthenticationError:
-            raise ConfigEntryAuthFailed("Yeelight Pro authentication failed") from None
-        except ConnectionError as err:
-            if not lan_fallback_configured(entry):
-                raise cloud_unavailable_to_not_ready(entry, err) from None
-            cloud_degraded = True
-
-    if cloud_degraded:
-        _LOGGER.warning(
-            "Yeelight Pro cloud unreachable at startup; starting from LAN gateway "
-            "topology and retrying the cloud in the background"
-        )
+    cloud_degraded = not await async_cloud_accepts_entry(hass, entry, client)
+    # The check stores a refreshed sign-in in the entry.
+    entry_data = normalize_entry_data(entry.data)
 
     localizer = await async_load_localizer(hass)
     with _config_entry_context(hass, entry):
@@ -193,13 +165,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             localizer=localizer,
         )
 
-        # 首次数据更新；降级时跳过云端全量刷新，改由 LAN 拓扑推送填充设备
+        # 首次数据更新；云端不可用时跳过云端全量刷新，改由 LAN 拓扑推送填充设备
+        if not cloud_degraded:
+            cloud_degraded = not await async_first_refresh_from_cloud(entry, coordinator)
         if cloud_degraded:
+            _LOGGER.warning(
+                "Yeelight Pro cloud unavailable at startup; starting from LAN gateway "
+                "topology and retrying the cloud in the background"
+            )
             mark_coordinator_lan_only(coordinator)
             coordinator.data = {}
             coordinator.async_set_updated_data({})
-        else:
-            await coordinator.async_config_entry_first_refresh()
     await _async_run_registry_maintenance(hass, entry, coordinator)
 
     with _config_entry_context(hass, entry):
@@ -209,13 +185,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             house_id,
             entry_data=coordinator.entry_data,
         )
-        try:
-            await analytics_coordinator.async_soft_initial_refresh()
-        except Exception as err:
-            _LOGGER.warning(
-                "Yeelight Pro analytics setup degraded, exposing unavailable sensors: %s",
-                safe_error_summary(err),
-            )
+        if cloud_degraded:
+            # Eight requests to a cloud that does not answer would delay the start.
+            analytics_coordinator.update_interval = None
+        else:
+            try:
+                await analytics_coordinator.async_soft_initial_refresh()
+            except Exception as err:
+                _LOGGER.warning(
+                    "Yeelight Pro analytics setup degraded, exposing unavailable sensors: %s",
+                    safe_error_summary(err),
+                )
     coordinator.analytics_enabled = True
     coordinator.analytics_data = analytics_coordinator.data
     analytics_coordinator.bind_runtime_coordinator(coordinator, entry=entry)
@@ -233,22 +213,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN][entry.entry_id] = runtime_data
 
     try:
-        push_manager = None
-        if not cloud_degraded:
+        if cloud_degraded:
+            _attach_lan_runtime(
+                coordinator, runtime_data, await async_start_degraded_gateway(entry, coordinator)
+            )
+        else:
             push_manager = await async_start_live_runtime(hass, entry, coordinator)
             if push_manager is not None:
                 runtime_data["push_manager"] = push_manager
-        if cloud_degraded:
-            runtime_data["cloud_degraded"] = True
-            async_schedule_cloud_recovery(hass, entry, client)
-        await _async_start_optional_lan_runtime(entry, coordinator, runtime_data)
+            await _async_start_optional_lan_runtime(hass, entry, coordinator, runtime_data)
         # 拓扑变更监听
         _setup_topology_listener(hass, entry, coordinator)
 
         # 设置平台
         await hass.config_entries.async_forward_entry_setups(entry, platforms)
         await _async_run_registry_maintenance(hass, entry, coordinator)
-    except Exception:
+        if cloud_degraded:
+            entry.async_create_background_task(
+                hass,
+                async_wait_for_cloud_recovery(hass, entry, client, house_id),
+                "yeelight_pro cloud recovery",
+            )
+    except BaseException:
         await _async_cleanup_failed_setup(hass, entry, runtime_data)
         raise
 
@@ -314,7 +300,7 @@ async def async_remove_config_entry_device(
 
     loaded = hass.data.get(DOMAIN, {}).get(config_entry.entry_id)
     coordinator = loaded.get("coordinator") if isinstance(loaded, Mapping) else None
-    if not isinstance(coordinator, YeelightProCoordinator):
+    if not isinstance(coordinator, YeelightProCoordinator) or is_cloud_degraded(coordinator):
         return False
 
     active_identifiers = _active_device_identifiers(coordinator)

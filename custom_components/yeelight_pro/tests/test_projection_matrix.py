@@ -4,6 +4,9 @@ from __future__ import annotations
 from homeassistant.components.climate import HVACMode
 from homeassistant.components.cover import CoverDeviceClass
 from homeassistant.components.light import ColorMode
+from homeassistant.helpers.device_registry import DeviceRegistry
+
+from custom_components.yeelight_pro.ha_registry_compat import method_supports
 
 from custom_components.yeelight_pro.projector.climate import project_climate
 from custom_components.yeelight_pro.projector.cover import project_cover, project_covers
@@ -115,11 +118,15 @@ def test_light_projection_uses_top_level_fallback_device_info() -> None:
 
     assert projection is not None
     assert projection.device_info is not None
-    assert projection.device_info["identifiers"] == {(DOMAIN, "304784333")}
-    assert projection.device_info["name"] == "客厅筒灯 1"
-    assert "model" not in projection.device_info
-    assert projection.device_info["model_id"] == "YL-200"
-    assert projection.device_info["suggested_area"] == "客厅"
+    expected = {
+        "identifiers": {(DOMAIN, "304784333")},
+        "manufacturer": "Yeelight",
+        "name": "客厅筒灯 1",
+        "suggested_area": "客厅",
+    }
+    if method_supports(DeviceRegistry.async_get_or_create, "model_id"):
+        expected["model_id"] = "YL-200"
+    assert projection.device_info == expected
 
 
 def test_color_light_without_temperature_projects_rgb_without_color_temp() -> None:

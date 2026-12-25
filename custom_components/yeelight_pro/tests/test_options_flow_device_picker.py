@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -32,6 +32,7 @@ async def test_options_flow_cloud_entry_shows_real_device_picker_opener(
     """云端 entry 的 options 菜单应包含真实设备 picker 入口."""
     mock_config_entry.data[CONF_CONNECTION_MODE] = CONNECTION_MODE_CLOUD
     flow = YeelightProOptionsFlow(mock_config_entry)
+    flow.hass = MagicMock(data={})
 
     result = await flow.async_step_init()
 
@@ -48,6 +49,7 @@ async def test_options_flow_private_entry_hides_real_device_picker_opener(
     """私有部署 entry 不显示真实云端设备 picker。"""
     mock_config_entry.data[CONF_CONNECTION_MODE] = CONNECTION_MODE_PRIVATE
     flow = YeelightProOptionsFlow(mock_config_entry)
+    flow.hass = MagicMock(data={})
 
     result = await flow.async_step_init()
 

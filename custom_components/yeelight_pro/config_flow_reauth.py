@@ -35,14 +35,17 @@ from .const import (
     CONNECTION_MODE_CLOUD,
     CONNECTION_MODE_LAN,
     DEFAULT_CLOUD_REGION,
+    DOMAIN,
 )
 from .entry_migration import normalize_entry_data
+from .registry_freeze import is_entry_degraded
 
 
 class _ReauthFlowProtocol(Protocol):
     """Config-flow attributes and methods required by reauth helpers."""
 
     hass: HomeAssistant
+    context: dict[str, Any]
     _access_token: str | None
     _account_user_id: int | None
     _account_username: str
@@ -80,9 +83,6 @@ class _ReauthFlowProtocol(Protocol):
 
     def async_abort(self, **kwargs: Any) -> ConfigFlowResult:
         """Return a Home Assistant config-flow abort result."""
-
-    def _get_reauth_entry(self) -> Any:
-        """Return the Home Assistant config entry being reauthenticated."""
 
 
 class ReauthConfigFlowMixin:
@@ -140,7 +140,7 @@ class ReauthConfigFlowMixin:
             except Exception as err:
                 errors["base"] = flow_error_from_exception("reauth", err)
             else:
-                entry = flow._get_reauth_entry()
+                entry = _resolve_reauth_entry(flow)
                 new_data = normalize_entry_data({
                     **entry.data,
                     CONF_ACCESS_TOKEN: new_token,
@@ -173,7 +173,7 @@ class ReauthConfigFlowMixin:
             flow._scan_login_state.last_error = "invalid_auth"
             return flow.async_show_progress_done(next_step_id="cloud_scan_login")
 
-        entry = flow._get_reauth_entry()
+        entry = _resolve_reauth_entry(flow)
         base_data = dict(entry.data)
         base_data.pop(CONF_TOKEN_EXPIRES_AT, None)
         token_expires_at = getattr(flow, "_token_expires_at", None)
@@ -199,6 +199,18 @@ class ReauthConfigFlowMixin:
         return _update_entry_and_abort(flow, entry, new_data)
 
 
+def _resolve_reauth_entry(flow: _ReauthFlowProtocol) -> Any:
+    """Use the flow context on HA versions without the reauth entry helper."""
+    get_entry = getattr(flow, "_get_reauth_entry", None)
+    if callable(get_entry):
+        return get_entry()
+    entry_id = flow.context.get("entry_id")
+    entry = flow.hass.config_entries.async_get_entry(entry_id) if isinstance(entry_id, str) else None
+    if entry is None or entry.domain != DOMAIN:
+        raise ValueError("Missing Yeelight Pro reauthentication entry")
+    return entry
+
+
 def _update_entry_and_abort(
     flow: _ReauthFlowProtocol,
     entry: Any,
@@ -208,12 +220,16 @@ def _update_entry_and_abort(
 
     The reload is scheduled explicitly: reauth usually starts after setup failed
     with an auth error, when no update listener exists yet, and the listener
-    ignores token-only changes anyway. An entry that is not loaded is reloaded
-    even when the credentials are unchanged, so re-entering a token that works
-    again brings the integration back.
+    ignores token-only changes anyway. An entry that is not loaded, or runs from
+    its gateway only, is reloaded even when the credentials are unchanged, so
+    re-entering a token that works again brings the integration back.
     """
     changed = flow.hass.config_entries.async_update_entry(entry, data=new_data)
-    if changed or entry.state is not ConfigEntryState.LOADED:
+    if (
+        changed
+        or entry.state is not ConfigEntryState.LOADED
+        or is_entry_degraded(flow.hass, entry.entry_id)
+    ):
         flow.hass.config_entries.async_schedule_reload(entry.entry_id)
     return flow.async_abort(reason="reauth_successful")
 

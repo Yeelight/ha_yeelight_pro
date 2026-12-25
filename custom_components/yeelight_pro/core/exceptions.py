@@ -49,6 +49,11 @@ class ServerError(YeelightProError):
     """服务器错误."""
 
 
+def is_cloud_unavailable(err: BaseException) -> bool:
+    """Return whether the cloud could not be reached or answered with a server error."""
+    return isinstance(err, (ConnectionError, ServerError))
+
+
 _SAFE_CODE_RE = re.compile(r"\b(?:code|HTTP)\s+([0-9]{3,5})\b", re.IGNORECASE)
 
 

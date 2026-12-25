@@ -1,6 +1,6 @@
 # Troubleshooting
 
-更新时间：2026-06-29
+更新时间：2026-12-25
 
 ## 基本原则
 
@@ -19,7 +19,9 @@
 | 设备列表为空 | 家庭选择错误、账号无设备、云端接口暂时失败 | 重新确认账号和家庭；设备 picker 失败时可先跳过过滤 |
 | 实体数量少于预期 | 未知能力隐藏、设备导入过滤、产品 schema 缺失 | 查看 diagnostics 的 aggregate preview，不要导出原始 payload |
 | 实体不可用 | 设备离线、轮询失败、LAN gateway 连接失败 | 先确认设备在 Yeelight APP 和局域网内可达 |
-| LAN gateway 连接失败 | host/port 错误、未启用 `local_gateway_control`、网关不在同一网络 | 在 LAN entry 选项中确认本地网关控制、host 和 port |
+| LAN gateway 连接失败 | host/port 错误、未启用 `local_gateway_control`、网关不在同一网络 | 在该 entry 的通用设置中确认本地网关控制、host 和 port；三种连接模式都有这些选项 |
+| LAN entry 上灯组内的灯没有区域 | 网关不提供这些灯所在的房间 | 在 Home Assistant 中为该灯手动指定一次区域，之后会保留 |
+| Cloud/private entry 打开本地网关控制后，个别设备控制失败 | 该设备不由所配置的网关连接；网关已连接时命令不会改走云端 | 确认 host 指向正确的网关；家里有多个网关时关闭 `local_gateway_control` |
 | 实时事件不更新 | `live_updates` 未启用或 WebSocket 不可达 | 确认该 entry 的选项；轮询仍是默认全量刷新路径 |
 | 拓扑变化提示 | 设备新增、移除或元数据变化 | 查看 Repairs 聚合提示，必要时运行只读 refresh |
 | stale entity 残留 | 设备曾经存在但后来移除 | 使用 `yeelight_pro.cleanup_registry` 先 dry-run，再用 audit_id 确认禁用 |

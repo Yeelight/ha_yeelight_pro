@@ -204,7 +204,7 @@ class LanGatewayRuntime:
             self.open_connection(self.host, self.port),
             timeout=_LAN_CONNECT_TIMEOUT,
         )
-        _LOGGER.info("LAN gateway connected: %s:%s", self.host, self.port)
+        _LOGGER.info("LAN gateway connected")
 
     async def _close_writer(self) -> None:
         """Close the TCP writer if present."""

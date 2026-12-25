@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -237,4 +238,19 @@ async def test_reauth_with_unchanged_credentials_reloads_a_failed_entry(
     assert result["type"] == FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
     assert entry.data["access_token"] == "old-token"
+    schedule_reload.assert_called_once_with(entry.entry_id)
+
+
+async def test_reauth_with_unchanged_credentials_reloads_an_entry_on_its_gateway(
+    hass: HomeAssistant,
+) -> None:
+    """A loaded entry that runs from its gateway only needs a reload to reach the cloud."""
+    entry = _private_entry(ConfigEntryState.LOADED)
+    entry.add_to_hass(hass)
+    hass.data[DOMAIN] = {
+        entry.entry_id: {"coordinator": SimpleNamespace(cloud_degraded=True)}
+    }
+
+    _, schedule_reload = await _run_private_reauth(hass, entry, "old-token")
+
     schedule_reload.assert_called_once_with(entry.entry_id)

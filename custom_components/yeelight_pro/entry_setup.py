@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
@@ -27,10 +28,12 @@ from .core.exceptions import safe_error_summary
 from .entity_lifecycle import async_reconcile_entity_registry
 from .entry_migration import normalize_entry_data
 from .ha_device_registry import async_sync_gateway_devices
+from .lan_first_frames import LanFirstFrames
 from .lan_runtime_start import async_start_lan_runtime
 from .localization import async_load_localizer
-from .lan_runtime_endpoints import LAN_ENDPOINT_GATEWAY, endpoint_kind_from_product_id
+from .lan_runtime_endpoints import endpoint_kind_from_product_id
 from .oauth_refresh import release_entry_refresh_lock
+from .registry_freeze import is_cloud_degraded
 from .repair_issues import async_create_topology_changed_issue
 from .runtime_options import (
     async_options_updated,
@@ -39,9 +42,7 @@ from .runtime_options import (
 )
 
 _LOGGER = logging.getLogger(__name__)
-_LAN_TOPOLOGY_READY_TIMEOUT = 10.0
-_LAN_INITIAL_STATE_READY_TIMEOUT = 1.0
-_LAN_ROOMS_READY_TIMEOUT = 2.0
+GATEWAY_RETRY_SECONDS = 60.0
 
 
 @contextmanager
@@ -63,8 +64,6 @@ async def async_setup_lan_entry(
     entry: ConfigEntry,
 ) -> bool:
     """Set up Yeelight Pro in LAN-only mode."""
-    import asyncio
-
     from .lan_runtime import LanGatewayRuntime
     from .lan_runtime_start import lan_availability_grace
     from .lan_runtime_start import lan_runtime_options
@@ -108,32 +107,7 @@ async def async_setup_lan_entry(
 
     if lan_ip:
         try:
-            # 创建拓扑就绪事件：第一个拓扑推送到达后才继续
-            topology_ready = asyncio.Event()
-            state_ready = asyncio.Event()
-            rooms_ready = asyncio.Event()
-            original_handler = coordinator.async_handle_lan_payload
-
-            async def _lan_handler_with_topology_wait(
-                payload: Mapping[str, Any],
-            ) -> list:
-                """拦截首个拓扑/属性推送，通知启动就绪事件."""
-                result = await original_handler(payload)
-                from .lan_methods import METHOD_DEVICE_POST_PROP, METHOD_POST_PROP
-                from .lan_payload import lan_room_snapshot, lan_topology_update
-
-                if not rooms_ready.is_set() and lan_room_snapshot(payload) is not None:
-                    rooms_ready.set()
-                if not topology_ready.is_set():
-                    if lan_topology_update(payload) is not None:
-                        topology_ready.set()
-                if not state_ready.is_set() and payload.get("method") in {
-                    METHOD_DEVICE_POST_PROP,
-                    METHOD_POST_PROP,
-                }:
-                    state_ready.set()
-                return result
-
+            first_frames = LanFirstFrames(coordinator.async_handle_lan_payload)
             endpoint_kind = endpoint_kind_from_product_id(
                 entry_data.get(CONF_LAN_GATEWAY_PRODUCT_ID)
                 or entry_options(entry).get(CONF_LOCAL_GATEWAY_PRODUCT_ID)
@@ -144,48 +118,11 @@ async def async_setup_lan_entry(
                 endpoint_kind=endpoint_kind,
                 availability_grace=lan_availability_grace(entry),
             )
-            await runtime.async_start(_lan_handler_with_topology_wait)
+            await runtime.async_start(first_frames.async_handle)
             runtime_data["lan_runtime"] = runtime
             await runtime.async_get_topology()
 
-            # 等待拓扑推送到达（最多 10 秒）
-            try:
-                await asyncio.wait_for(
-                    topology_ready.wait(),
-                    timeout=_LAN_TOPOLOGY_READY_TIMEOUT,
-                )
-                _LOGGER.info(
-                    "Yeelight Pro LAN topology received for gateway %s:%s",
-                    lan_ip,
-                    lan_port,
-                )
-                try:
-                    await asyncio.wait_for(
-                        state_ready.wait(),
-                        timeout=_LAN_INITIAL_STATE_READY_TIMEOUT,
-                    )
-                except asyncio.TimeoutError:
-                    _LOGGER.debug(
-                        "Yeelight Pro LAN initial state sync not received before "
-                        "platform setup for gateway %s:%s",
-                        lan_ip,
-                        lan_port,
-                    )
-                # 只有网关会在拓扑后请求房间；WiFi 全面屏协议没有房间请求
-                if endpoint_kind == LAN_ENDPOINT_GATEWAY:
-                    try:
-                        await asyncio.wait_for(
-                            rooms_ready.wait(),
-                            timeout=_LAN_ROOMS_READY_TIMEOUT,
-                        )
-                    except asyncio.TimeoutError:
-                        _LOGGER.debug(
-                            "Yeelight Pro LAN rooms not received before platform "
-                            "setup for gateway %s:%s",
-                            lan_ip,
-                            lan_port,
-                        )
-            except asyncio.TimeoutError:
+            if not await first_frames.async_wait(endpoint_kind):
                 _LOGGER.warning(
                     "Yeelight Pro LAN topology timeout for gateway %s:%s, "
                     "devices will appear after first topology push",
@@ -193,7 +130,6 @@ async def async_setup_lan_entry(
                     lan_port,
                 )
 
-            runtime_data["lan_runtime"] = runtime
             coordinator.set_lan_runtime(runtime)
             _LOGGER.info("Yeelight Pro LAN runtime started: %s:%s", lan_ip, lan_port)
         except asyncio.CancelledError:
@@ -234,6 +170,8 @@ async def async_run_registry_maintenance(
     coordinator: YeelightProCoordinator,
 ) -> None:
     """Synchronize HA device/entity registry metadata for the loaded entry."""
+    if is_cloud_degraded(coordinator):
+        return
     await async_sync_gateway_devices(hass, entry, coordinator)
     await async_reconcile_entity_registry(hass, entry, coordinator)
 
@@ -243,6 +181,8 @@ async def async_post_manual_refresh(
     coordinator: YeelightProCoordinator,
 ) -> None:
     """Run registry maintenance and topology repairs after a manual refresh."""
+    if is_cloud_degraded(coordinator):
+        return
     hass = coordinator.hass
     previous_generation = coordinator.topology_generation
     await async_run_registry_maintenance(hass, entry, coordinator)
@@ -282,7 +222,8 @@ def setup_topology_listener(
                 previous_generation=previous_generation,
             )
 
-    entry.async_on_unload(coordinator.async_add_listener(_schedule_topology_sync))
+    if not is_cloud_degraded(coordinator):
+        entry.async_on_unload(coordinator.async_add_listener(_schedule_topology_sync))
     entry.async_on_unload(entry.add_update_listener(async_options_updated))
 
 
@@ -290,6 +231,12 @@ async def async_stop_loaded_runtime(data: Any) -> None:
     """Stop optional runtime managers and disconnect the client."""
     if not isinstance(data, Mapping):
         return
+
+    gateway_retry = data.get("gateway_retry")
+    if isinstance(gateway_retry, asyncio.Task):
+        # Stop it first: a retry that connects during the stop would stay connected.
+        gateway_retry.cancel()
+        await asyncio.wait([gateway_retry])
 
     push_manager = data.get("push_manager")
     stop_push = getattr(push_manager, "async_stop", None)
@@ -300,6 +247,8 @@ async def async_stop_loaded_runtime(data: Any) -> None:
     stop_lan = getattr(lan_runtime, "async_stop", None)
     if callable(stop_lan):
         await stop_lan()
+        if coordinator := data.get("coordinator"):
+            coordinator.set_lan_runtime(None)
 
     analytics_coordinator = data.get("analytics_coordinator")
     async_shutdown = getattr(analytics_coordinator, "async_shutdown", None)
@@ -342,29 +291,66 @@ async def async_cleanup_failed_setup(
 
 
 async def async_start_optional_lan_runtime(
+    hass: HomeAssistant,
     entry: ConfigEntry,
     coordinator: YeelightProCoordinator,
     runtime_data: dict[str, Any],
 ) -> None:
     """Start optional LAN runtime without blocking cloud polling fallback."""
+    # The first gateway sync follows the successful initial cloud poll.
+    coordinator.expect_initial_lan_topology = True
     try:
         lan_runtime = await async_start_lan_runtime(entry, coordinator)
     except Exception as err:
+        coordinator.expect_initial_lan_topology = False
         runtime_data["lan_runtime"] = OptionalRuntimeStartupFailure(err)
         coordinator.set_lan_runtime(None)
         _LOGGER.warning(
-            "Yeelight Pro optional LAN runtime failed to start: %s",
+            "Yeelight Pro optional LAN runtime failed to start, retrying in the background: %s",
             safe_error_summary(err),
         )
+        retry = _async_retry_lan_runtime(entry, coordinator, runtime_data)
+        name = "yeelight_pro gateway retry"
+        owner = hass.config_entries.async_get_entry(entry.entry_id) or entry
+        runtime_data["gateway_retry"] = owner.async_create_background_task(hass, retry, name)
         return
-    if lan_runtime is not None:
-        runtime_data["lan_runtime"] = lan_runtime
-        coordinator.set_lan_runtime(lan_runtime)
-        _LOGGER.info(
-            "Yeelight Pro LAN runtime started: %s:%s",
-            lan_runtime.host,
-            lan_runtime.port,
-        )
+    if lan_runtime is None:
+        coordinator.expect_initial_lan_topology = False
+        return
+    attach_lan_runtime(coordinator, runtime_data, lan_runtime)
+
+
+async def _async_retry_lan_runtime(
+    entry: ConfigEntry,
+    coordinator: YeelightProCoordinator,
+    runtime_data: dict[str, Any],
+) -> None:
+    """Attach the gateway once it answers; stopping the entry cancels this."""
+    while True:
+        await asyncio.sleep(GATEWAY_RETRY_SECONDS)
+        try:
+            lan_runtime = await async_start_lan_runtime(entry, coordinator)
+        except Exception as err:
+            runtime_data["lan_runtime"] = OptionalRuntimeStartupFailure(err)
+            _LOGGER.debug("Yeelight Pro LAN gateway retry failed: %s", safe_error_summary(err))
+            continue
+        if lan_runtime is not None:
+            attach_lan_runtime(coordinator, runtime_data, lan_runtime)
+        return
+
+
+def attach_lan_runtime(
+    coordinator: YeelightProCoordinator,
+    runtime_data: dict[str, Any],
+    lan_runtime: Any,
+) -> None:
+    """Hand a started gateway to the entry, which stops it from now on."""
+    was_available = coordinator.transport_available
+    runtime_data["lan_runtime"] = lan_runtime
+    coordinator.set_lan_runtime(lan_runtime)
+    if not was_available and coordinator.transport_available:
+        coordinator.async_update_listeners()
+    _LOGGER.info("Yeelight Pro LAN runtime started")
 
 
 class OptionalRuntimeStartupFailure:
