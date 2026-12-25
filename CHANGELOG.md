@@ -4,6 +4,25 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ## [Unreleased]
 
+### Changed
+
+- Each light group and room now has its own Home Assistant device. The
+  integration suggests the Yeelight room name as the area when it knows one.
+  Existing entities keep their IDs, custom names, areas, and disabled state.
+  Entities you disabled stay on the house device until you enable them.
+  Area lights and the whole-home light stay on the house device.
+  - Area-targeted calls now also reach the room and group lights in that area.
+    Check automations that toggle an area because each light toggles from its
+    own state.
+  - Group and room controls display the device name without the house prefix.
+    Group brightness and color temperature controls add their control labels.
+  - Older Home Assistant versions may restore the suggested area on reload
+    after you clear it.
+  - After a downgrade, group and room devices remain. Check for disabled
+    entities before deleting a device.
+- Renaming a group or room in the Yeelight app updates the device name in
+  Home Assistant. Home Assistant keeps any custom device name you set.
+
 ## [2.0.3] - 2026-12-24
 
 ### Fixed

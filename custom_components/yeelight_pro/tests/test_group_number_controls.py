@@ -9,7 +9,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.yeelight_pro.core.coordinator import YeelightProCoordinator
-from custom_components.yeelight_pro.identity import entry_identity_scope, scoped_house_identifier
+from custom_components.yeelight_pro.identity import entry_identity_scope, scoped_node_identifier
 from custom_components.yeelight_pro.number import (
     YeelightProGroupBrightness,
     YeelightProGroupColorTemp,
@@ -33,9 +33,8 @@ async def test_group_brightness_number_uses_iot_property_key(mock_coordinator) -
     )
     scope = entry_identity_scope(mock_coordinator.entry_data, mock_coordinator.house_id)
     assert entity.device_info["identifiers"] == {
-        ("yeelight_pro", scoped_house_identifier(scope, mock_coordinator.house_id)),
+        ("yeelight_pro", scoped_node_identifier(scope, "group", "group_1")),
     }
-    assert entity.device_info["name"] == "绿地中央公园"
 
 
 @pytest.mark.asyncio
@@ -122,18 +121,18 @@ def test_iter_number_entities_recognizes_group_id_aliases_and_tracks_name_and_av
     snake_b = next(e for e in entities if isinstance(e, YeelightProGroupBrightness) and e._group_id == 'grp-snake')
     assert len(by_uid) == 4
 
-    assert camel_b.name == "客厅灯组 亮度"
-    assert camel_ct.name == "客厅灯组 色温"
+    assert camel_b.name == "亮度"
+    assert camel_ct.name == "色温"
     assert camel_b.available is True
     assert camel_ct.available is True
-    assert snake_b.name == "卧室灯组 亮度"
+    assert snake_b.name == "亮度"
     assert snake_b.available is False
     assert snake_b.native_value == 50.0
 
     # 动态改名 + 离线/失联状态同步
     coordinator.groups[0]["name"] = "大客厅主灯组"
-    assert camel_b.name == "大客厅主灯组 亮度"
-    assert camel_ct.name == "大客厅主灯组 色温"
+    assert camel_b.device_info["name"] == "大客厅主灯组"
+    assert camel_ct.device_info["name"] == "大客厅主灯组"
 
     coordinator.last_update_success = False
     assert camel_b.available is False

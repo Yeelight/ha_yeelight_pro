@@ -64,8 +64,8 @@ async def test_group_light_passes_transition_duration(mock_coordinator) -> None:
     }
 
 
-def test_group_light_exposes_runtime_state_and_house_device_info(mock_coordinator) -> None:
-    """灯组 light 应展示灯组状态，并挂到 LAN 整屋辅助设备下。"""
+def test_group_light_exposes_runtime_state_and_its_own_device_info(mock_coordinator) -> None:
+    """灯组 light 应展示灯组状态，并挂到灯组自己的设备下。"""
     mock_coordinator.entry_data = {"house_name": "House 12345"}
     mock_coordinator.houses = [{"id": 5001, "name": "绿地中央公园"}]
     mock_coordinator.groups = [
@@ -78,13 +78,13 @@ def test_group_light_exposes_runtime_state_and_house_device_info(mock_coordinato
     ]
     entity = YeelightProGroupLight(mock_coordinator, "group_1")
 
-    assert entity.name == "客厅灯组"
+    assert entity.name is None
     assert entity.available is True
     assert entity.is_on is True
     assert entity.brightness == 128
     assert entity.color_temp_kelvin == 4100
     assert entity.supported_color_modes == {ColorMode.COLOR_TEMP}
-    assert entity.device_info["name"] == "绿地中央公园"
+    assert entity.device_info["name"] == "客厅灯组"
 
 
 @pytest.mark.asyncio
