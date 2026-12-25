@@ -111,6 +111,7 @@ async def test_coordinator_applies_lan_areas_groups_scenes(
                     "nt": 4,
                     "type": 1,
                     "n": "客厅灯组",
+                    "roomid": 201,
                     "o": True,
                     "params": {"p": True, "l": 80, "ct": 4000},
                 },
@@ -148,6 +149,8 @@ async def test_coordinator_applies_lan_areas_groups_scenes(
             "name": "客厅灯组",
             "type": 1,
             "node_type": 4,
+            "roomid": 201,
+            "roomId": 201,
             "online": True,
             "params": {"p": True, "l": 80, "ct": 4000},
         }

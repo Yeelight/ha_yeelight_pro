@@ -108,9 +108,8 @@ async def test_entity_turn_on_and_off_forward_duration(
     await entity.async_turn_on(**kwargs)
     await entity.async_turn_off(**kwargs)
 
-    assert [call.kwargs for call in control_mock.await_args_list] == [
-        {"duration": expected_duration},
-        {"duration": expected_duration},
+    assert [call.kwargs["duration"] for call in control_mock.await_args_list] == [
+        expected_duration, expected_duration
     ]
 
 

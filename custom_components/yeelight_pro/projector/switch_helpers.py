@@ -16,7 +16,7 @@ from ..utils import to_category, to_int
 from .common import component_index, component_state_key_map
 from .common import load_product_model, product_component
 from .event_input import is_event_input_category, is_event_input_component
-from .platform_evidence import component_has_switch_evidence
+from ..core.platform_evidence import component_has_switch_evidence
 
 from .switch_helper_constants import RAW_SWITCH_KEY_RE
 from .switch_name_helpers import (

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator, Mapping
 from typing import Any
 
+from .core.home_layout import row_id, rows
 from .device_display import suggested_entity_object_id
 from .entity_candidate_types import EntityCandidate, EntityCandidateCoordinator
 from .entity_category import ENTITY_CATEGORY_CONFIG, ENTITY_CATEGORY_DIAGNOSTIC
@@ -13,11 +14,9 @@ from .identity import coordinator_identity_scope, entity_unique_id
 from .localization import Localizer, analytics_key
 from .node_metadata import (
     NODE_LIGHT_KINDS,
-    iter_topology_node_rows,
     node_kind_icon,
     node_light_entity_name,
     node_light_unique_id,
-    topology_node_id,
 )
 from .scene_helpers import scene_row_id
 
@@ -101,8 +100,8 @@ def _iter_node_light_candidates(
     """生成房间/区域/整屋总控 light 候选。"""
     scope = coordinator_identity_scope(coordinator)
     for node_kind in NODE_LIGHT_KINDS:
-        for row in iter_topology_node_rows(coordinator, node_kind):
-            node_id = topology_node_id(row, node_kind)
+        for row in rows(coordinator, node_kind):
+            node_id = row_id(row, node_kind)
             if node_id is None:
                 continue
             yield EntityCandidate(

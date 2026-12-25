@@ -22,15 +22,15 @@ from ..device_display import channel_name_label
 from ..identity import payload_entity_unique_id_prefix
 from ..localization import Localizer
 from .common import (
-    component_display_label,
-    component_property_value,
     load_instance,
     load_product_model,
+    component_display_label,
+    component_property_value,
     payload_available,
     yeelight_component_name,
 )
 from .device import project_payload_device_info
-from .platform_evidence import component_has_climate_evidence
+from ..core.platform_evidence import component_has_climate_evidence
 from .sensor_helpers import (
     device_payload_category,
     device_payload_id,

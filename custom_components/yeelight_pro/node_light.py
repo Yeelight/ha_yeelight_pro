@@ -15,6 +15,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 
 from .core.coordinator import YeelightProCoordinator
 from .core.exceptions import YeelightProError
+from .core.home_layout import find_row
 from .entity import YeelightProEntity
 from .entity_english_id import EnglishEntityId, house_english_object_id
 from .entity_errors import raise_service_error
@@ -30,9 +31,9 @@ from .node_metadata import (
     node_kind_icon,
     node_light_entity_name,
     node_light_unique_id,
-    topology_node_id,
     topology_node_params,
 )
+from .node_power import member_power_writes, node_is_on
 from .utils import to_bool
 from .projector.light_helpers import (
     DEFAULT_MAX_COLOR_TEMP_KELVIN,
@@ -75,10 +76,7 @@ class YeelightProNodeLight(
     @property
     def _node(self) -> Mapping[str, Any] | None:
         """返回当前节点缓存。"""
-        for row in _node_rows(self.coordinator, self._node_kind):
-            if topology_node_id(row, self._node_kind) == self._node_id:
-                return row
-        return None
+        return find_row(self.coordinator, self._node_kind, self._node_id)
 
     def english_object_id(self, domain: str) -> str | None:
         """Return the English object id this entity registers under the first time."""
@@ -121,9 +119,9 @@ class YeelightProNodeLight(
         return to_bool(node.get("online"), default=True)
 
     @property
-    def is_on(self) -> bool:
-        """返回节点总控是否开启。"""
-        return to_bool(self._node_params.get("p"), default=False)
+    def is_on(self) -> bool | None:
+        """返回节点内是否有灯开启；没有可用的灯时返回 None（未知）。"""
+        return node_is_on(self.coordinator, self._node_kind, self._node_id)
 
     @property
     def brightness(self) -> int | None:
@@ -171,35 +169,28 @@ class YeelightProNodeLight(
         if ATTR_RGB_COLOR in kwargs and "c" in self._node_params:
             r, g, b = kwargs[ATTR_RGB_COLOR]
             params["c"] = (r << 16) | (g << 8) | b
+        await self._async_control("light.turn_on", params, kwargs)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """关闭节点总控。"""
+        await self._async_control("light.turn_off", {"p": False}, kwargs)
+
+    async def _async_control(
+        self, action: str, params: dict[str, Any], kwargs: Mapping[str, Any]
+    ) -> None:
+        """下发节点命令，成功后把开关状态记到节点内的灯和灯组。"""
         try:
             await self.coordinator.async_control_node(
                 self._node_kind,
                 self._node_id,
                 params,
                 duration=transition_duration_ms(kwargs),
+                member_power=member_power_writes(
+                    self.coordinator, self._node_kind, self._node_id, on=params["p"]
+                ),
             )
         except YeelightProError as err:
-            raise_service_error("light.turn_on", err)
-
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        """关闭节点总控。"""
-        try:
-            await self.coordinator.async_control_node(
-                self._node_kind,
-                self._node_id,
-                {"p": False},
-                duration=transition_duration_ms(kwargs),
-            )
-        except YeelightProError as err:
-            raise_service_error("light.turn_off", err)
-
-
-def _node_rows(coordinator: YeelightProCoordinator, node_kind: str) -> list[Mapping[str, Any]]:
-    """返回指定类型的拓扑节点列表。"""
-    rows = getattr(coordinator, f"{node_kind}s", None)
-    if not isinstance(rows, list):
-        return []
-    return [row for row in rows if isinstance(row, Mapping)]
+            raise_service_error(action, err)
 
 
 __all__ = ["YeelightProNodeLight"]

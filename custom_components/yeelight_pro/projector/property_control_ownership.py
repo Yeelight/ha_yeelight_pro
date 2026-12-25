@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ..canonical.models import ComponentInstanceModel
 from .climate_helpers import CLIMATE_MAIN_ENTITY_PROPS
-from .platform_evidence import component_has_climate_evidence, component_platform
+from ..core.platform_evidence import component_has_climate_evidence, component_platform
 
 MAIN_ENTITY_PROPS = frozenset({
     "p",

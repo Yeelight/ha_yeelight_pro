@@ -16,8 +16,8 @@ from ..capabilities.platform_contract_evidence import (
     has_switch_capability_evidence,
 )
 from ..capabilities.registry import component_platform_hint, platform_for_category
-from ..core.device_runtime_capabilities import normalize_iot_category
 from ..utils import to_category, to_int
+from .device_runtime_capabilities import normalize_iot_category
 
 _COVER_POSITION_PROPS = frozenset({"cp", "rs", *COVER_TARGET_PROPS})
 _SWITCH_CONTROL_PROPS = frozenset({"p", "sp"})

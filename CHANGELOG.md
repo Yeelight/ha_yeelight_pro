@@ -4,6 +4,13 @@ All notable changes to the Yeelight Pro integration will be documented in this f
 
 ## [Unreleased]
 
+### Fixed
+
+- Room, area, and whole-home lights now show on when any available member light
+  is on, off when all available lights are off, and unknown when none is available.
+- Successful on and off commands for a room, area, or whole home now update
+  its member lights and groups together without waiting for the next report.
+
 ## [2.0.3] - 2026-12-24
 
 ### Fixed

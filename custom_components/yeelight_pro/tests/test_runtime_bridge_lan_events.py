@@ -302,7 +302,7 @@ async def test_coordinator_applies_lan_topology_auxiliary_nodes(
             "nodes": [
                 {"id": 1001, "nt": 2, "type": 3, "n": "客厅灯", "roomid": 2001},
                 {"id": 2001, "nt": 1, "n": "客厅"},
-                {"id": 3001, "nt": 4, "type": 1, "n": "客厅灯组"},
+                {"id": 3001, "nt": 4, "type": 1, "n": "客厅灯组", "roomid": 2001},
                 {"id": 4001, "nt": 6, "n": "回家"},
             ],
         }
@@ -320,7 +320,14 @@ async def test_coordinator_applies_lan_topology_auxiliary_nodes(
         {"id": 2001, "name": "客厅", "type": None, "node_type": 1}
     ]
     assert coordinator.groups == [
-        {"id": 3001, "name": "客厅灯组", "type": 1, "node_type": 4}
+        {
+            "id": 3001,
+            "name": "客厅灯组",
+            "type": 1,
+            "node_type": 4,
+            "roomid": 2001,
+            "roomId": 2001,
+        }
     ]
     assert coordinator.scenes == [{"id": 4001, "name": "回家"}]
     listener.assert_called_once()
