@@ -26,6 +26,7 @@ from ..event_support import (
     runtime_event_to_bus_payload,
 )
 from ..push import ATTR_NODE_ID_CANDIDATES
+from .event_transports import EventTransportMatcher
 from .runtime_bridge_nodes import (
     coerce_device_id,
     runtime_event_node_id_candidates,
@@ -107,17 +108,18 @@ class RuntimePayloadBridge(RuntimePropertyApplyMixin):
     async def dispatch_event_payloads(
         self,
         payloads: Sequence[Mapping[str, Any]],
+        *,
+        matcher: EventTransportMatcher | None = None,
+        transport: str = "",
     ) -> list[YeelightRuntimeEvent]:
         """推断事件组件并转发到 Home Assistant 事件总线。"""
         events: list[YeelightRuntimeEvent] = []
         for payload in payloads:
             device_id = coerce_device_id(payload.get(ATTR_SOURCE_DEVICE_ID))
             device_payload = self._get_device(device_id) if device_id is not None else None
-            events.append(
-                self.dispatch_runtime_event(
-                    infer_event_component_id(payload, device_payload)
-                )
-            )
+            resolved = infer_event_component_id(payload, device_payload)
+            if matcher is None or matcher.is_first_report(transport, resolved):
+                events.append(self.dispatch_runtime_event(resolved))
         return events
 
     def resolve_event_payloads(

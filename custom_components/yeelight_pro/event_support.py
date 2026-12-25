@@ -70,7 +70,7 @@ def infer_event_component_id(
     """
     result = dict(payload)
     component_id = str(result.get(ATTR_COMPONENT_ID, ""))
-    if component_id and not _is_fallback_component_id(component_id):
+    if component_id and not is_fallback_component_id(component_id):
         return result
 
     event_type = normalize_event_type(result.get(ATTR_EVENT_TYPE))
@@ -121,7 +121,7 @@ def safe_runtime_event_params(params: Mapping[str, Any]) -> dict[str, Any]:
     return safe
 
 
-def _is_fallback_component_id(component_id: str) -> bool:
+def is_fallback_component_id(component_id: str) -> bool:
     """判断 component_id 是否来自推送 adapter 的保守 fallback."""
     return component_id in {"lan_event", "push_event", "wifi_panel"} or (
         component_id.startswith("node_type_")
@@ -157,7 +157,7 @@ def _indexed_event_component_match(
     candidates: set[str],
 ) -> str | None:
     """Resolve multi-key event components from documented key/index params."""
-    index = _event_component_index(payload)
+    index = event_component_index(payload)
     if index is None:
         return None
     components = product_model.get("components")
@@ -177,7 +177,7 @@ def _indexed_event_component_match(
     return matches[0] if len(matches) == 1 else None
 
 
-def _event_component_index(payload: Mapping[str, Any]) -> int | None:
+def event_component_index(payload: Mapping[str, Any]) -> int | None:
     """Return event component index from safe payload attributes."""
     attributes = payload.get(ATTR_EVENT_ATTRIBUTES)
     if not isinstance(attributes, Mapping):
@@ -244,7 +244,9 @@ def _component_declares_event(
 __all__ = [
     "YeelightRuntimeEvent",
     "SENSITIVE_RUNTIME_EVENT_PARAM_KEYS",
+    "event_component_index",
     "infer_event_component_id",
+    "is_fallback_component_id",
     "normalize_event_type",
     "normalize_runtime_event_payload",
     "runtime_event_to_bus_payload",
