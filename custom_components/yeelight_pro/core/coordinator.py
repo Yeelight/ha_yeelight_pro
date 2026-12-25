@@ -39,6 +39,7 @@ from .runtime_state import RuntimeStateStore
 from .schema_cache import ProductSchemaCache, product_ids_from_items
 from .topology_diff import TopologyDiffSummary
 from .topology_tracker import TopologyTracker
+from .update_errors import update_error
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,6 +50,9 @@ class YeelightProCoordinator(
     ScopedListenerCoordinator,
 ):
     """Yeelight Pro 数据协调器."""
+
+    # 云端不可用、条目仅靠网关启动时为 True；读取方使用 is_cloud_degraded。
+    cloud_degraded: bool = False
 
     def __init__(
         self,
@@ -271,7 +275,7 @@ class YeelightProCoordinator(
         """Build a sanitized Home Assistant update error."""
         summary = safe_error_summary(err)
         _LOGGER.error("%s while updating Yeelight Pro data: %s", message, summary)
-        return UpdateFailed(f"{message}: {summary}")
+        return update_error(f"{message}: {summary}", err)
 
     async def _async_get_product_schemas(
         self,

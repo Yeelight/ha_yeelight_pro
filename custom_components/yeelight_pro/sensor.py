@@ -19,6 +19,7 @@ from .entity_device_id import source_device_id
 from .entity_category import device_entity_enabled_by_default, ha_entity_category
 from .entity_english_id import DeviceEnglishEntityId
 from .identity import device_entity_unique_id
+from .registry_freeze import addable_entities
 from .projector.sensor import HASensorProjection, project_sensors
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,6 +35,9 @@ async def async_setup_entry(
     analytics_entities = await async_setup_analytics_sensors(
         loaded.get("analytics_coordinator"),
         localizer=coordinator.localizer,
+    )
+    analytics_entities = addable_entities(
+        hass, config_entry, coordinator, "sensor", analytics_entities
     )
     if analytics_entities:
         async_add_entities(analytics_entities)

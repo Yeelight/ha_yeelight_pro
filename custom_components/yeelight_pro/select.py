@@ -24,6 +24,7 @@ from .entity_english_id import EnglishEntityId, house_english_object_id
 from .entity_errors import raise_service_error, translated_error
 from .house_metadata import house_device_info
 from .identity import entity_unique_id
+from .registry_freeze import addable_entities
 from .localization import Localizer, entity_name_key
 from .scene_helpers import scene_row_id, scene_row_name
 
@@ -49,6 +50,7 @@ async def async_setup_entry(
         YeelightProSceneSelect(coordinator, coordinator.scenes),
     ]
 
+    entities = addable_entities(hass, config_entry, coordinator, "select", entities)
     async_add_entities(entities)
     _LOGGER.info("已添加 %s 个 select 实体", len(entities))
 

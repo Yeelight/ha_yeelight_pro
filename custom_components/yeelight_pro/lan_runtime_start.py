@@ -20,6 +20,7 @@ from .const import (
     MAX_LAN_AVAILABILITY_GRACE,
 )
 from .lan_discovery import async_discover_lan_gateway
+from .lan_first_frames import LanFirstFrames
 from .lan_runtime import LanGatewayRuntime
 from .lan_runtime_endpoints import endpoint_kind_from_product_id
 
@@ -38,8 +39,15 @@ def lan_runtime_options(entry: ConfigEntry) -> tuple[bool, str, int]:
 async def async_start_lan_runtime(
     entry: ConfigEntry,
     coordinator: Any,
+    *,
+    wait_for_devices: bool = False,
 ) -> LanGatewayRuntime | None:
-    """Start LAN gateway runtime when explicitly configured."""
+    """Start LAN gateway runtime when explicitly configured.
+
+    A start that fails or is cancelled leaves no connection open.
+    ``wait_for_devices`` also waits, within limits, for the first topology,
+    states and rooms.
+    """
     enabled, host, port = lan_runtime_options(entry)
     if not enabled:
         return None
@@ -60,8 +68,19 @@ async def async_start_lan_runtime(
         endpoint_kind=endpoint_kind,
         availability_grace=lan_availability_grace(entry),
     )
-    await runtime.async_start(coordinator.async_handle_lan_payload)
-    await runtime.async_get_topology()
+    first_frames = LanFirstFrames(coordinator.async_handle_lan_payload)
+    try:
+        await runtime.async_start(
+            first_frames.async_handle
+            if wait_for_devices
+            else coordinator.async_handle_lan_payload
+        )
+        await runtime.async_get_topology()
+        if wait_for_devices:
+            await first_frames.async_wait(endpoint_kind)
+    except BaseException:
+        await runtime.async_stop()
+        raise
     return runtime
 
 

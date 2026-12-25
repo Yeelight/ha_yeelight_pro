@@ -150,7 +150,7 @@ async def test_wifi_panel_lan_entry_does_not_wait_for_rooms(
         "custom_components.yeelight_pro.lan_runtime.LanGatewayRuntime",
         FakePanelRuntime,
     ), patch(
-        "custom_components.yeelight_pro.entry_setup._LAN_ROOMS_READY_TIMEOUT",
+        "custom_components.yeelight_pro.lan_first_frames.ROOMS_READY_TIMEOUT",
         30.0,
     ), patch(
         "homeassistant.config_entries.ConfigEntries.async_forward_entry_setups",

@@ -18,6 +18,7 @@ from .entity_lifecycle import (
     async_disable_stale_registry_entities,
     async_preview_stale_registry_cleanup,
 )
+from .registry_freeze import is_cloud_degraded
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -30,6 +31,9 @@ ERROR_ENTRY_NOT_LOADED = "Requested Yeelight Pro config entry is not loaded"
 ERROR_CONFIRM_REQUIRES_ENTRY = "Registry cleanup confirmation requires entry_id"
 ERROR_CONFIRM_REQUIRES_AUDIT = "Registry cleanup confirmation requires audit_id"
 ERROR_AUDIT_MISMATCH = "Registry cleanup audit_id does not match current dry-run result"
+ERROR_ENTRY_DEGRADED = (
+    "Registry cleanup is unavailable while the entry runs from its local gateway"
+)
 ERROR_NO_CLEANUP_TARGETS = "No loaded Yeelight Pro config entries can be cleaned up"
 ERROR_ADMIN_CONTEXT_REQUIRED = (
     "Yeelight Pro registry cleanup requires an admin user context"
@@ -54,6 +58,9 @@ def async_register_registry_cleanup_service(hass: HomeAssistant) -> None:
         targets = _loaded_cleanup_targets(hass, requested_entry_id)
         if requested_entry_id is not None and not targets:
             raise ServiceValidationError(ERROR_ENTRY_NOT_LOADED)
+        targets = [target for target in targets if not is_cloud_degraded(target[2])]
+        if requested_entry_id is not None and not targets:
+            raise ServiceValidationError(ERROR_ENTRY_DEGRADED)
 
         if confirm:
             return await _async_confirm_cleanup(targets, requested_entry_id, audit_id)
