@@ -7,6 +7,7 @@ from time import monotonic
 from typing import Any
 
 from ..utils import to_bool, to_int
+from .home_layout import row_id
 
 GROUP_PROPERTY_SPECS_KEY = "property_specs"
 # 实测云端约 4–10 秒才反映灯组开关（多于单设备），留出轮询自身耗时的余量。
@@ -21,6 +22,8 @@ def cloud_group_row(row: Mapping[str, Any]) -> dict[str, Any]:
     on the row are newer than the properties snapshot, so they win.
     """
     group = dict(row)
+    if group.get("id") in (None, "") and (group_id := row_id(row, "group")) is not None:
+        group["id"] = group_id
     params: dict[str, Any] = {}
     specs: dict[str, dict[str, Any]] = {}
     properties = row.get("properties")

@@ -164,7 +164,7 @@ async def test_push_update_prefers_node_type_alias_over_colliding_id(
 async def test_push_updates_room_area_house_node_light_state(
     hass: HomeAssistant,
 ) -> None:
-    """WebSocket nodeType=1/3/5 属性推送应即时刷新拓扑总控实体。"""
+    """WebSocket nodeType=1/3/5 属性推送应即时写入拓扑节点并唤醒总控实体。"""
     coordinator = YeelightProCoordinator(
         hass=hass,
         client=MagicMock(),
@@ -204,9 +204,11 @@ async def test_push_updates_room_area_house_node_light_state(
         assert coordinator.rooms[0]["params"] == {"p": False, "l": 25}
         assert coordinator.areas[0]["params"] == {"p": False}
         assert coordinator.houses[0]["params"] == {"p": False, "o": True}
-        assert room_light.is_on is False
-        assert area_light.is_on is False
-        assert house_light.is_on is False
+        assert room_light.brightness == 64
+        # 节点里没有灯，推送的节点开关值不代表任何灯的状态。
+        assert room_light.is_on is None
+        assert area_light.is_on is None
+        assert house_light.is_on is None
         assert updates == 1
         assert coordinator.last_push_property_summary.as_dict() == {
             "input_updates": 3,

@@ -22,18 +22,24 @@ from ..identity import apply_identity_scope_to_device_maps
 from ..localization import Localizer
 from .auxiliary_data import AuxiliaryData, async_fetch_auxiliary_data
 from .client import YeelightProClient
-from .coordinator_controls import CoordinatorControlMixin
+from .coordinator_controls import (
+    CoordinatorControlMixin,
+    _store_device_runtime_update,
+    _store_group_update,
+)
 from .device_payload import DevicePayloadBuilder
 from .exceptions import AuthenticationError, ConnectionError, safe_error_summary
 from .group_rows import GroupRowsApplier, GroupWriteHold
 from .lan_control import lan_runtime_available
 from .lan_grouped_devices import LanGroupedDevices
+from .member_command_feedback import MemberPowerWrites, by_numeric_id
 from .property_hydration import async_hydrate_device_properties
 from .property_hydration_summary import PropertyHydrationDiagnostics
 from .coordinator_listeners import ScopedListenerCoordinator
 from .coordinator_runtime import CoordinatorRuntimeMixin
 from .poll_wakeups import PollNodes
 from .runtime_bridge import RuntimeEventDeduper, RuntimePropertyUpdateSummary
+from .runtime_bridge_types import RuntimeUpdateContext
 from .runtime_state import RuntimeStateStore
 from .schema_cache import ProductSchemaCache, product_ids_from_items
 from .topology_diff import TopologyDiffSummary
@@ -84,6 +90,8 @@ class YeelightProCoordinator(
         self._lan_grouped = LanGroupedDevices()
         self.analytics_enabled = False
         self.analytics_data: Any | None = None
+        self.light_membership: dict[str, tuple[str, ...]] = {}
+        self.light_power: dict[str, bool | None] = {}
         self._runtime_state = RuntimeStateStore()
         self._group_write_hold = GroupWriteHold()
         self._push_event_deduper = RuntimeEventDeduper()
@@ -143,6 +151,11 @@ class YeelightProCoordinator(
         self._lan_runtime = lan_runtime
         if lan_runtime is not None:
             lan_runtime.on_connection_change = self._async_lan_connection_changed
+
+    @property
+    def rows_from_gateway(self) -> bool:
+        """Return whether device and node rows are built from the gateway topology."""
+        return self.client is None
 
     @property
     def transport_available(self) -> bool:
@@ -307,6 +320,19 @@ class YeelightProCoordinator(
             houses=self.houses,
             scenes=self.scenes,
         )
+
+    def apply_member_command_feedback(
+        self, member_power: MemberPowerWrites
+    ) -> set[RuntimeUpdateContext]:
+        """Store acknowledged member power and return the contexts to notify."""
+        changed: set[RuntimeUpdateContext] = set()
+        for device_id, values in by_numeric_id(member_power.devices):
+            if _store_device_runtime_update(self, device_id, values):
+                changed.add(("device", str(device_id)))
+        for group_id, values in by_numeric_id(member_power.groups):
+            if _store_group_update(self, group_id, values):
+                changed.add(("group", str(group_id)))
+        return changed
 
     def get_device(self, device_id: int | str) -> dict[str, Any] | None:
         """获取设备数据."""

@@ -30,7 +30,7 @@ from .common import (
 from .climate_helpers import climate_skip_reason
 from .climate_projection import build_climate_projection
 from .device import flatten_instance_state, project_payload_device_info
-from .platform_evidence import (
+from ..core.platform_evidence import (
     component_has_climate_evidence,
     component_prop_ids,
     payload_has_climate_evidence,

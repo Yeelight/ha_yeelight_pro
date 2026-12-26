@@ -15,7 +15,7 @@ from .fan_value_helpers import (
     project_fan_percentage as _project_percentage,
     raw_prop as _raw_prop,
 )
-from .platform_evidence import component_has_fan_evidence
+from ..core.platform_evidence import component_has_fan_evidence
 
 
 def _looks_like_fan_component(

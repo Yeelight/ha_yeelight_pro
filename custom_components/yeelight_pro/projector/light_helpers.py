@@ -7,9 +7,8 @@ from typing import Any, Mapping
 from homeassistant.components.light import ColorMode
 
 from ..canonical.models import ComponentInstanceModel, ComponentModel
-from ..utils import to_category, to_int, to_str
+from ..utils import to_int, to_str
 from .common import NumericRange
-from .platform_evidence import payload_category
 
 DEFAULT_MIN_COLOR_TEMP_KELVIN = 2700
 DEFAULT_MAX_COLOR_TEMP_KELVIN = 6500
@@ -22,54 +21,6 @@ DEFAULT_COLOR_TEMP_RANGE_KELVIN = (
 LIGHT_COLOR_MODE_HINT_KEY = "light_color_mode"
 LIGHT_COLOR_TEMP_MODE_TOKENS = {"color_temp", "colortemp", "ct", "temperature", "temp"}
 LIGHT_RGB_MODE_TOKENS = {"rgb", "color", "colour"}
-LEGACY_LIGHT_PRODUCT_TYPES = frozenset({2, 3, 4, 14, 30})
-
-
-def _resolve_light_features(
-    component: ComponentInstanceModel,
-    device_payload: Mapping[str, Any],
-    product_component: ComponentModel | None,
-) -> set[str]:
-    """解析组件的灯光特征集合，优先使用实例能力，回退到产品定义和载荷推断。"""
-    features = {
-        str(item).strip().lower()
-        for item in (component.instance_capabilities.features if component.instance_capabilities else [])
-        if str(item).strip()
-    }
-    if features:
-        return features
-    schema_features = _infer_features_from_product_component(product_component)
-    if schema_features:
-        return schema_features
-    return _infer_features_from_payload(device_payload, component.state)
-
-
-def _infer_features_from_payload(
-    device_payload: Mapping[str, Any],
-    state: Mapping[str, Any],
-) -> set[str]:
-    """从载荷和状态中推断灯光特征。"""
-    features: set[str] = set()
-
-    if "p" in state:
-        features.add("onoff")
-    if "l" in state:
-        features.add("brightness")
-    if "ct" in state:
-        features.add("color_temp")
-    if "c" in state:
-        features.add("rgb")
-    if not features and _payload_is_light(device_payload):
-        features.update(_legacy_product_type_features(device_payload.get("product_type")))
-
-    return features
-
-
-def _payload_is_light(device_payload: Mapping[str, Any]) -> bool:
-    """Return true when payload identity is explicitly light-like."""
-    if to_category(device_payload.get("ha_platform")) == "light":
-        return True
-    return payload_category(device_payload) == "light"
 
 
 def _resolve_supported_color_modes(features: set[str]) -> set[ColorMode]:
@@ -203,29 +154,6 @@ def _constraint(
     return _product_constraint(product_component, key)
 
 
-def _infer_features_from_product_component(product_component: ComponentModel | None) -> set[str]:
-    """从产品组件属性定义中推断灯光特征。"""
-    if product_component is None:
-        return set()
-
-    prop_ids = {prop.prop_id for prop in product_component.properties}
-    features: set[str] = set()
-    if "p" in prop_ids or "sp" in prop_ids:
-        features.add("onoff")
-    if "l" in prop_ids:
-        features.add("brightness")
-    if "ct" in prop_ids:
-        features.add("color_temp")
-    if "c" in prop_ids:
-        features.add("rgb")
-    return features
-
-
-def _state_has_light_property(state: Mapping[str, Any]) -> bool:
-    """Return true when runtime state carries real light properties."""
-    return bool({"p", "l", "ct", "c"} & set(state))
-
-
 def _product_constraint(
     product_component: ComponentModel | None,
     key: str,
@@ -286,19 +214,6 @@ def _has_brightness_capability(features: set[str], state: Mapping[str, Any]) -> 
 def _has_color_temp_capability(features: set[str], state: Mapping[str, Any]) -> bool:
     """判断是否具有色温控制能力。"""
     return "color_temp" in features or "ct" in state
-
-
-def _legacy_product_type_features(product_type: Any) -> set[str]:
-    """仅在无 schema/state 能力时兼容旧 product_type 灯型提示。"""
-    normalized = to_int(product_type)
-    if normalized not in LEGACY_LIGHT_PRODUCT_TYPES:
-        return set()
-    features = {"onoff", "brightness"}
-    if normalized == 3:
-        features.add("color_temp")
-    if normalized == 4:
-        features.add("rgb")
-    return features
 
 
 def _hinted_light_color_mode(device_payload: Mapping[str, Any]) -> ColorMode | None:

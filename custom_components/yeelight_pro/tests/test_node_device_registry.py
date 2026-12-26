@@ -7,11 +7,12 @@ from typing import Any
 import pytest
 
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
     entity_registry as er,
+    service as service_helper,
 )
 
 from custom_components.yeelight_pro import async_remove_config_entry_device
@@ -132,6 +133,47 @@ async def test_area_the_user_cleared_stays_empty_after_a_reload(hass: HomeAssist
     await set_up(hass, entry, client)
 
     assert node_device(hass, entry, "group", 3001).area_id is None
+
+
+async def test_migrated_devices_keep_house_area_for_area_and_entity_targets(
+    hass: HomeAssistant,
+) -> None:
+    entry = make_cloud_entry(hass)
+    house = add_house_device(hass, entry)
+    areas = ar.async_get(hass)
+    office = areas.async_create("Office")
+    dr.async_get(hass).async_update_device(house.id, area_id=office.id)
+    registry = er.async_get(hass)
+    tracked: list[str] = []
+    for domain, parts, object_id, _ in ENTITIES:
+        row = registry.async_get_or_create(
+            domain,
+            DOMAIN,
+            unique_id(entry, *parts),
+            config_entry=entry,
+            device_id=house.id,
+            suggested_object_id=object_id,
+        )
+        tracked.append(row.entity_id)
+
+    await set_up(hass, entry, make_home_client())
+
+    group_row = registered(hass, "light", unique_id(entry, "group", 3001, "light"))
+    room_row = registered(hass, "light", unique_id(entry, "room", 201, "light"))
+    assert node_device(hass, entry, "group", 3001).area_id == office.id
+    assert node_device(hass, entry, "room", 201).area_id == office.id
+    assert group_row.area_id is None
+    assert room_row.area_id is None
+
+    area_selected = service_helper.async_extract_referenced_entity_ids(
+        hass, ServiceCall("light", "turn_on", {"area_id": office.id})
+    )
+    assert {group_row.entity_id, room_row.entity_id} <= set(area_selected.indirectly_referenced)
+
+    entity_selected = service_helper.async_extract_referenced_entity_ids(
+        hass, ServiceCall("light", "turn_on", {"entity_id": tracked})
+    )
+    assert {group_row.entity_id, room_row.entity_id} <= set(entity_selected.referenced)
 
 
 async def test_fresh_install_registers_the_same_entity_ids(hass: HomeAssistant) -> None:

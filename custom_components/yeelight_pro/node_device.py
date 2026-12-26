@@ -11,21 +11,17 @@ from collections.abc import Iterator, Mapping
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import area_registry as ar, device_registry as dr
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from .const import DOMAIN
 from .core.device_metadata import _room_name
+from .core.home_layout import find_row, is_generated_node_name, row_id, rows
 from .entity_candidate_topology import group_row_name
-from .house_metadata import house_device_fields
+from .house_metadata import house_device_fields, house_device_identifiers
 from .identity import coordinator_identity_scope, scoped_node_identifier
 from .localization import Localizer
-from .node_metadata import (
-    _is_generated_node_name,
-    iter_topology_node_rows,
-    topology_node_id,
-    topology_node_name,
-)
+from .node_metadata import topology_node_name
 
 _MODEL_KEYS = {"group": "model_light_group", "room": "model_room"}
 
@@ -36,14 +32,7 @@ def node_device_fields(
     """Return the identity and labels of the device a node's controls sit on."""
     if kind not in _MODEL_KEYS:
         return house_device_fields(coordinator, localizer=localizer)
-    row = next(
-        (
-            row
-            for row in iter_topology_node_rows(coordinator, kind)
-            if topology_node_id(row, kind) == node_id
-        ),
-        {},
-    )
+    row = find_row(coordinator, kind, node_id) or {}
     fields: dict[str, Any] = {
         "identifiers": {_identifier(coordinator, kind, node_id)},
         "manufacturer": "Yeelight",
@@ -82,12 +71,32 @@ def _node_name(row: Mapping[str, Any], kind: str, node_id: str, localizer: Local
 def _suggested_area(
     coordinator: Any, kind: str, node_id: str, row: Mapping[str, Any]
 ) -> str | None:
-    """Resolve Yeelight room aliases and ignore numeric gateway placeholders."""
+    """Keep new node devices in the house device's area, else suggest the room.
+
+    Before these devices existed, group and room controls lived on the house
+    device and inherited its area. Inheriting that area on creation keeps
+    existing area-targeted automations working after the upgrade.
+    """
+    if area_name := _house_area_name(coordinator):
+        return area_name
     if not row:
         return None
-    rooms = [dict(room) for room in iter_topology_node_rows(coordinator, "room")]
+    rooms = [dict(room) for room in rows(coordinator, "room")]
     name = _room_name({"roomId": node_id} if kind == "room" else row, rooms, [])
-    return None if name and _is_generated_node_name(name) else name
+    return None if name and is_generated_node_name(name) else name
+
+
+def _house_area_name(coordinator: Any) -> str | None:
+    hass = getattr(coordinator, "hass", None)
+    if hass is None:
+        return None
+    house = dr.async_get(hass).async_get_device(
+        identifiers=house_device_identifiers(coordinator)
+    )
+    if not isinstance(house, dr.DeviceEntry) or house.area_id is None:
+        return None
+    area = ar.async_get(hass).async_get_area(house.area_id)
+    return area.name if isinstance(area, ar.AreaEntry) else None
 
 
 def active_node_device_identifiers(coordinator: Any) -> set[tuple[str, str]]:
@@ -118,8 +127,8 @@ def sync_node_device_names(
 def _device_nodes(coordinator: Any) -> Iterator[tuple[str, str, Mapping[str, Any]]]:
     """Yield the kind, id and row of every current group and room."""
     for kind in _MODEL_KEYS:
-        for row in iter_topology_node_rows(coordinator, kind):
-            if (node_id := topology_node_id(row, kind)) is not None:
+        for row in rows(coordinator, kind):
+            if (node_id := row_id(row, kind)) is not None:
                 yield kind, node_id, row
 
 
