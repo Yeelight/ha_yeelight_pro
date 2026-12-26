@@ -94,7 +94,8 @@ async def test_english_house_shows_no_integration_chinese(
         if item.original_name
     ]
 
-    assert len(devices) == FIXTURE_DEVICE_COUNT + 1
+    # The house, plus one device per group and per room.
+    assert len(devices) == FIXTURE_DEVICE_COUNT + 3
     assert _leftover_chinese(texts) == {}
     assert [name for name in entity_names if "_" in name] == []
     assert models["Color light 12"] == "Color light"

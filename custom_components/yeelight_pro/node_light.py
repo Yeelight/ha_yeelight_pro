@@ -19,7 +19,6 @@ from .core.home_layout import find_row
 from .entity import YeelightProEntity
 from .entity_english_id import EnglishEntityId, house_english_object_id
 from .entity_errors import raise_service_error
-from .house_metadata import house_device_info
 from .identity import coordinator_identity_scope
 from .light_control_helpers import transition_duration_ms
 from .light_group import (
@@ -27,9 +26,11 @@ from .light_group import (
     _rgb_color_from_params,
     _supported_color_modes_from_params,
 )
+from .node_device import node_device_info
 from .node_metadata import (
     node_kind_icon,
     node_light_entity_name,
+    node_light_object_name,
     node_light_unique_id,
     topology_node_params,
 )
@@ -84,7 +85,7 @@ class YeelightProNodeLight(
         if node is None:
             return None
         english = self.coordinator.localizer.english
-        name = node_light_entity_name(
+        name = node_light_object_name(
             self.coordinator, node, self._node_kind, self._node_id, localizer=english
         )
         return house_english_object_id(self.coordinator, name, english=english)
@@ -105,8 +106,13 @@ class YeelightProNodeLight(
 
     @property
     def device_info(self) -> DeviceInfo:
-        """返回关联的家庭设备信息。"""
-        return house_device_info(self.coordinator, localizer=self.coordinator.localizer)
+        """返回房间自己的设备信息；区域和整屋仍用家庭设备。"""
+        return node_device_info(
+            self.coordinator,
+            self._node_kind,
+            self._node_id,
+            localizer=self.coordinator.localizer,
+        )
 
     @property
     def available(self) -> bool:

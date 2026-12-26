@@ -41,7 +41,8 @@ private deployment, and LAN gateway connection modes through one config flow.
 - Lightweight Yeelight IoT registry for category, component, property, event,
   protocol, and `nodeType` facts
 - Device registry topology for gateways, child devices, scenes, groups, rooms,
-  areas, and house-level helper entities
+  areas, and house-level helper entities. Each light group and room has its own
+  device with the corresponding Yeelight room suggested as its Home Assistant area
 - Floor and multi-area placement: cloud areas become Home Assistant floors,
   each room area is filed under the shallowest non-container area that holds it,
   and every other area containing the room is attached as an area label (an

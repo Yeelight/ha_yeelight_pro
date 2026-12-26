@@ -251,9 +251,10 @@ def test_entity_candidates_include_registry_metadata_for_major_platforms() -> No
     assert candidates[("cover", "yeelight_pro_cover-1_cover")].name == "窗帘"
     assert candidates[("climate", "yeelight_pro_climate-1_climate")].name == "温控"
     assert candidates[("button", _uid(_SCOPE_HOUSE_12345, "scene", "scene_1"))].name == "回家"
-    assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "group", "group_1", "light"))].name == "客厅灯组"
+    # 灯组灯和房间灯是各自设备的主实体, 由 HA 只显示一次设备名
+    assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "group", "group_1", "light"))].name is None
     assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "group", "group_1", "light"))].icon == "mdi:lightbulb-group"
-    assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "room", "room_1", "light"))].name == "客厅"
+    assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "room", "room_1", "light"))].name is None
     assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "room", "room_1", "light"))].icon == "mdi:floor-plan"
     assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "area", "area_1", "light"))].name == "一楼"
     assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "area", "area_1", "light"))].icon == "mdi:select-group"

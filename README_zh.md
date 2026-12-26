@@ -30,7 +30,7 @@ Pro 家庭、设备、网关、情景和运行时诊断。它通过同一个配�
 - 持久化 Home Assistant `.storage` 产品 schema 缓存，重启后仍保持稳定的 schema-aware 投影
 - canonical -> adapter -> converter -> projector -> entity 分层架构
 - 轻量 Yeelight IoT 物模型注册表，集中表达品类、组件、属性、事件、协议和 `nodeType`
-- 网关、子设备、情景、分组、房间、区域和家庭级辅助实体同步到 Home Assistant 设备注册表
+- 网关、子设备、情景、分组、房间、区域和家庭级辅助实体同步到 Home Assistant 设备注册表。每个灯组和房间都有独立设备，建议使用对应的易来房间名称作为 Home Assistant 区域
 - 房屋级数据分析诊断传感器，暴露报警、能耗、用户操作和端点健康聚合；可选分析端点失败时降级为 unavailable 诊断值，不阻断集成加载
 - Home Assistant 诊断导出，配置使用白名单输出，并包含 IoT registry 健康、spec correction 计数、canonical spec runtime inventory、实体候选计数、设备导入预览和运行时健康聚合
 - 非破坏性设备/实体导入过滤：用户选择的设备或手动规则只限制新的设备来源实体提交，不会删除、隐藏、迁移或禁用既有 registry 条目

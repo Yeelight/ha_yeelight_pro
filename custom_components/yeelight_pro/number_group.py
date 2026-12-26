@@ -16,9 +16,9 @@ from .entity import YeelightProEntity
 from .entity_candidate_topology import group_row_name
 from .entity_english_id import EnglishEntityId, house_english_object_id
 from .entity_errors import raise_service_error
-from .house_metadata import house_device_info
 from .identity import entity_unique_id
 from .localization import Localizer
+from .node_device import node_device_info
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,15 +60,15 @@ class _YeelightProGroupNumber(
         """Return the English object id this entity registers under the first time."""
         english = self._coordinator.localizer.english
         return house_english_object_id(
-            self._coordinator, self._name_in(english), english=english
+            self._coordinator, self._name_with_group(english), english=english
         )
 
     @property
     def name(self) -> str:
-        """返回灯组最新名称与控制后缀."""
-        return self._name_in(self._coordinator.localizer)
+        """返回控制项名称；灯组名称由设备显示."""
+        return self._coordinator.localizer.text(self._suffix_key)
 
-    def _name_in(self, localizer: Localizer) -> str:
+    def _name_with_group(self, localizer: Localizer) -> str:
         group = self._group
         base_name = (
             group_row_name(group, self._group_id, localizer=localizer)
@@ -105,9 +105,13 @@ class _YeelightProGroupNumber(
 
     @property
     def device_info(self) -> DeviceInfo:
-        """返回关联的家庭设备信息."""
-        return house_device_info(self._coordinator, localizer=self._coordinator.localizer)
-
+        """返回灯组自己的设备信息."""
+        return node_device_info(
+            self._coordinator,
+            "group",
+            self._group_id,
+            localizer=self._coordinator.localizer,
+        )
 
 
 class YeelightProGroupBrightness(_YeelightProGroupNumber):

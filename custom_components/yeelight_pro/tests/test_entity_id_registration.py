@@ -122,7 +122,7 @@ async def test_mesh_group_entity_id_is_house_then_group(
     ("node_kind", "node_id", "expected_entity_id", "expected_name"),
     [
         ("house", "12345", "light.maple_house", "Maple House"),
-        ("room", "r1", "light.maple_house_dining", "Maple House Dining"),
+        ("room", "r1", "light.maple_house_dining", "Dining"),
     ],
 )
 async def test_node_light_entity_id_does_not_repeat_house_name(
@@ -133,7 +133,7 @@ async def test_node_light_entity_id_does_not_repeat_house_name(
     expected_entity_id: str,
     expected_name: str,
 ) -> None:
-    """整屋总控灯与家庭设备同名时只显示一次家庭名; 房间总控灯仍为 家庭名 + 房间名."""
+    """整屋总控灯只显示一次家庭名; 房间总控灯显示房间名, entity_id 仍为 家庭名 + 房间名."""
     mock_coordinator.houses = [{"id": 12345, "name": "Maple House"}]
     mock_coordinator.rooms = [{"id": "r1", "name": "Dining"}]
     light = YeelightProNodeLight(mock_coordinator, node_kind, node_id)

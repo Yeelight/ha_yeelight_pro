@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.yeelight_pro import house_metadata
+from custom_components.yeelight_pro import house_metadata, node_device
 from custom_components.yeelight_pro.const import DOMAIN
 from custom_components.yeelight_pro.entity_candidates import iter_entity_candidates
 from custom_components.yeelight_pro.ha_device_registry import (
@@ -44,16 +44,17 @@ class _StrictDeviceInfo:
 
 @pytest.fixture
 def strict_device_info(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Make ``house_device_info`` return an object that cannot be read like a dict."""
-    monkeypatch.setattr(house_metadata, "DeviceInfo", _StrictDeviceInfo)
+    """Make every ``device_info`` builder return an object that cannot be read like a dict."""
+    for module in (house_metadata, node_device):
+        monkeypatch.setattr(module, "DeviceInfo", _StrictDeviceInfo)
 
 
 @pytest.mark.usefixtures("strict_device_info")
 def test_node_light_names_do_not_read_device_info_as_mapping() -> None:
-    """The whole-home light drops its name and other node lights keep theirs."""
+    """The whole-home light drops its name and area lights keep theirs."""
     coordinator = _Coordinator(
         data={},
-        rooms=[{"id": "room_1", "name": "客厅"}],
+        areas=[{"id": "area_1", "name": "一楼"}],
         houses=[{"id": "house_1", "name": "星河暖居"}],
         house_id=12345,
     )
@@ -61,7 +62,7 @@ def test_node_light_names_do_not_read_device_info_as_mapping() -> None:
     candidates = {(item.platform, item.unique_id): item for item in iter_entity_candidates(coordinator, localizer=CHINESE_LOCALIZER)}
 
     assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "house", "house_1", "light"))].name is None
-    assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "room", "room_1", "light"))].name == "客厅"
+    assert candidates[("light", _uid(_SCOPE_HOUSE_12345, "area", "area_1", "light"))].name == "一楼"
 
 
 @pytest.mark.usefixtures("strict_device_info")

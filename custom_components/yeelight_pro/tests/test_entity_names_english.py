@@ -223,8 +223,8 @@ def test_switch_channels_render_english_button_labels() -> None:
     ]
 
 
-def test_group_controls_render_group_name_then_english_control() -> None:
-    """A group helper keeps the user's group name and adds the English control name."""
+def test_group_number_is_named_by_its_english_control() -> None:
+    """The group's device shows the group name, so the number names only its control."""
     coordinator = EntityCandidateTestCoordinator(
         data={},
         groups=[{"id": "group_1", "name": "Dining Lights"}],
@@ -240,7 +240,7 @@ def test_group_controls_render_group_name_then_english_control() -> None:
     brightness = YeelightProGroupBrightness(coordinator, "group_1", "Dining Lights")
 
     assert names == {"Dining Lights Brightness", "Dining Lights Color temperature"}
-    assert brightness.name == "Dining Lights Brightness"
+    assert brightness.name == "Brightness"
 
 
 async def test_english_reconcile_rewrites_default_names_and_keeps_user_names(

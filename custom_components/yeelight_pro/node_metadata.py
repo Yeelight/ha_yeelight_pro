@@ -48,7 +48,24 @@ def node_light_entity_name(
     *,
     localizer: Localizer,
 ) -> str | None:
-    """返回节点灯实体名；与家庭设备名相同时返回 None，避免 HA 重复拼接设备名。"""
+    """返回节点灯实体名；与所在设备同名时返回 None，避免 HA 重复拼接设备名。
+
+    房间灯是房间设备的主实体；区域灯和整屋灯在家庭设备上。
+    """
+    if node_kind == "room":
+        return None
+    return node_light_object_name(coordinator, row, node_kind, node_id, localizer=localizer)
+
+
+def node_light_object_name(
+    coordinator: Any,
+    row: Mapping[str, Any],
+    node_kind: str,
+    node_id: str,
+    *,
+    localizer: Localizer,
+) -> str | None:
+    """返回 entity_id 中家庭名之后的部分；与家庭同名时返回 None。"""
     name = topology_node_name(row, node_kind, node_id, localizer=localizer)
     if name == house_device_fields(coordinator, localizer=localizer)["name"]:
         return None
@@ -118,6 +135,7 @@ __all__ = [
     "node_kind_icon",
     "node_kind_label",
     "node_light_entity_name",
+    "node_light_object_name",
     "node_light_unique_id",
     "topology_node_name",
     "topology_node_params",

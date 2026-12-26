@@ -212,6 +212,11 @@ def scoped_house_identifier(scope: str, house_id: Any) -> str:
     return f"{_safe_part(scope)}:house:{_safe_part(house_id) or '0'}"
 
 
+def scoped_node_identifier(scope: str, node_kind: str, node_id: Any) -> str:
+    """Return the scoped HA device identifier value for a group or room device."""
+    return f"{_safe_part(scope)}:{_safe_part(node_kind)}:{_safe_part(node_id)}"
+
+
 def _apply_scoped_device_info(
     device_info: MutableMapping[str, Any],
     *,
@@ -282,4 +287,5 @@ __all__ = [
     "scoped_device_identifier",
     "scoped_entity_unique_id",
     "scoped_house_identifier",
+    "scoped_node_identifier",
 ]

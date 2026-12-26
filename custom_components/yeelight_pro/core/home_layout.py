@@ -22,7 +22,7 @@ NODE_COLLECTIONS = {
     "group": "groups",
 }
 NODE_ID_KEYS = {
-    "room": ("id", "roomId", "room_id"),
+    "room": ("id", "roomId", "room_id", "roomid"),
     "area": ("id", "areaId", "area_id", "groupId", "group_id"),
     "house": ("id", "houseId", "house_id", "projectId", "project_id"),
     "group": ("id", "groupId", "group_id"),

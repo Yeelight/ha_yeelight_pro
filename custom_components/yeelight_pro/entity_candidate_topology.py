@@ -70,7 +70,7 @@ def _iter_group_candidates(
             entity_unique_id(coordinator, "group", group_id, "light"),
             "group",
             component_id=str(group_id),
-            name=name,
+            name=None,
             icon="mdi:lightbulb-group",
         )
         yield EntityCandidate(

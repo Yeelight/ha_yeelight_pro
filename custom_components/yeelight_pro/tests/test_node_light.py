@@ -8,16 +8,18 @@ from homeassistant.components.light import ATTR_TRANSITION, ColorMode
 
 from custom_components.yeelight_pro.core.member_command_feedback import MemberPowerWrites
 from custom_components.yeelight_pro.identity import entry_identity_scope, scoped_entity_unique_id
+from custom_components.yeelight_pro.node_device import node_device_fields
 from custom_components.yeelight_pro.node_light import YeelightProNodeLight
 
 
 @pytest.mark.parametrize(
-    ("node_kind", "collection", "node_id", "expected_name"),
+    ("node_kind", "collection", "node_id", "expected_name", "expected_model"),
     [
-        ("room", "rooms", "room_1", "客厅"),
-        ("area", "areas", "area_1", "客厅"),
+        # 房间灯是房间设备的主实体, 实体名为 None, 由 HA 只显示一次房间名
+        ("room", "rooms", "room_1", None, "房间"),
+        ("area", "areas", "area_1", "客厅", "Yeelight Pro 家庭"),
         # 整屋节点与家庭设备同名, 实体名为 None, 由 HA 只显示一次家庭名
-        ("house", "houses", "house_1", None),
+        ("house", "houses", "house_1", None, "Yeelight Pro 家庭"),
     ],
 )
 def test_node_light_reads_cached_topology_state(
@@ -26,6 +28,7 @@ def test_node_light_reads_cached_topology_state(
     collection: str,
     node_id: str,
     expected_name: str | None,
+    expected_model: str,
 ) -> None:
     """节点 light 应从对应拓扑缓存读取名称和属性；没有灯的节点开关状态未知."""
     setattr(
@@ -50,7 +53,10 @@ def test_node_light_reads_cached_topology_state(
     assert entity.brightness == 204
     assert entity.color_temp_kelvin == 4000
     assert entity.supported_color_modes == {ColorMode.COLOR_TEMP}
-    assert entity.device_info["model"] == "Yeelight Pro 家庭"
+    fields = node_device_fields(
+        mock_coordinator, node_kind, node_id, localizer=mock_coordinator.localizer
+    )
+    assert fields["model"] == expected_model
 
 
 def test_node_light_parses_string_power_and_online_values(mock_coordinator) -> None:
