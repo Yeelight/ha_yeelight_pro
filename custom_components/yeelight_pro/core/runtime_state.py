@@ -37,6 +37,16 @@ class RuntimeStateStore:
         """返回只读覆盖视图，供内部测试和诊断读取."""
         return MappingProxyType(self._overrides)
 
+    def write_times(self, device_id: int) -> dict[str, float]:
+        """Capture per-property versions before an optimistic command."""
+        return self._written_at.get(device_id, {}).copy()
+
+    def writes_since(self, device_id: int, previous: Mapping[str, float]) -> dict[str, Any]:
+        """Keep acknowledgements and pushes that arrived while a command was pending."""
+        params = self._overrides.get(device_id, {}).get("params", {})
+        times = self._written_at.get(device_id, {})
+        return {key: params[key] for key in params if times[key] != previous.get(key)}
+
     def apply_to_device(self, device: dict[str, Any]) -> dict[str, Any]:
         """把已保存的运行时覆盖应用到 normalize 后的设备."""
         device_id = device.get("id")

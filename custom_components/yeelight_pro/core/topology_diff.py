@@ -246,6 +246,7 @@ def _named_item_signature(item: Mapping[str, Any]) -> tuple[Any, ...]:
         _freeze_unordered_collection(
             item.get("roomIds", item.get("room_ids", [])) or []
         ),
+        item.get("roomId", item.get("room_id")),
     )
 
 

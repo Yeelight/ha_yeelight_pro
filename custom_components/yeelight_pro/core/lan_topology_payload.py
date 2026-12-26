@@ -317,6 +317,8 @@ def _typed_auxiliary_nodes(
             "type": to_int(node.get("type")),
             "node_type": node_type,
         }
+        if node_type == NODE_TYPE_GROUP and "roomid" in node:
+            item["roomid"] = item["roomId"] = node["roomid"]
         raw_online = node.get("o")
         if isinstance(raw_online, bool):
             item["online"] = raw_online

@@ -10,18 +10,23 @@ from homeassistant.components.light import ColorMode
 from homeassistant.helpers.device_registry import DeviceInfo
 
 from ..canonical.models import ComponentInstanceModel, HADeviceInstanceModel
-from ..core.device_runtime_capabilities import state_blocks_light_projection
+from ..core.light_eligibility import (
+    component_skip_reason,
+    infer_features_from_payload,
+    light_control_key,
+    payload_skip_reason,
+    resolve_light_features,
+)
 from ..identity import payload_entity_unique_id_prefix
 from ..localization import Localizer
-from ..utils import to_bool, to_category
+from ..utils import to_bool
 from .common import (
-    NumericRange,
-    component_index,
-    component_state_view,
     load_instance,
     load_product_model,
-    payload_available,
     product_component,
+    NumericRange,
+    component_state_view,
+    payload_available,
     schema_backed_component_available,
 )
 from .device import project_payload_device_info
@@ -32,7 +37,6 @@ from .light_helpers import (
     _constraint,
     _has_brightness_capability,
     _has_color_temp_capability,
-    _infer_features_from_payload,
     _project_brightness,
     _project_color_temp,
     _project_color_temp_kelvin,
@@ -41,17 +45,10 @@ from .light_helpers import (
     _project_min_mireds,
     _project_rgb_color,
     _resolve_color_mode,
-    _resolve_light_features,
     _resolve_range,
     _resolve_supported_color_modes,
-    _state_has_light_property,
 )
 from .light_name_helpers import _project_light_name
-from .platform_evidence import (
-    component_category,
-    component_has_light_evidence,
-    payload_has_light_evidence,
-)
 
 LIGHT_COLOR_MODE_HINT_KEY = _LIGHT_COLOR_MODE_HINT_KEY
 _LOGGER = logging.getLogger(__name__)
@@ -116,7 +113,7 @@ def _project_legacy_light(
 ) -> HALightProjection | None:
     """兼容旧版扁平载荷格式的灯光投影。"""
     state = dict(device_payload.get("params") or {})
-    if not _payload_can_project_light(device_payload, state):
+    if reason := payload_skip_reason(device_payload, state):
         _LOGGER.debug(
             "Skipping legacy light projection: device_id=%s category=%s type=%s "
             "props=%s reason=%s",
@@ -124,11 +121,11 @@ def _project_legacy_light(
             device_payload.get("category"),
             device_payload.get("type"),
             sorted(str(key) for key in state),
-            _payload_light_skip_reason(device_payload, state),
+            reason,
         )
         return None
 
-    features = _infer_features_from_payload(device_payload, state)
+    features = infer_features_from_payload(device_payload, state)
     supported_color_modes = _resolve_supported_color_modes(features)
     color_mode = _resolve_color_mode(
         supported_color_modes,
@@ -194,7 +191,7 @@ def _project_instance_light(
         ("p", "l", "ct", "c"),
     )
     product = product_component(product_model, component.component_id)
-    features = _resolve_light_features(component, device_payload, product)
+    features = resolve_light_features(component, device_payload, product)
     supported_color_modes = _resolve_supported_color_modes(features)
     color_mode = _resolve_color_mode(
         supported_color_modes,
@@ -242,10 +239,10 @@ def _project_instance_light(
         color_temp_range_kelvin=color_temp_range,
         device_info=project_payload_device_info(device_payload, instance),
         icon=_project_icon(device_payload, supported_color_modes),
-        power_key=_component_control_key(component, "p"),
-        brightness_key=_component_control_key(component, "l"),
-        color_temp_key=_component_control_key(component, "ct"),
-        rgb_key=_component_control_key(component, "c"),
+        power_key=light_control_key(component, "p"),
+        brightness_key=light_control_key(component, "l"),
+        color_temp_key=light_control_key(component, "ct"),
+        rgb_key=light_control_key(component, "c"),
     )
 
 
@@ -257,11 +254,11 @@ def _light_components(
     product_model = load_product_model(device_payload)
     components: list[ComponentInstanceModel] = []
     for component in instance.components:
-        score = _light_component_score(component, device_payload, product_model)
-        if score > 0:
+        product = product_component(product_model, component.component_id)
+        reason = component_skip_reason(component, device_payload, product)
+        if reason is None:
             components.append(component)
             continue
-        product = product_component(product_model, component.component_id)
         _LOGGER.debug(
             "Skipping light component projection: device_id=%s component_id=%s "
             "category=%s product_category=%s props=%s reason=%s",
@@ -270,129 +267,9 @@ def _light_components(
             component.category,
             None if product is None else product.category,
             sorted(str(key) for key in component.state),
-            _light_component_skip_reason(component, device_payload, product_model),
+            reason,
         )
     return components
-
-
-def _select_light_component(
-    instance: HADeviceInstanceModel,
-    device_payload: Mapping[str, Any],
-) -> ComponentInstanceModel | None:
-    """从设备实例中选择最佳灯光组件，基于类别和特征评分。"""
-    product_model = load_product_model(device_payload)
-    scored: list[tuple[int, int, ComponentInstanceModel]] = []
-
-    for index, component in enumerate(instance.components):
-        score = _light_component_score(component, device_payload, product_model)
-        if score > 0:
-            scored.append((score, -index, component))
-
-    if scored:
-        scored.sort(reverse=True, key=lambda item: (item[0], item[1]))
-        return scored[0][2]
-    return None
-
-
-def _light_component_score(
-    component: ComponentInstanceModel,
-    device_payload: Mapping[str, Any],
-    product_model: Any | None,
-) -> int:
-    """根据易来官方 category、组件和属性能力判断组件是否属于 light。"""
-    state = component.state
-    product = product_component(product_model, component.component_id)
-    features = _resolve_light_features(
-        component,
-        device_payload,
-        product,
-    )
-    has_component_evidence = component_has_light_evidence(component, product)
-    if not has_component_evidence and not _payload_can_project_light(device_payload, state):
-        return 0
-    if not features and state_blocks_light_projection(device_payload, state):
-        return 0
-    if not features and not _state_has_light_property(state):
-        return 0
-
-    score = 0
-
-    if has_component_evidence:
-        score += 200
-    if component_category(component, product) == "light":
-        score += 100
-    if any(key in state for key in ("l", "ct", "c")):
-        score += 60
-    if {"brightness", "color_temp", "rgb"} & features:
-        score += 40
-    if "p" in state and (score > 0 or _payload_can_project_light(device_payload, state)):
-        score += 10
-    return score
-
-
-def _payload_can_project_light(
-    device_payload: Mapping[str, Any],
-    state: Mapping[str, Any],
-) -> bool:
-    """Avoid projecting broad cloud ``type=light`` rows as real lights."""
-    return _payload_light_skip_reason(device_payload, state) is None
-
-
-def _payload_light_skip_reason(
-    device_payload: Mapping[str, Any],
-    state: Mapping[str, Any],
-) -> str | None:
-    """Return why a flat payload cannot be projected as a light."""
-    if state_blocks_light_projection(device_payload, state):
-        return "state_blocks_light_projection"
-    if not {"p", "l", "ct", "c"} & set(state):
-        return "missing_light_properties"
-
-    if payload_has_light_evidence(device_payload, state):
-        return None
-
-    if _legacy_type_light_has_controls(device_payload, state):
-        return None
-    return "missing_light_capability_evidence"
-
-
-def _light_component_skip_reason(
-    component: ComponentInstanceModel,
-    device_payload: Mapping[str, Any],
-    product_model: Any | None,
-) -> str:
-    """Return the strongest reason a component was not projected as light."""
-    state = component.state
-    product = product_component(product_model, component.component_id)
-    features = _resolve_light_features(component, device_payload, product)
-    has_component_evidence = component_has_light_evidence(component, product)
-    if not has_component_evidence and not _payload_can_project_light(device_payload, state):
-        return "missing_light_capability_evidence"
-    if not features and state_blocks_light_projection(device_payload, state):
-        return "state_blocks_light_projection"
-    if not features and not _state_has_light_property(state):
-        return "missing_light_state_property"
-    return "score_zero"
-
-
-def _legacy_type_light_has_controls(
-    device_payload: Mapping[str, Any],
-    state: Mapping[str, Any],
-) -> bool:
-    """Keep old light rows only when their state exposes real light controls."""
-    if to_category(device_payload.get("type")) != "light":
-        return False
-    if to_category(device_payload.get("category")):
-        return False
-    return bool({"l", "ct", "c"} & set(state))
-
-
-def _component_control_key(component: ComponentInstanceModel, prop: str) -> str:
-    """返回组件控制键；带 index 的 OpenAPI 子设备使用 N-prop。"""
-    index = component_index(component.component_id)
-    if index is None:
-        return prop
-    return f"{index}-{prop}"
 
 
 __all__ = ["HALightProjection", "LIGHT_COLOR_MODE_HINT_KEY", "project_light", "project_lights"]

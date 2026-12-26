@@ -26,7 +26,7 @@ from .common import (
     yeelight_component_name,
 )
 from .device import flatten_instance_state, project_payload_device_info
-from .platform_evidence import (
+from ..core.platform_evidence import (
     component_has_cover_evidence,
     component_prop_ids,
     payload_has_cover_evidence,

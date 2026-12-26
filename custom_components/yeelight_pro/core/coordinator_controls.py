@@ -24,6 +24,8 @@ from .lan_control import (
     lan_runtime_connected,
 )
 from .group_rows import GroupWriteHold
+from .member_command_feedback import MemberPowerWrites
+from .runtime_bridge_types import RuntimeUpdateContext
 from .runtime_state import (
     RuntimeStateStore,
     capture_loaded_payload_snapshot,
@@ -63,12 +65,19 @@ class _ControlCoordinator(Protocol):
     async def async_request_refresh(self) -> None:
         """Request a coordinator refresh."""
 
+    def apply_member_command_feedback(
+        self, member_power: MemberPowerWrites
+    ) -> set[RuntimeUpdateContext]:
+        """Store acknowledged member power."""
+
     async def async_control_node(
         self,
         node_kind: str,
         resource_id: int | str,
         params: dict[str, Any],
         duration: int | None = 500,
+        *,
+        member_power: MemberPowerWrites | None = None,
     ) -> None:
         """Control a topology node."""
 
@@ -105,7 +114,13 @@ class CoordinatorControlMixin:
                 return
 
         _ensure_cloud_client(self)
-        snapshot = _capture_device_payload_snapshot(self, normalized_device_id)
+        snapshot = capture_loaded_payload_snapshot(
+            device_id=normalized_device_id,
+            devices=self.devices,
+            gateways=self.gateways,
+            data=self.data if isinstance(self.data, Mapping) else {},
+        )
+        written_at = self._runtime_state.write_times(normalized_device_id)
         _merge_device_runtime_update(self, normalized_device_id, params)
         _LOGGER.debug(
             "Optimistic Yeelight Pro device update merged: device_id=%s keys=%s",
@@ -122,7 +137,10 @@ class CoordinatorControlMixin:
                 duration=duration,
             )
         except Exception:
-            _restore_device_payload_snapshot(snapshot)
+            restore_loaded_payload_snapshot(snapshot)
+            newer = self._runtime_state.writes_since(normalized_device_id, written_at)
+            if newer:
+                _merge_device_runtime_update(self, normalized_device_id, newer)
             self.async_update_listeners({("device", str(normalized_device_id))})
             raise
 
@@ -220,12 +238,8 @@ class CoordinatorControlMixin:
             )
 
         normalized_group_id = _normalized_device_id(group_id)
-        if normalized_group_id is not None:
-            self._group_write_hold.remember(normalized_group_id, params)
-        if normalized_group_id is not None and merge_runtime_state_into_group_payloads(
-            self.groups,
-            group_id=normalized_group_id,
-            params=params,
+        if normalized_group_id is not None and _store_group_update(
+            self, normalized_group_id, params
         ):
             self.async_update_listeners({("group", str(normalized_group_id))})
 
@@ -235,6 +249,8 @@ class CoordinatorControlMixin:
         resource_id: int | str,
         params: dict[str, Any],
         duration: int | None = 500,
+        *,
+        member_power: MemberPowerWrites | None = None,
     ) -> None:
         """Control a room, area or house topology node."""
         if not await async_try_lan_control_node(
@@ -254,6 +270,7 @@ class CoordinatorControlMixin:
                 duration=duration,
             )
 
+        changed: set[RuntimeUpdateContext] = set()
         collection = _node_collection(self, node_kind)
         normalized_node_id = _normalized_device_id(resource_id)
         if (
@@ -265,7 +282,11 @@ class CoordinatorControlMixin:
                 params=params,
             )
         ):
-            self.async_update_listeners({(node_kind, str(normalized_node_id))})
+            changed.add((node_kind, str(normalized_node_id)))
+        if member_power is not None and "p" in params:
+            changed.update(self.apply_member_command_feedback(member_power))
+        if changed:
+            self.async_update_listeners(changed)
 
     async def async_control_room(
         self: _ControlCoordinator,
@@ -311,15 +332,22 @@ def _node_collection(
     node_kind: str,
 ) -> list[dict[str, Any]] | None:
     """Return the cached topology collection for one node kind."""
-    if node_kind == "room":
-        return coordinator.rooms
-    if node_kind == "area":
-        return coordinator.areas
-    if node_kind == "house":
-        return coordinator.houses
-    if node_kind == "group":
-        return coordinator.groups
-    return None
+    return {
+        "room": coordinator.rooms,
+        "area": coordinator.areas,
+        "house": coordinator.houses,
+        "group": coordinator.groups,
+    }.get(node_kind)
+
+
+def _store_group_update(
+    coordinator: _ControlCoordinator, group_id: int, params: Mapping[str, Any]
+) -> bool:
+    """Hold acknowledged group writes against stale cloud polls."""
+    coordinator._group_write_hold.remember(group_id, params)
+    return merge_runtime_state_into_group_payloads(
+        coordinator.groups, group_id=group_id, params=params
+    )
 
 
 def _store_device_runtime_update(
@@ -359,27 +387,6 @@ def _merge_device_runtime_update(
             coordinator._device_payload_builder.attach_canonical_models_if_available
         ),
     )
-
-
-def _capture_device_payload_snapshot(
-    coordinator: _ControlCoordinator,
-    device_id: int,
-) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-    """Capture loaded payload fields that optimistic cloud writes may change."""
-    runtime_data = coordinator.data if isinstance(coordinator.data, Mapping) else {}
-    return capture_loaded_payload_snapshot(
-        device_id=device_id,
-        devices=coordinator.devices,
-        gateways=coordinator.gateways,
-        data=runtime_data,
-    )
-
-
-def _restore_device_payload_snapshot(
-    snapshots: list[tuple[dict[str, Any], dict[str, Any]]],
-) -> None:
-    """Restore loaded payloads after a failed optimistic cloud write."""
-    restore_loaded_payload_snapshot(snapshots)
 
 
 def _ensure_cloud_client(coordinator: _ControlCoordinator) -> None:

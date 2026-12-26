@@ -9,6 +9,7 @@ from typing import Any, Dict
 from homeassistant.core import callback
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
+from .home_layout import containing_contexts
 from .poll_wakeups import PollNodes, poll_wake_contexts
 from .runtime_bridge_types import RuntimeUpdateContext
 
@@ -18,6 +19,8 @@ _LOGGER = logging.getLogger(__name__)
 class ScopedListenerCoordinator(DataUpdateCoordinator[Dict[int, Any]]):
     """Route notifications to listeners by Yeelight node context."""
 
+    light_membership: dict[str, tuple[str, ...]]
+    light_power: dict[str, bool | None]
     last_listener_notification_count = 0
     last_listener_context_count = 0
     _poll_wake_scope: frozenset[RuntimeUpdateContext] | None = None
@@ -40,6 +43,15 @@ class ScopedListenerCoordinator(DataUpdateCoordinator[Dict[int, Any]]):
         contexts: Collection[RuntimeUpdateContext] | None = None,
     ) -> None:
         """Notify all listeners, or only listeners matching runtime contexts."""
+        # Invalidate before expanding member contexts or notifying any entity.
+        if not contexts:
+            self.light_membership.clear()
+            self.light_power.clear()
+        else:
+            for kind, device_id in contexts:
+                if _normalize_context_kind(kind) == "device":
+                    self.light_membership.pop(str(device_id), None)
+                    self.light_power.pop(str(device_id), None)
         if contexts is None and self._poll_wake_scope is not None:
             contexts, self._poll_wake_scope = self._poll_wake_scope, None
             _LOGGER.debug("Cloud poll changed %s listener contexts", len(contexts))
@@ -53,6 +65,9 @@ class ScopedListenerCoordinator(DataUpdateCoordinator[Dict[int, Any]]):
             super().async_update_listeners()
             return
         wanted = {(_normalize_context_kind(kind), str(value)) for kind, value in contexts}
+        # 房间、区域和整屋的状态取自其中的灯，灯变化时一并唤醒。
+        for member_context in tuple(wanted):
+            wanted |= containing_contexts(self, member_context)
         notified = 0
         for update_callback, context in list(self._listeners.values()):
             if _runtime_context_matches(context, wanted):
