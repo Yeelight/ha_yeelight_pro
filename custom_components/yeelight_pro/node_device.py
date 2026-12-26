@@ -90,13 +90,28 @@ def _house_area_name(coordinator: Any) -> str | None:
     hass = getattr(coordinator, "hass", None)
     if hass is None:
         return None
-    house = dr.async_get(hass).async_get_device(
-        identifiers=house_device_identifiers(coordinator)
-    )
+    house = _house_device(dr.async_get(hass), coordinator)
     if not isinstance(house, dr.DeviceEntry) or house.area_id is None:
         return None
     area = ar.async_get(hass).async_get_area(house.area_id)
     return area.name if isinstance(area, ar.AreaEntry) else None
+
+
+def _house_device(
+    registry: dr.DeviceRegistry, coordinator: Any
+) -> dr.DeviceEntry | None:
+    """Look up the house device without the deprecated cross-entry lookup."""
+    identifiers = house_device_identifiers(coordinator)
+    config_entry = getattr(coordinator, "config_entry", None)
+    entry_id = getattr(config_entry, "entry_id", None) or getattr(
+        coordinator, "entry_id", None
+    )
+    if isinstance(entry_id, str) and hasattr(registry, "async_get_device_by_identifier"):
+        return registry.async_get_device_by_identifier(next(iter(identifiers)), entry_id)
+    if hasattr(registry, "async_get_devices"):
+        devices = registry.async_get_devices(identifiers=identifiers)
+        return devices[0] if devices else None
+    return registry.async_get_device(identifiers=identifiers)
 
 
 def active_node_device_identifiers(coordinator: Any) -> set[tuple[str, str]]:

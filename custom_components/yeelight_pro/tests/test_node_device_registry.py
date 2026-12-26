@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 from typing import Any
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
     entity_registry as er,
-    service as service_helper,
 )
+from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from custom_components.yeelight_pro import async_remove_config_entry_device
 from custom_components.yeelight_pro.const import DOMAIN
@@ -165,15 +166,30 @@ async def test_migrated_devices_keep_house_area_for_area_and_entity_targets(
     assert group_row.area_id is None
     assert room_row.area_id is None
 
-    area_selected = service_helper.async_extract_referenced_entity_ids(
-        hass, ServiceCall("light", "turn_on", {"area_id": office.id})
-    )
-    assert {group_row.entity_id, room_row.entity_id} <= set(area_selected.indirectly_referenced)
+    component = hass.data[DATA_INSTANCES]["light"]
+    group_light = component.get_entity(group_row.entity_id)
+    room_light = component.get_entity(room_row.entity_id)
+    assert group_light is not None and room_light is not None
+    with (
+        patch.object(group_light, "async_turn_off", new=AsyncMock()) as group_off,
+        patch.object(room_light, "async_turn_off", new=AsyncMock()) as room_off,
+    ):
+        await hass.services.async_call(
+            "light", "turn_off", {"area_id": office.id}, blocking=True
+        )
+        assert group_off.await_count == 1
+        assert room_off.await_count == 1
 
-    entity_selected = service_helper.async_extract_referenced_entity_ids(
-        hass, ServiceCall("light", "turn_on", {"entity_id": tracked})
-    )
-    assert {group_row.entity_id, room_row.entity_id} <= set(entity_selected.referenced)
+        group_off.reset_mock()
+        room_off.reset_mock()
+        await hass.services.async_call(
+            "light",
+            "turn_off",
+            {"entity_id": [group_row.entity_id, room_row.entity_id]},
+            blocking=True,
+        )
+        assert group_off.await_count == 1
+        assert room_off.await_count == 1
 
 
 async def test_fresh_install_registers_the_same_entity_ids(hass: HomeAssistant) -> None:
